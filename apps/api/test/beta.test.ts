@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createApp } from '../src/app';
 import { loadConfig } from '../src/config';
 import { inviteItem } from '../src/domain/beta';
 import { issueDevToken } from '../src/lib/auth';
@@ -195,5 +196,89 @@ describe('beta waitlist', () => {
     expect(removed.status).toBe(200);
     expect((await t.call('DELETE', `/v1/admin/waitlist/${list[1].id}`, { token: t.admin.token })).status).toBe(404);
     expect((await t.call('GET', '/v1/admin/waitlist', { token: t.admin.token })).body.items).toHaveLength(1);
+  });
+});
+
+describe('beta review fixes', () => {
+  const join = (email: string, area = 'us-nc-morrisville') => ({ email, area, consent: true });
+
+  it('gives a racing first sign-in the account the other request just created, not an invite error', async () => {
+    const t = await inviteSetup();
+    const invite = await t.createInvite({ maxUses: 1 });
+    const token = await issueDevToken(t.config, 'two-tabs@example.test');
+    // The second tab's request completes while this one sits between its checks and its write.
+    const realTransact = t.table.transact.bind(t.table);
+    let other: Awaited<ReturnType<typeof t.call>> | undefined;
+    let raced = false;
+    t.table.transact = async (ops) => {
+      if (!raced) {
+        raced = true;
+        other = await t.call('POST', '/v1/session', { token, body: { invite: invite.code } });
+      }
+      return realTransact(ops);
+    };
+    const res = await t.call('POST', '/v1/session', { token, body: { invite: invite.code } });
+    t.table.transact = realTransact;
+    expect(other?.status).toBe(201);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ created: false, me: { id: other?.body.me.id } });
+    // The invite was spent once, and someone else still can't use it.
+    expect((await t.newSession('someone-else@example.test', invite.code)).res.body.error.fields.invite).toBe('used_up');
+  });
+
+  it('lets a group on one network join the waitlist and sign up with a shared invite', async () => {
+    const t = await inviteSetup();
+    const sameNetwork = createApp(t.deps, { getIp: () => '10.9.9.9' });
+    const call = async (method: string, path: string, opts: { token?: string; body?: unknown } = {}) =>
+      (
+        await sameNetwork.request(path, {
+          method,
+          headers: { ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}), 'Content-Type': 'application/json' },
+          ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
+        })
+      ).status;
+    for (let i = 0; i < 40; i++) expect(await call('POST', '/v1/waitlist', { body: join(`person${i}@example.test`) })).toBe(202);
+    const invite = await t.createInvite({ maxUses: 40 });
+    for (let i = 0; i < 40; i++) {
+      expect(await call('GET', `/v1/invites/${invite.code}`)).toBe(200);
+      expect(await call('POST', '/v1/session', { token: await issueDevToken(t.config, `member${i}@example.test`), body: { invite: invite.code } })).toBe(201);
+    }
+  });
+
+  it('re-issues a waitlist invite only after the earlier one expired unused', async () => {
+    const t = await inviteSetup();
+    await t.call('POST', '/v1/waitlist', { body: join('late@example.test') });
+    const id = (await t.call('GET', '/v1/admin/waitlist', { token: t.admin.token })).body.items[0].id;
+    const first = await t.call('POST', `/v1/admin/waitlist/${id}/invite`, { token: t.admin.token });
+    expect(first.status).toBe(201);
+    expect((await t.call('POST', `/v1/admin/waitlist/${id}/invite`, { token: t.admin.token })).body.error.code).toBe('already_invited');
+
+    t.advance(15 * DAY);
+    const again = await t.call('POST', `/v1/admin/waitlist/${id}/invite`, { token: t.admin.token });
+    expect(again.status).toBe(201);
+    expect(again.body.invite.code).not.toBe(first.body.invite.code);
+    const entry = (await t.call('GET', '/v1/admin/waitlist', { token: t.admin.token })).body.items[0];
+    expect(entry.invitedAt).toBe(t.nowIso());
+
+    // Once an invite has been used, the person has an account: no second invite.
+    expect((await t.newSession('late@example.test', again.body.invite.code)).res.status).toBe(201);
+    t.advance(15 * DAY);
+    expect((await t.call('POST', `/v1/admin/waitlist/${id}/invite`, { token: t.admin.token })).body.error.code).toBe('already_joined');
+  });
+
+  it('replaces a request whose expiry has passed but which the database has not removed yet', async () => {
+    const t = await inviteSetup();
+    await t.call('POST', '/v1/waitlist', { body: join('yearly@example.test') });
+    t.advance(366 * DAY);
+    expect((await t.call('POST', '/v1/waitlist', { body: join('yearly@example.test', 'us-nc-cary') })).status).toBe(202);
+    const items = (await t.call('GET', '/v1/admin/waitlist', { token: t.admin.token })).body.items;
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ area: 'us-nc-cary', createdAt: t.nowIso() });
+  });
+
+  it('answers 404 for malformed waitlist ids', async () => {
+    const t = await inviteSetup();
+    expect((await t.call('POST', '/v1/admin/waitlist/not-an-id/invite', { token: t.admin.token })).status).toBe(404);
+    expect((await t.call('DELETE', '/v1/admin/waitlist/not-an-id', { token: t.admin.token })).status).toBe(404);
   });
 });

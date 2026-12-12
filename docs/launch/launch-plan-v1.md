@@ -80,7 +80,8 @@ users, or makes reports or blocking fail.
     "Copy row for metrics log", and pastes the row into
     [`docs/launch/metrics-log.md`](metrics-log.md). Never record names there.
   - **Scale limit.** The endpoint reads every member's own lists, so it is meant for the beta.
-    Replace it with running aggregates before 2,000 members (Phase 5).
+    Above 500 members it reports a partial count with a warning instead of risking the API
+    timeout. Replace it with running aggregates before then (Phase 4).
 - **Waitlist.** Each request stores only the email, the chosen area and when consent was given.
   Its id is a salted hash of the email, and the request is deleted automatically after 365
   days. Remove a request on `/admin` as soon as someone asks.
@@ -256,8 +257,8 @@ reported as counts only.
 3. Mark the area as open on the landing page and its city page.
 4. Measure with the same definitions. Before the second area opens, the engineer adds a
    per-area split to the metrics, using the same coarse areas the app already shows. The
-   engineer also replaces the on-demand computation with running aggregates before 2,000
-   members.
+   on-demand computation must already have been replaced with running aggregates (it stops at
+   500 members).
 
 **Exit criteria per area (initial hypotheses)**
 

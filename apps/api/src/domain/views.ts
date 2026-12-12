@@ -1,5 +1,6 @@
 import {
   type ActivityView,
+  type BetaMetrics,
   type CircleView,
   type CommentView,
   type InviteView,
@@ -257,4 +258,13 @@ export function inviteView(deps: Deps, i: InviteItem): InviteView {
 
 export function waitlistView(w: WaitlistItem): WaitlistEntryView {
   return { id: w.id, email: w.email, area: w.area, createdAt: w.createdAt, invitedAt: w.invitedAt ?? null };
+}
+
+/**
+ * The admin beta metrics, as computed by domain/metrics.ts. The shape is already the response:
+ * aggregate counts and invite labels only, with no ids, usernames, emails or places. Keep it that
+ * way: anything added to BetaMetrics is published to every admin.
+ */
+export function metricsView(m: BetaMetrics): BetaMetrics {
+  return m;
 }

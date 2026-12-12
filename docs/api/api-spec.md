@@ -116,7 +116,8 @@ issue on the whole value uses the key `_`. Only the first message per path is ke
 | 404 | `not_found` | Missing, or not visible to this viewer. Content access checks return 404, not 403, so existence is not revealed (`domain/access.ts:16-20`). Exception: private-circle posts/activities/members return 403 to non-members (3.4). | `lib/errors.ts:19` |
 | 409 | `conflict` | Generic conflict (e.g. already onboarded, comments closed, activity not open, circle not accepting members, slug could not be reserved, reaction changed concurrently). | `lib/errors.ts:20` |
 | 409 | `retry` | `POST /v1/session` lost a race creating the same account; or `POST /v1/admin/waitlist/:id/invite` raced another admin. | `modules/users.ts:116`, `modules/beta.ts` |
-| 409 | `already_invited` | `POST /v1/admin/waitlist/:id/invite` on a request that already has an invite. | `modules/beta.ts` |
+| 409 | `already_invited` | `POST /v1/admin/waitlist/:id/invite` on a request whose invite still works. | `modules/beta.ts` |
+| 409 | `already_joined` | `POST /v1/admin/waitlist/:id/invite` on a request whose invite was already used. | `modules/beta.ts` |
 | 409 | `username_taken` | Onboarding transaction failed its conditions (`fields.username` set). | `modules/users.ts:177` |
 | 409 | `request_in_progress` | Same `Idempotency-Key` is still being processed. | `lib/guards.ts:72` |
 | 409 | `duplicate_post` | Same post text (≥ 20 chars) by the same author within 1 hour. | `modules/posts.ts:61-66` |
@@ -197,8 +198,8 @@ limit is `max(1, floor(limit × 0.5))` (`lib/guards.ts:42-45`).
 | `export` | 3 / 86400 s | account | – | `GET /v1/me/export` |
 | `reaction` | 300 / 3600 s | account | – | `PUT /v1/posts/:id/reaction` |
 | `join` | 60 / 3600 s | account | – | `POST /v1/activities/:id/join` **and** `POST /v1/circles/:id/join` (one shared counter) |
-| `waitlist` | 10 / 3600 s | client IP (hashed) | – | `POST /v1/waitlist` (checked before validation) |
-| `invite` | 30 / 3600 s | client IP (hashed) | – | `GET /v1/invites/:code` **and** account creation in `POST /v1/session` while invite-only (one shared counter) |
+| `waitlist` | 100 / 3600 s | client IP (hashed) | – | `POST /v1/waitlist` (checked before validation) |
+| `invite` | 300 / 3600 s | client IP (hashed) | – | `GET /v1/invites/:code` **and** account creation in `POST /v1/session` while invite-only (one shared counter) |
 
 Daily windows therefore reset at 00:00 UTC and hourly windows on the UTC hour. The code comment
 says API Gateway throttling caps total traffic (`lib/guards.ts:10`); that configuration is not in
@@ -343,7 +344,9 @@ Notes
   `created: false`). Otherwise creates the identity mapping, the user item and the private item in
   one transaction and writes audit `account.create`. `ref`: a username from a share link; used only
   if it matches `^[a-z0-9._]{3,24}$` and names a live (not held) username; stored as `referredBy`
-  on the private item. A non-JSON or empty body is accepted. Errors: `401` without a valid token,
+  on the private item. A non-JSON or empty body is accepted. If a parallel first sign-in for the
+  same identity (a second tab) created the account first, the losing request returns that account
+  (`200`, `created: false`) rather than an invite error. Errors: `401` without a valid token,
   `409 retry` on a creation race, `409 deletion_pending` while this identity's previous account is
   still being purged.
 - **`POST /me/onboarding`** body (`schemas.ts:69-78`):
@@ -759,14 +762,14 @@ lists.
 |---|---|---|---|
 | `GET /signup` | Public | – | `{ mode: "open" \| "invite" }` |
 | `GET /invites/:code` | Public; rate limit `invite` | – | `{ valid, reason }`, `reason` ∈ `null, not_found, expired, used_up, revoked`. Codes ignore case, spaces and dashes. Checking never spends a use. |
-| `POST /waitlist` | Public; rate limit `waitlist` | `{ email, area, consent: true }` (`waitlistJoinSchema`; `area` ∈ `WAITLIST_AREAS`) | Always `202 { ok: true }` for a valid body, whether or not the email was already listed; a duplicate keeps the original request. `400` with `fields` otherwise. |
+| `POST /waitlist` | Public; rate limit `waitlist` | `{ email, area, consent: true }` (`waitlistJoinSchema`; `area` ∈ `WAITLIST_AREAS`) | Always `202 { ok: true }` for a valid body, whether or not the email was already listed; a duplicate keeps the original request, unless that request is past its expiry, when the new one replaces it. `400` with `fields` otherwise. |
 | `GET /admin/invites` | Admin | `cursor` | `Page<InviteView>`, newest first |
 | `POST /admin/invites` | Admin | `{ label, maxUses 1–500, expiresInDays 1–90 }` | `201 { invite: InviteView }` (audited `invite.create`) |
 | `POST /admin/invites/:code/revoke` | Admin | – | `{ invite }`; `404` if unknown (audited `invite.revoke`) |
 | `GET /admin/metrics` | Admin | `week` (optional `YYYY-MM-DD`, any day of the week; default this week) | `{ metrics: BetaMetrics }`: aggregate counts for one Monday-to-Sunday week in America/New_York. Covers members, activation, weekly active members, meaningful actions by type, first response within 48 h, retention by activation week, and invite cohorts. Member counts and cohorts are as of the end of that week, so a closed week reads the same later; onboarding time is `termsAcceptedAt`. Team (admin) accounts are left out. Groups under 5 show `null`. Holds no ids, usernames, emails or cells. `400` for a bad `week`. Definitions are in `domain/metrics.ts` and [launch plan](../launch/launch-plan-v1.md#definitions). |
 | `GET /admin/waitlist` | Admin | `cursor` | `Page<WaitlistEntryView>`, oldest first (100/page) |
-| `POST /admin/waitlist/:id/invite` | Admin | – | `201 { invite }`: single use, 14 days, marks the request invited; `409 already_invited` |
-| `DELETE /admin/waitlist/:id` | Admin | – | `{ removed: true }`; `404` if unknown (audited `waitlist.remove`, no email in the audit entry) |
+| `POST /admin/waitlist/:id/invite` | Admin | – | `201 { invite }`: single use, 14 days, marks the request invited. A new invite replaces an earlier one only once that one has expired or been revoked unused: `409 already_invited` while it still works, `409 already_joined` once it was used. `404` for an unknown or malformed id. |
+| `DELETE /admin/waitlist/:id` | Admin | – | `{ removed: true }`; `404` if unknown or malformed (audited `waitlist.remove`, no email in the audit entry) |
 
 - The waitlist id is a salted hash of the normalized email (`domain/beta.ts`), so the address never
   appears in a key, index or log. Requests expire through the table TTL after 365 days.

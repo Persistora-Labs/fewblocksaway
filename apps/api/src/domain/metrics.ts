@@ -21,15 +21,17 @@ import type { ActivityItem, CommentItem, InviteItem, MemberItem, PostItem, Priva
  * - Groups of fewer than BETA_METRICS_MIN_COHORT people (invite cohorts, activation weeks) show
  *   null instead of counts.
  *
- * Built for beta scale: it reads every member's own lists (a few queries per member), up to
- * MAX_MEMBERS. Replace with incremental aggregates before the member count gets near that.
+ * Built for beta scale: it reads every member's own lists (five queries per member, ten members
+ * at a time) inside one API request, which the Lambda timeout (10 s by default) bounds. Past
+ * MAX_MEMBERS it reports `truncated` instead of risking a timeout. Replace it with incremental
+ * aggregates before the beta gets near that.
  */
 
 export const METRICS_TIMEZONE = 'America/New_York';
 const DAY_MS = 86_400_000;
 const ACTIVATION_DAYS = 14;
 const RESPONSE_WINDOW_MS = 48 * 3_600_000;
-const MAX_MEMBERS = 2000;
+const MAX_MEMBERS = 500;
 const CONCURRENCY = 10;
 
 const ACTIONS: MeaningfulAction[] = ['activity_created', 'activity_joined', 'post_created', 'comment_created', 'circle_created', 'circle_joined'];

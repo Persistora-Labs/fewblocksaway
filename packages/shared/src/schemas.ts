@@ -177,6 +177,9 @@ export const waitlistJoinSchema = z.object({
 });
 export type WaitlistJoinInput = z.infer<typeof waitlistJoinSchema>;
 
+/** Waitlist request ids: 24 base64url characters (a salted hash of the email). */
+export const waitlistIdSchema = z.string().regex(/^[A-Za-z0-9_-]{24}$/);
+
 /** Invite codes are case-insensitive; people may paste them with spaces or dashes. */
 export const inviteCodeSchema = z
   .string()

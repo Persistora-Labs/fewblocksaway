@@ -160,7 +160,7 @@ function Waitlist() {
   return (
     <Card className="p-5">
       <h2 className="font-extrabold">Waitlist</h2>
-      <p className="mb-3 text-[13px] text-muted">Oldest first. “Create invite” makes a single-use link valid for 14 days and marks the request invited; email it yourself. Delete requests when someone asks to be removed.</p>
+      <p className="mb-3 text-[13px] text-muted">Oldest first. “Create invite” makes a single-use link valid for 14 days and marks the request invited; email it yourself. “New invite” replaces one that expired unused. Delete requests when someone asks to be removed.</p>
       {issued && <IssuedLink invite={issued} />}
       <div className="mt-3">
         {q.isLoading ? (
@@ -178,11 +178,10 @@ function Waitlist() {
                 <span className="text-subtle">asked {timeAgo(w.createdAt)}</span>
                 {w.invitedAt ? <span className="font-bold text-brand">Invited {day(w.invitedAt)}</span> : null}
                 <span className="ml-auto flex gap-1">
-                  {!w.invitedAt && (
-                    <Button size="sm" variant="secondary" onClick={() => invite(w)}>
-                      Create invite
-                    </Button>
-                  )}
+                  {/* An invited row gets a new invite only once the earlier one expired or was revoked unused; the API says why otherwise. */}
+                  <Button size="sm" variant={w.invitedAt ? 'ghost' : 'secondary'} aria-label={`${w.invitedAt ? 'New invite' : 'Create invite'} for ${w.email}`} onClick={() => invite(w)}>
+                    {w.invitedAt ? 'New invite' : 'Create invite'}
+                  </Button>
                   <Button size="sm" variant="ghost" aria-label={`Delete request from ${w.email}`} onClick={() => remove(w)}>
                     <Trash2 className="size-4" aria-hidden />
                   </Button>

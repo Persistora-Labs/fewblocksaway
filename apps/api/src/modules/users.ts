@@ -134,17 +134,20 @@ export function usersRoutes(deps: Deps) {
       ]);
     } catch (e) {
       if (!isConditionFailed(e)) throw e;
-      if (invite) {
-        // The last use may have gone to someone else between the check and the transaction.
-        const problem = inviteProblem((await deps.table.get(keys.invite(invite.code))) as InviteItem | undefined, deps.now());
-        if (problem) throw inviteError(problem);
-      }
-      // The identity is taken. Either a parallel first sign-in, or this person's previous account
-      // is tombstoned and its purge has not removed the identity mapping yet.
+      // Look at the identity first. A parallel first sign-in (a second tab) may have just created
+      // this person's account, spending the invite's last use on it: that is their account, not
+      // an invite problem. Or their previous account is tombstoned and its purge has not removed
+      // the identity mapping yet.
       const mapping = await deps.table.get(keys.identity(identity.provider, identity.subject));
       const previous = mapping ? ((await deps.table.get(keys.user(String(mapping.uid)))) as UserItem | undefined) : undefined;
       if (previous?.status === 'deleted') {
         throw conflict('Your previous account is still being deleted. Try again in a few minutes.', 'deletion_pending');
+      }
+      if (previous) return c.json({ me: meView(deps, previous), created: false });
+      if (invite) {
+        // The last use may have gone to someone else between the check and the transaction.
+        const problem = inviteProblem((await deps.table.get(keys.invite(invite.code))) as InviteItem | undefined, deps.now());
+        if (problem) throw inviteError(problem);
       }
       throw conflict('Account is being created, try again', 'retry');
     }

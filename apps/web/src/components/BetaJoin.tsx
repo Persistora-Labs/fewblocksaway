@@ -1,6 +1,6 @@
 import { BETA_LAUNCH_AREAS, PLACES, TRIANGLE_NEXT_AREAS, type InviteCheck, type WaitlistArea } from '@nearcircle/shared';
 import { CheckCircle2, KeyRound, Mail, PartyPopper, RotateCw } from 'lucide-react';
-import { type FormEvent, type ReactNode, useEffect, useId, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ApiError, get, post } from '../lib/api';
 import { AUTH_MODE, COGNITO_PROVIDERS, setSession, signOutLocal, startCognitoSignIn } from '../lib/auth';
@@ -141,6 +141,11 @@ function WaitlistForm() {
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<WaitlistState>({ kind: 'idle' });
   const consentId = useId();
+  const savedHeading = useRef<HTMLHeadingElement>(null);
+  // The form is replaced by the confirmation: move focus there so keyboard users keep their place.
+  useEffect(() => {
+    if (state.kind === 'saved') savedHeading.current?.focus();
+  }, [state.kind]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -161,7 +166,9 @@ function WaitlistForm() {
         <span className="mx-auto flex size-14 items-center justify-center rounded-3xl bg-brand-soft text-brand">
           <CheckCircle2 className="size-7" aria-hidden />
         </span>
-        <h3 className="text-xl font-extrabold">You’re on the list</h3>
+        <h3 ref={savedHeading} tabIndex={-1} className="text-xl font-extrabold outline-none">
+          You’re on the list
+        </h3>
         <p className="text-[15px] text-muted">
           We’ll email <strong className="text-fg">{state.email}</strong> when there’s a spot for you.
         </p>

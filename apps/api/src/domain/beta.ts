@@ -69,6 +69,9 @@ export function inviteItem(input: { code: string; label: string; maxUses: number
 /**
  * Waitlist ids are a salted hash of the normalized email: duplicates collide on purpose, and the
  * address itself never appears in a key, an index or a log line.
+ *
+ * The salt is IP_HASH_SALT. Do not rotate it while the waitlist is in use: after a rotation the
+ * same email hashes to a new id, so a repeat request becomes a second entry.
  */
 export function waitlistId(deps: Deps, email: string): string {
   return createHash('sha256').update(`waitlist:${deps.config.ipHashSalt}:${email.trim().toLowerCase()}`).digest('base64url').slice(0, 24);

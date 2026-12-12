@@ -247,7 +247,7 @@ least `max` items were collected (default 10,000; the check happens after each p
 | Q28 | `REPORTED#<type>#<id>` | table | limit 4 (`AUTO_HIDE_THRESHOLD + 1`) | `POST /reports` (auto-hide count) |
 | Q29 | `INVITES#ALL` | gsi4 | descending, `sk < cursor`, limit 50 | `GET /admin/invites` |
 | Q30 | `WAITLIST#ALL` | gsi4 | ascending, `sk > cursor`, limit 100 | `GET /admin/waitlist` |
-| Q31 | `MEMBERS#ALL`, then per member `USER#<uid>#POSTS`, `#ORGANIZED`, `#JOINED`, `#COMMENTS`, `#CIRCLES` | gsi4, gsi3 | all pages, up to 2,000 members, 10 members in flight; then `BatchGet` of profiles, comment parents and invites, and `POST#`/`ACT#` `COMMENT#`/`MEMBER#` for this week's posts | `GET /admin/metrics` (beta scale: about 6 queries per member; replace with running aggregates before 2,000 members) |
+| Q31 | `MEMBERS#ALL`, then per member `USER#<uid>#POSTS`, `#ORGANIZED`, `#JOINED`, `#COMMENTS`, `#CIRCLES` | gsi4, gsi3 | all pages, up to 500 members, 10 members in flight; then `BatchGet` of profiles, comment parents and invites, and `POST#`/`ACT#` `COMMENT#`/`MEMBER#` for this week's posts | `GET /admin/metrics` (beta scale: about 6 queries per member; replace with running aggregates before 500 members) |
 
 Rate-limit counters are read through the `UpdateItem` that increments them (`ReturnValues:
 ALL_NEW`), not through a separate read.

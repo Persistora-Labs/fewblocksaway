@@ -1,5 +1,5 @@
 import { BETA_METRICS_MIN_COHORT, type BetaMetrics, type MeaningfulAction } from '@nearcircle/shared';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, ClipboardCopy } from 'lucide-react';
 import { useState } from 'react';
 import { get } from '../lib/api';
@@ -61,6 +61,9 @@ export function AdminMetrics() {
   const q = useQuery({
     queryKey: ['admin-metrics', week ?? 'current'],
     queryFn: ({ signal }) => get<{ metrics: BetaMetrics }>(`/admin/metrics${week ? `?week=${week}` : ''}`, signal),
+    // Keep showing the last week while the next one loads, so the week buttons stay enabled and
+    // keep keyboard focus (a button that turns disabled drops focus to the page).
+    placeholderData: keepPreviousData,
   });
   const m = q.data?.metrics;
   const isCurrent = m ? Date.parse(m.week.end) > Date.now() : true;
@@ -87,14 +90,20 @@ export function AdminMetrics() {
           </p>
         </div>
         <div className="flex gap-1.5">
-          <Button type="button" variant="secondary" disabled={!m} onClick={() => m && setWeek(shiftDate(weekStartDate(m), -7))} icon={<ChevronLeft className="size-4" />}>
+          <Button id="metrics-previous-week" type="button" variant="secondary" disabled={!m} onClick={() => m && setWeek(shiftDate(weekStartDate(m), -7))} icon={<ChevronLeft className="size-4" />}>
             Previous week
           </Button>
           <Button
             type="button"
             variant="secondary"
             disabled={!m || isCurrent}
-            onClick={() => m && setWeek(Date.parse(m.week.end) + 7 * 86_400_000 > Date.now() ? undefined : shiftDate(weekStartDate(m), 7))}
+            onClick={() => {
+              if (!m) return;
+              const toCurrent = Date.parse(m.week.end) + 7 * 86_400_000 > Date.now();
+              setWeek(toCurrent ? undefined : shiftDate(weekStartDate(m), 7));
+              // "Next week" is disabled on the current week; move focus before it is lost.
+              if (toCurrent) document.getElementById('metrics-previous-week')?.focus();
+            }}
             icon={<ChevronRight className="size-4" />}
           >
             Next week
