@@ -25,5 +25,9 @@ cognito_user_pool_tier = "LITE"
 # apple_private_key: don't paste the .p8 key here. Pass it at plan/apply time instead:
 #   TF_VAR_apple_private_key="$(cat AuthKey_KEY1234567.p8)" terraform plan
 
+# Signup stays invite-only ("invite") until the owner approves opening it ("open").
+# Changing it needs an apply AND an API deploy (configuration reaches traffic with a new version).
+signup_mode = "invite"
+
 # Optional hard cap on concurrent API executions (also a cost guard).
 # lambda_reserved_concurrency = 20

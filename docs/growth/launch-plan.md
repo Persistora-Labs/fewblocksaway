@@ -2,6 +2,8 @@
 
 **Principle: real people, real activities.**
 
+The phased beta plan, with metric definitions and exit criteria, is [launch plan v1](../launch/launch-plan-v1.md).
+
 We do not use:
 
 - seeded fake accounts, bots or fabricated activities;

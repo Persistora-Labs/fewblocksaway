@@ -40,7 +40,13 @@ export async function api<T>(
     throw new ApiError(0, 'network', 'You seem to be offline. Check your connection and try again.');
   }
   const text = await res.text();
-  const json = text ? (JSON.parse(text) as unknown) : null;
+  let json: unknown = null;
+  try {
+    json = text ? (JSON.parse(text) as unknown) : null;
+  } catch {
+    // A proxy or CDN error page (HTML) instead of our JSON: report the status, not a parse error.
+    if (res.ok) throw new ApiError(res.status, 'bad_response', 'The server sent an unexpected response. Please try again.');
+  }
   if (!res.ok) {
     const err = (json as ApiErrorBody | null)?.error;
     if (res.status === 401 && token) signOutLocal();

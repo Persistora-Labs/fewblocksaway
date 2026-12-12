@@ -24,6 +24,12 @@ NearCircle is operated by Persistora Labs ("we", "us"). This policy explains wha
 
 **Content you create.** Posts, photos, comments, reactions, activities, circles, follows, saves, blocks and reports. Photos are re-encoded on your device and again on our servers to **remove embedded metadata such as GPS tags**.
 
+**Beta waitlist.** If you ask to join the waitlist, we store your email address, the area you chose and when you agreed to be contacted. We use them only to email you your invite and occasional beta updates, and every such email tells you how to be removed. The request is stored under a salted hash of your email (so the address does not appear in our indexes or logs) and is never shown to members.
+
+**Invites.** If you join with an invite link, we record which invite you used. We use this only to count, in aggregate, how each group that was invited is doing.
+
+**Beta measurement.** To see whether the beta is working, we count from the records above how many members post, join, comment or start circles each week. We also count how quickly posts get a first reply. These are totals only. They never name anyone, groups smaller than five people are not shown, and we add no analytics or tracking to collect them.
+
 **Technical data.** We keep security logs (for example sign-in and moderation events) with a **hashed** version of the IP address, retained for up to 400 days. We use rate limits to stop spam; these counters expire automatically.
 
 We do **not** use third-party advertising or tracking cookies.
@@ -51,6 +57,7 @@ We share information only with service providers that run NearCircle for us (Ama
 
 - Account data is kept while your account is active.
 - When you delete your account, your profile, posts, comments, reactions, follows, saves and circle memberships are deleted or anonymized immediately, activities you host are cancelled, and your sign-in identity is removed. Your username is reserved for 30 days so no one can impersonate you, then released.
+- Waitlist requests are deleted automatically 12 months after you make them, or sooner if you ask us to remove yours.
 - Security and moderation logs are kept up to 400 days, then expire automatically.
 - Backups (point-in-time recovery) roll off within 35 days.
 

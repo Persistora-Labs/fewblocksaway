@@ -15,8 +15,8 @@ export const DURHAM = cellOf('us-nc-durham');
 export const CHARLOTTE = cellOf('us-nc-charlotte');
 export const LONDON = cellOf('gb-london');
 
-export function setup(start = new Date('2026-12-10T15:00:00Z')) {
-  const config = loadConfig({ STAGE: 'test', AUTH_MODE: 'dev', DEV_JWT_SECRET: 'test-secret-test-secret-test-secret', CURSOR_SECRET: 'cursor-secret' } as NodeJS.ProcessEnv);
+export function setup(start = new Date('2026-12-10T15:00:00Z'), env: Record<string, string> = {}) {
+  const config = loadConfig({ STAGE: 'test', AUTH_MODE: 'dev', DEV_JWT_SECRET: 'test-secret-test-secret-test-secret', CURSOR_SECRET: 'cursor-secret', ...env } as NodeJS.ProcessEnv);
   let now = start.getTime();
   const table = new MemoryTable();
   const media = new MemoryMediaStore();
@@ -54,9 +54,9 @@ export function setup(start = new Date('2026-12-10T15:00:00Z')) {
     return { status: res.status, body: json, headers: res.headers };
   }
 
-  async function user(name: string, opts: { cell?: string; interests?: string[]; discoverable?: boolean; visibility?: 'public' | 'members' | 'private' } = {}) {
+  async function user(name: string, opts: { cell?: string; interests?: string[]; discoverable?: boolean; visibility?: 'public' | 'members' | 'private'; invite?: string } = {}) {
     const token = await issueDevToken(config, `${name}@example.test`);
-    const session = await call('POST', '/v1/session', { token });
+    const session = await call('POST', '/v1/session', { token, ...(opts.invite ? { body: { invite: opts.invite } } : {}) });
     if (session.status >= 300) throw new Error(`session failed: ${JSON.stringify(session.body)}`);
     const onboard = await call('POST', '/v1/me/onboarding', {
       token,

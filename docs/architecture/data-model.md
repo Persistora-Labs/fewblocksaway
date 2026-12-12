@@ -31,7 +31,7 @@ Item keys are built by the helpers in `store/keys.ts`, except the duplicate-post
 | `gsi1` | `gsi1pk`, `gsi1sk` | Fine geo partitions: `GEO4#<ACT\|POST\|CIRCLE\|PERSON>#<geohash prefix of length 4>`. |
 | `gsi2` | `gsi2pk`, `gsi2sk` | Coarse geo partitions: `GEO3#<ACT\|POST\|CIRCLE>#<geohash prefix of length 3>`. |
 | `gsi3` | `gsi3pk`, `gsi3sk` | Per-user lists: `USER#<uid>#<LIST>`. |
-| `gsi4` | `gsi4pk`, `gsi4sk` | Global streams and queues: `GLOBAL#POST#<YYYYMMDD>`, `GLOBAL#ACT#<YYYY-MM>`, `REPORTS#OPEN`, `CIRCLES#ALL`. |
+| `gsi4` | `gsi4pk`, `gsi4sk` | Global streams and queues: `GLOBAL#POST#<YYYYMMDD>`, `GLOBAL#ACT#<YYYY-MM>`, `REPORTS#OPEN`, `CIRCLES#ALL`, `INVITES#ALL`, `WAITLIST#ALL`, `MEMBERS#ALL`. |
 | `gsi5` | `gsi5pk`, `gsi5sk` | Per-circle lists: `CIRCLE#<id>#POSTS`, `CIRCLE#<id>#ACTS`. |
 
 The index attribute names come from `indexKeys(index)` → `{ pk: "<index>pk", sk: "<index>sk" }`
@@ -118,7 +118,7 @@ have none).
 | # | Entity | Type | `pk` | `sk` | Index entries (pk → sk) | TTL | Written by |
 |---|---|---|---|---|---|---|---|
 | 1 | User profile | `user` | `USER#<uid>` | `PROFILE` | gsi1 `GEO4#PERSON#<cell[0:4]>` → `<cell[0:5]>#<uid>` only while discoverable, onboarded, active and located (`domain/indexing.ts:23-31`); gsi3 `PURGES#PENDING` → `<purgeRequestedAt>#<uid>` only between the deletion tombstone and the end of the purge | – | `POST /session`, onboarding, `PATCH /me`, location, settings, follow counters, admin status, purge (tombstone) |
-| 2 | Private account data | `private` | `USER#<uid>` | `PRIVATE` | – | – | `POST /session`, onboarding |
+| 2 | Private account data | `private` | `USER#<uid>` | `PRIVATE` | gsi4 `MEMBERS#ALL` → `<createdAt>#<uid>` (accounts created from this release on) | – | `POST /session`, onboarding. Holds `inviteCode` when the account was created with an invite. Deleted with the rest of the account by the purge, which takes it off `MEMBERS#ALL`. |
 | 3 | Identity mapping | `identity` | `IDP#<provider>#<subject>` | `IDP` | – | – | `POST /session` |
 | 4 | Username reservation / hold | `username` | `USERNAME#<lowercase name>` | `USERNAME` | – | only the post-deletion hold: now + 30 d | onboarding; purge |
 | 5 | Follow edge | `follow` | `USER#<follower>` | `FOLLOWS#<followee>` | gsi3 `USER#<followee>#FOLLOWERS` → `<createdAt>#<follower>` | – | `POST /users/:id/follow` |
@@ -142,6 +142,8 @@ have none).
 | 23 | Idempotency record | (none) | `IDEM#<uid>#<key>` | `IDEM` | – | claim + 24 h | `idempotent()` (`lib/guards.ts:53-82`) |
 | 24 | Audit event | `audit` | `AUDIT#<YYYYMMDD>` | `<id>` | – | now + 400 d | `audit()` (`lib/guards.ts:98-113`) |
 | 25 | Duplicate-post marker | (none) | `DUP#<uid>` | `<bodyHash>` | – | now + 1 h | `POST /posts` (bodies ≥ 20 chars) |
+| 26 | Beta invite | `invite` | `INVITE#<code>` | `INVITE` | gsi4 `INVITES#ALL` → `<createdAt>#<code>` | – | `POST /admin/invites`, `POST /admin/waitlist/:id/invite`; `uses` incremented in the `POST /session` account-creation transaction (condition: `status = active`, `expiresAt > now`, `uses < maxUses`) |
+| 27 | Waitlist request | `waitlist` | `WAITLIST#<salted hash of email>` | `WAITLIST` | gsi4 `WAITLIST#ALL` → `<createdAt>#<id>` | created + 365 d | `POST /waitlist` (`attribute_not_exists`, so duplicates keep the original); `invitedAt`/`inviteCode` set when an admin issues its invite |
 
 ### Attributes
 
@@ -243,6 +245,9 @@ least `max` items were collected (default 10,000; the check happens after each p
 | Q26 | `TOPIC#<interest>#<YYYYMM>` for the current month and the month of now − 31 d, per interest (≤ 5 interests) | table | descending, `sk < cursor`, limit = page size; up to 10 in flight | `/feed?type=interest` |
 | Q27 | `TOK#<type>#<first 2 chars>` | table | `sk` begins_with `<token>`, limit 100 | `GET /search` |
 | Q28 | `REPORTED#<type>#<id>` | table | limit 4 (`AUTO_HIDE_THRESHOLD + 1`) | `POST /reports` (auto-hide count) |
+| Q29 | `INVITES#ALL` | gsi4 | descending, `sk < cursor`, limit 50 | `GET /admin/invites` |
+| Q30 | `WAITLIST#ALL` | gsi4 | ascending, `sk > cursor`, limit 100 | `GET /admin/waitlist` |
+| Q31 | `MEMBERS#ALL`, then per member `USER#<uid>#POSTS`, `#ORGANIZED`, `#JOINED`, `#COMMENTS`, `#CIRCLES` | gsi4, gsi3 | all pages, up to 500 members, 10 members in flight; then `BatchGet` of profiles, comment parents and invites, and `POST#`/`ACT#` `COMMENT#`/`MEMBER#` for this week's posts | `GET /admin/metrics` (beta scale: about 6 queries per member; replace with running aggregates before 500 members) |
 
 Rate-limit counters are read through the `UpdateItem` that increments them (`ReturnValues:
 ALL_NEW`), not through a separate read.
@@ -467,6 +472,7 @@ Other sequences that are not atomic:
 | Rate-limit counter | `(window + 1) × windowSec + 300` | not needed (the window is part of the key) |
 | Idempotency record | claim + 24 h (also on the `done` record) | claim condition treats `ttl < now` as free |
 | Duplicate-post marker | created + 1 hour | `ttl > now` required to block (`posts.ts:63`) |
+| Waitlist request | created + 365 days | not needed (admin list is for follow-up; DynamoDB deletes it) |
 
 No other item has a TTL.
 

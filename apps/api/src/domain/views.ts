@@ -1,10 +1,13 @@
 import {
   type ActivityView,
+  type BetaMetrics,
   type CircleView,
   type CommentView,
+  type InviteView,
   type Me,
   type PostView,
   type UserSummary,
+  type WaitlistEntryView,
   REACTION_IDS,
   cellCenter,
   distanceBucket,
@@ -13,7 +16,7 @@ import {
 import type { Deps, Viewer } from '../context';
 import { keys, listPk } from '../store/keys';
 import type { Item, Key } from '../store/table';
-import type { ActivityItem, CircleItem, CommentItem, MemberItem, PostItem, UserItem } from './model';
+import type { ActivityItem, CircleItem, CommentItem, InviteItem, MemberItem, PostItem, UserItem, WaitlistItem } from './model';
 
 /**
  * Posts and circles sit at a person-derived ~5 km area, so their labels never read closer than
@@ -232,4 +235,36 @@ export async function withVisibleOwners<T>(
     const owner = ownerOf(t);
     return !blocked.has(owner) && owners.get(owner)?.status === 'active';
   });
+}
+
+// ---- Beta access (admin only) ------------------------------------------------------------------
+
+export function inviteUrl(deps: Deps, code: string): string {
+  return `${deps.config.publicBaseUrl}/?invite=${code}`;
+}
+
+export function inviteView(deps: Deps, i: InviteItem): InviteView {
+  return {
+    code: i.code,
+    label: i.label,
+    maxUses: i.maxUses,
+    uses: i.uses,
+    status: i.status,
+    expiresAt: i.expiresAt,
+    createdAt: i.createdAt,
+    url: inviteUrl(deps, i.code),
+  };
+}
+
+export function waitlistView(w: WaitlistItem): WaitlistEntryView {
+  return { id: w.id, email: w.email, area: w.area, createdAt: w.createdAt, invitedAt: w.invitedAt ?? null };
+}
+
+/**
+ * The admin beta metrics, as computed by domain/metrics.ts. The shape is already the response:
+ * aggregate counts and invite labels only, with no ids, usernames, emails or places. Keep it that
+ * way: anything added to BetaMetrics is published to every admin.
+ */
+export function metricsView(m: BetaMetrics): BetaMetrics {
+  return m;
 }

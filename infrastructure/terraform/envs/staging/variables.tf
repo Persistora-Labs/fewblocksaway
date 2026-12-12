@@ -127,6 +127,12 @@ variable "apple_private_key" {
   sensitive   = true
 }
 
+variable "signup_mode" {
+  description = "\"invite\" (default) keeps signup invite-only; \"open\" lets anyone sign up. Changing it needs the owner's approval."
+  type        = string
+  default     = "invite"
+}
+
 variable "lambda_memory_mb" {
   description = "API Lambda memory (MB)."
   type        = number

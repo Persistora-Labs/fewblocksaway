@@ -8,6 +8,7 @@ import { authMiddleware } from './http/middleware';
 import { ApiError } from './lib/errors';
 import { newId } from './lib/ids';
 import { activitiesRoutes } from './modules/activities';
+import { betaRoutes } from './modules/beta';
 import { circlesRoutes } from './modules/circles';
 import { discoverRoutes } from './modules/discover';
 import { mediaRoutes } from './modules/media';
@@ -64,6 +65,7 @@ export function createApp(deps: Deps, opts: { getIp?: (c: unknown) => string } =
   app.get('/v1/health', (c) => c.json({ ok: true }));
 
   app.route('/v1', usersRoutes(deps));
+  app.route('/v1', betaRoutes(deps));
   app.route('/v1', activitiesRoutes(deps));
   app.route('/v1', postsRoutes(deps));
   app.route('/v1', circlesRoutes(deps));

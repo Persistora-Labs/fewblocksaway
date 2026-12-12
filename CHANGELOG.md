@@ -15,7 +15,34 @@ history is in the git log.
   conduct, this changelog, `CODEOWNERS`, a pull request template, issue forms, and Dependabot
   version updates for npm, GitHub Actions and Terraform.
 
+- **Public landing page** at `/` for signed-out visitors: what NearCircle is for (with
+  clearly labeled illustrative examples), how it works, a plain-language explanation of the
+  location privacy behavior, the launch area (Morrisville and Cary), an FAQ, page metadata and
+  social sharing tags (absolute URLs from `VITE_SITE_URL`).
+- **Invite-only beta.** `SIGNUP_MODE` (`invite` by default when deployed, `open` locally) makes
+  a new account require an invite code, which is spent atomically with account creation.
+  Existing members always sign in. New endpoints: `GET /v1/signup`, `GET /v1/invites/:code`,
+  `POST /v1/waitlist` and admin-only invite and waitlist management. The admin page gains
+  "Beta invites" and "Waitlist" cards. Terraform variable `signup_mode`.
+- **Waitlist** that stores only the email, the chosen area and the consent time, under a
+  salted hash of the email, expiring after 365 days. Duplicates get the same answer and keep the
+  original request.
+- **Beta metrics** for the launch plan: admin-only `GET /v1/admin/metrics?week=` and a "Beta
+  metrics" card on `/admin`. It shows activated members, weekly active members, meaningful actions
+  by type, first response within 48 hours, retention by activation week, and invite cohorts. It
+  holds aggregate counts only: team accounts are left out and groups under 5 are hidden. It is
+  computed on demand from existing items, with no new tracking. New accounts are listed under gsi4
+  `MEMBERS#ALL` on their private item so the endpoint needs no scan. A "Copy row" button fills
+  [`docs/launch/metrics-log.md`](docs/launch/metrics-log.md).
+- **Launch documents:** [launch plan v1](docs/launch/launch-plan-v1.md), [AWS, domain and
+  costs](docs/launch/aws-and-domain.md), [draft messages](docs/launch/messages-draft.md), and the
+  [beta release](docs/runbooks/beta-release.md) and [beta access](docs/runbooks/beta-access.md)
+  runbooks.
+
 ### Changed
+
+- **The web client reports non-JSON error responses accurately** instead of failing to parse
+  them, and does not retry `4xx` session errors.
 
 - **GitHub Actions are pinned to full commit SHAs** (with the version in a comment), so a moved
   tag cannot change what CI or the deploy workflow runs. Dependabot keeps the pins up to date.

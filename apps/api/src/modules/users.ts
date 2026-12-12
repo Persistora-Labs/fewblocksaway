@@ -1,6 +1,7 @@
 import {
   DEFAULT_SETTINGS,
   type PublicProfile,
+  inviteCodeSchema,
   locationInputSchema,
   onboardingSchema,
   profileUpdateSchema,
@@ -10,8 +11,9 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { type AppEnv, type Deps, parse } from '../context';
 import { queryAll, tombstoneAccount } from '../domain/accounts';
+import { consumeInviteOp, inviteError, inviteProblem } from '../domain/beta';
 import { notify, peopleIndexUpdate, tokenDiff, tokenPuts, userTokens, writeAll } from '../domain/indexing';
-import type { ActivityItem, PostItem, PrivateItem, UserItem } from '../domain/model';
+import type { ActivityItem, InviteItem, PostItem, PrivateItem, UserItem } from '../domain/model';
 import {
   activityViews,
   loadBlockSet,
@@ -26,7 +28,7 @@ import { ApiError, badRequest, conflict, forbidden, notFound } from '../lib/erro
 import { audit, rateLimit } from '../lib/guards';
 import { newId } from '../lib/ids';
 import { clientIp, viewerOf } from '../http/middleware';
-import { keys, listPk } from '../store/keys';
+import { keys, listPk, MEMBERS_PK } from '../store/keys';
 import { isConditionFailed } from '../store/table';
 
 const TERMS_VERSION = '2026-12-draft';
@@ -59,7 +61,11 @@ export function usersRoutes(deps: Deps) {
     });
   }
 
-  /** Creates the account record on first sign-in; returns the current account. */
+  /**
+   * Creates the account record on first sign-in; returns the current account.
+   * In invite mode (the beta) a new account needs a usable invite code, spent in the same
+   * transaction that creates the account. Existing accounts sign in without one.
+   */
   r.post('/session', async (c) => {
     const identity = c.get('identity');
     if (!identity) throw new ApiError(401, 'unauthorized', 'Sign in to continue');
@@ -71,7 +77,16 @@ export function usersRoutes(deps: Deps) {
     const now = deps.now().toISOString();
     const uid = newId();
     // Referral attribution: a username from a share link. Ignored unless it names an existing account.
-    const body = (await c.req.json().catch(() => ({}))) as { ref?: unknown };
+    const body = (await c.req.json().catch(() => ({}))) as { ref?: unknown; invite?: unknown };
+    let invite: InviteItem | undefined;
+    if (deps.config.signupMode === 'invite') {
+      await rateLimit(deps, 'invite', clientIp(c));
+      const code = inviteCodeSchema.safeParse(body.invite);
+      if (body.invite === undefined || body.invite === null || body.invite === '') throw inviteError('missing');
+      invite = code.success ? ((await deps.table.get(keys.invite(code.data))) as InviteItem | undefined) : undefined;
+      const problem = inviteProblem(invite, deps.now());
+      if (problem) throw inviteError(problem);
+    }
     let referredBy: string | undefined;
     if (typeof body.ref === 'string' && /^[a-z0-9._]{3,24}$/.test(body.ref)) {
       const owner = await deps.table.get(keys.username(body.ref));
@@ -104,26 +119,39 @@ export function usersRoutes(deps: Deps) {
       subject: identity.subject,
       ...(identity.provider === 'dev' && identity.email ? { email: identity.email } : {}),
       ...(referredBy ? { referredBy } : {}),
+      ...(invite ? { inviteCode: invite.code } : {}),
       ageVerified: false,
+      // Lists the account for the admin beta metrics (aggregates only). Purge deletes this item.
+      gsi4pk: MEMBERS_PK,
+      gsi4sk: `${now}#${uid}`,
     };
     try {
       await deps.table.transact([
         { put: { ...keys.identity(identity.provider, identity.subject), type: 'identity', uid }, condition: { notExists: 'pk' } },
         { put: user, condition: { notExists: 'pk' } },
         { put: priv },
+        ...(invite ? [consumeInviteOp(invite.code, deps.now())] : []),
       ]);
     } catch (e) {
       if (!isConditionFailed(e)) throw e;
-      // The identity is taken. Either a parallel first sign-in, or this person's previous account
-      // is tombstoned and its purge has not removed the identity mapping yet.
+      // Look at the identity first. A parallel first sign-in (a second tab) may have just created
+      // this person's account, spending the invite's last use on it: that is their account, not
+      // an invite problem. Or their previous account is tombstoned and its purge has not removed
+      // the identity mapping yet.
       const mapping = await deps.table.get(keys.identity(identity.provider, identity.subject));
       const previous = mapping ? ((await deps.table.get(keys.user(String(mapping.uid)))) as UserItem | undefined) : undefined;
       if (previous?.status === 'deleted') {
         throw conflict('Your previous account is still being deleted. Try again in a few minutes.', 'deletion_pending');
       }
+      if (previous) return c.json({ me: meView(deps, previous), created: false });
+      if (invite) {
+        // The last use may have gone to someone else between the check and the transaction.
+        const problem = inviteProblem((await deps.table.get(keys.invite(invite.code))) as InviteItem | undefined, deps.now());
+        if (problem) throw inviteError(problem);
+      }
       throw conflict('Account is being created, try again', 'retry');
     }
-    await audit(deps, { actor: uid, action: 'account.create', ip: clientIp(c), meta: { provider: identity.provider, referred: Boolean(referredBy) } });
+    await audit(deps, { actor: uid, action: 'account.create', ip: clientIp(c), meta: { provider: identity.provider, referred: Boolean(referredBy), invited: Boolean(invite) } });
     return c.json({ me: meView(deps, user), created: true }, 201);
   });
 

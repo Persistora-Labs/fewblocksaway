@@ -42,6 +42,38 @@ export interface PrivateItem extends Item {
   termsVersion?: string;
   /** Account that referred this one (from a ?ref= share link), for growth attribution only. */
   referredBy?: string;
+  /** Invite code used to create the account during the invite-only beta (cohort attribution). */
+  inviteCode?: string;
+}
+
+export interface InviteItem extends Item {
+  type: 'invite';
+  code: string;
+  label: string;
+  maxUses: number;
+  uses: number;
+  status: 'active' | 'revoked';
+  expiresAt: string;
+  createdBy: string;
+  createdAt: string;
+  /** Set when the invite was issued for one waitlist request. */
+  waitlistId?: string;
+}
+
+/**
+ * A request to join the beta. Holds the minimum needed to send an invite: the email, the area
+ * and when consent was given. Expires (TTL) a year after the request.
+ */
+export interface WaitlistItem extends Item {
+  type: 'waitlist';
+  id: string;
+  email: string;
+  area: string;
+  consentAt: string;
+  createdAt: string;
+  invitedAt?: string;
+  inviteCode?: string;
+  ttl: number;
 }
 
 export interface ActivityItem extends Item {

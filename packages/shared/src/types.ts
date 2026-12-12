@@ -127,3 +127,83 @@ export interface Page<T> {
 export interface ApiErrorBody {
   error: { code: string; message: string; fields?: Record<string, string> };
 }
+
+// ---- Beta access -------------------------------------------------------------------------------
+
+/** 'invite': new accounts need an invite code (the beta). 'open': anyone can sign up. */
+export type SignupMode = 'open' | 'invite';
+
+export interface SignupStatus {
+  mode: SignupMode;
+}
+
+export type InviteProblem = 'not_found' | 'expired' | 'used_up' | 'revoked';
+
+export interface InviteCheck {
+  valid: boolean;
+  reason: InviteProblem | null;
+}
+
+/** Admin view of an invite code. */
+export interface InviteView {
+  code: string;
+  label: string;
+  maxUses: number;
+  uses: number;
+  status: 'active' | 'revoked';
+  expiresAt: string;
+  createdAt: string;
+  /** Share link that pre-fills the code on the landing page. */
+  url: string;
+}
+
+/** Admin view of a waitlist request. */
+export interface WaitlistEntryView {
+  id: string;
+  email: string;
+  area: string;
+  createdAt: string;
+  invitedAt: string | null;
+}
+
+/** The meaningful actions counted by the launch plan (docs/launch/launch-plan-v1.md). */
+export type MeaningfulAction = 'activity_created' | 'activity_joined' | 'post_created' | 'comment_created' | 'circle_created' | 'circle_joined';
+
+/**
+ * Aggregate beta metrics for one week (GET /v1/admin/metrics). Counts only: no names, ids,
+ * emails or locations. Team accounts (admins) are left out. Member counts and cohorts are as of
+ * the end of the week. A group smaller than BETA_METRICS_MIN_COHORT shows null counts.
+ */
+export interface BetaMetrics {
+  generatedAt: string;
+  timezone: string;
+  week: { start: string; end: string; label: string };
+  members: {
+    total: number;
+    invited: number;
+    onboarded: number;
+    invitedOnboarded: number;
+    invitedOnboardedWithAction: number;
+    activated: number;
+    teamExcluded: number;
+    truncated: boolean;
+  };
+  thisWeek: { activeMembers: number; actions: Record<MeaningfulAction, number> };
+  responses: {
+    eligible: number;
+    respondedWithin48h: number;
+    share: number | null;
+    awaitingWindow: number;
+    medianHoursToFirstResponse: number | null;
+  };
+  /**
+   * Activated members who took a meaningful action this week. byActivationWeek splits them by
+   * the week they activated: the row with weeksAgo 4 is week-4 retention.
+   */
+  retention: {
+    activatedBeforeWeek: number;
+    activeThisWeek: number;
+    byActivationWeek: Array<{ week: string; weeksAgo: number; activated: number | null; activeThisWeek: number | null }>;
+  };
+  cohorts: Array<{ label: string; accounts: number | null; onboarded: number | null; activated: number | null }>;
+}

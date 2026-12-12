@@ -8,7 +8,7 @@ import type { Key } from './table';
  *   gsi1  fine geo partitions     GEO4#<TYPE>#<geohash4>      sk: time#id
  *   gsi2  coarse geo partitions   GEO3#<TYPE>#<geohash3>      sk: time#id
  *   gsi3  per-user lists          USER#<uid>#<LIST>           sk: time#id
- *   gsi4  global streams/queues   GLOBAL#<TYPE>#<bucket>, REPORTS#OPEN, CIRCLES#ALL
+ *   gsi4  global streams/queues   GLOBAL#<TYPE>#<bucket>, REPORTS#OPEN, CIRCLES#ALL, INVITES#ALL, WAITLIST#ALL, MEMBERS#ALL
  *   gsi5  per-circle lists        CIRCLE#<id>#POSTS|ACTS      sk: time#id
  */
 
@@ -47,6 +47,10 @@ export const keys = {
   topic: (interest: string, month: string, postId: string) => k(`TOPIC#${interest}#${month}`, postId),
   token: (type: string, token: string, id: string) => k(`TOK#${type}#${token.slice(0, 2)}`, `${token}#${id}`),
 
+  invite: (code: string) => k(`INVITE#${code}`, 'INVITE'),
+  /** id is a salted hash of the normalized email, so the address never appears in a key. */
+  waitlist: (id: string) => k(`WAITLIST#${id}`, 'WAITLIST'),
+
   rate: (bucket: string, subject: string, window: string) => k(`RL#${bucket}#${subject}`, window),
   idempotency: (uid: string, key: string) => k(`IDEM#${uid}#${key}`, 'IDEM'),
   audit: (day: string, id: string) => k(`AUDIT#${day}`, id),
@@ -63,3 +67,8 @@ export const globalPostsPk = (day: string) => `GLOBAL#POST#${day}`;
 export const globalActsPk = (month: string) => `GLOBAL#ACT#${month}`;
 export const OPEN_REPORTS_PK = 'REPORTS#OPEN';
 export const ALL_CIRCLES_PK = 'CIRCLES#ALL';
+/** gsi4 lists for the admin beta tools: invites newest first, the waitlist oldest first. */
+export const ALL_INVITES_PK = 'INVITES#ALL';
+export const WAITLIST_PK = 'WAITLIST#ALL';
+/** gsi4 on each account's PRIVATE item, by sign-up time: lets the admin metrics find members without a scan. */
+export const MEMBERS_PK = 'MEMBERS#ALL';

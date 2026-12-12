@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 export type Stage = 'local' | 'test' | 'staging' | 'production';
 export type AuthMode = 'dev' | 'cognito';
+export type SignupMode = 'open' | 'invite';
 
 export interface Config {
   stage: Stage;
@@ -21,6 +22,12 @@ export interface Config {
   mediaBucket: string | null;
   /** SQS queue for account purges. Unset: purges run inline (local, tests, or before the queue exists). */
   purgeQueueUrl: string | null;
+  /**
+   * 'invite': a new account needs a valid invite code (the beta). 'open': anyone who signs in
+   * gets an account. Deployed environments default to 'invite'; opening signup is an explicit
+   * configuration change.
+   */
+  signupMode: SignupMode;
 }
 
 const required = (env: NodeJS.ProcessEnv, name: string): string => {
@@ -37,6 +44,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
   // Hard guard: development sign-in can never be enabled in a deployed environment.
   if (deployed && authMode === 'dev') throw new Error('AUTH_MODE=dev is not allowed in staging or production');
+
+  const signupMode = (env.SIGNUP_MODE || (deployed ? 'invite' : 'open')) as SignupMode;
+  if (signupMode !== 'open' && signupMode !== 'invite') throw new Error(`Unknown SIGNUP_MODE ${signupMode}`);
 
   const secret = (name: string) =>
     env[name] ? Buffer.from(env[name]!, 'utf8') : deployed ? Buffer.from(required(env, name)) : randomBytes(32);
@@ -61,5 +71,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     tableName: env.TABLE_NAME ?? null,
     mediaBucket: env.MEDIA_BUCKET ?? null,
     purgeQueueUrl: env.PURGE_QUEUE_URL || null,
+    signupMode,
   };
 }
