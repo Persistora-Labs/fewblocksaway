@@ -130,6 +130,17 @@ variable "s3_force_destroy" {
 # API / Lambda
 # ---------------------------------------------------------------------------------------------
 
+variable "signup_mode" {
+  description = "\"invite\": new accounts need an invite code (the beta). \"open\": anyone who signs in gets an account. Opening signup is a deliberate, owner-approved change."
+  type        = string
+  default     = "invite"
+
+  validation {
+    condition     = contains(["invite", "open"], var.signup_mode)
+    error_message = "signup_mode must be \"invite\" or \"open\"."
+  }
+}
+
 variable "lambda_memory_mb" {
   description = "API Lambda memory size (MB)."
   type        = number

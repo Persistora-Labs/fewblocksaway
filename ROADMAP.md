@@ -2,6 +2,8 @@
 
 Dates are not promised; each phase starts when the previous phase's exit criteria are met.
 
+The beta launch itself (local readiness → private alpha → invite-only beta → public Triangle launch → expansion) is planned in detail in [launch plan v1](docs/launch/launch-plan-v1.md), which is awaiting the owner's review.
+
 ## Phase 0 — Foundation ✅ (local)
 
 - Monorepo, shared schemas, API modules, web PWA, tests, docs, Terraform (written, not applied), CI.

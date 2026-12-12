@@ -31,6 +31,8 @@ module "nearcircle" {
   cognito_deletion_protection  = var.cognito_deletion_protection
   s3_force_destroy             = var.s3_force_destroy
 
+  signup_mode = var.signup_mode
+
   lambda_memory_mb            = var.lambda_memory_mb
   lambda_timeout_seconds      = var.lambda_timeout_seconds
   lambda_reserved_concurrency = var.lambda_reserved_concurrency

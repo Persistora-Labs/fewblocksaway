@@ -4,7 +4,8 @@ name: Deploy
 # Configure per GitHub environment (Settings → Environments → staging / production):
 #   variables: DEPLOY_ENABLED=true, AWS_REGION, DEPLOY_ROLE_ARN, API_FUNCTION_NAME, API_URL,
 #              WEB_BUCKET, CLOUDFRONT_DISTRIBUTION_ID, COGNITO_DOMAIN, COGNITO_CLIENT_ID,
-#              COGNITO_PROVIDERS (e.g. "Google,SignInWithApple"; only providers configured on the pool)
+#              COGNITO_PROVIDERS (e.g. "Google,SignInWithApple"; only providers configured on the pool),
+#              SITE_URL (Terraform's site_url; absolute links in social cards, optional)
 #   (values come from `terraform output`; none of them are secrets)
 #   production: add required reviewers so every production deploy needs approval.
 # Automatic staging deploys after CI also need the repository variable STAGING_AUTO_DEPLOY=true
@@ -77,6 +78,7 @@ jobs:
           VITE_COGNITO_DOMAIN: ${{ vars.COGNITO_DOMAIN }}
           VITE_COGNITO_CLIENT_ID: ${{ vars.COGNITO_CLIENT_ID }}
           VITE_COGNITO_PROVIDERS: ${{ vars.COGNITO_PROVIDERS }}
+          VITE_SITE_URL: ${{ vars.SITE_URL }}
 
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:

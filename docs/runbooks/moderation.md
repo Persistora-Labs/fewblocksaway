@@ -39,4 +39,4 @@ For content that must disappear now (doxxing, credible threats, sexual content i
 Roles are server-side flags with no API to grant them.
 
 - **Local:** `npm run grant-admin -w @nearcircle/api -- <username>`. This refuses to run outside `STAGE=local`.
-- **Staging/production:** a one-off, reviewed `UpdateItem` on the user's item (`role = admin`). The owner must explicitly approve it, and it must be recorded in the incident or ops log with who, when and why. Remove access the same way.
+- **Staging/production:** a one-off, reviewed `UpdateItem` on the user's item (`role = admin`); the exact commands are in [beta access](beta-access.md#production-bootstrap). The owner must explicitly approve it, and it must be recorded in the incident or ops log with who, when and why. Remove access the same way.

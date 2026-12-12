@@ -162,3 +162,30 @@ export const PLACES: readonly Place[] = [
 ] as const;
 
 export const placeById = new Map(PLACES.map((p) => [p.id, p]));
+
+// ---- Beta launch -------------------------------------------------------------------------------
+
+/** Where the invite-only beta opens first (see docs/launch/launch-plan.md). */
+export const BETA_LAUNCH_AREAS = ['us-nc-morrisville', 'us-nc-cary'] as const;
+
+/** Research Triangle areas that open next, one at a time, as local activity grows. */
+export const TRIANGLE_NEXT_AREAS = [
+  'us-nc-raleigh',
+  'us-nc-durham',
+  'us-nc-apex',
+  'us-nc-rtp',
+  'us-nc-chapel-hill',
+  'us-nc-holly-springs',
+  'us-nc-wake-forest',
+] as const;
+
+/** Areas a waitlist request can name. 'other' is for people outside the Triangle. */
+export const WAITLIST_AREAS = [...BETA_LAUNCH_AREAS, ...TRIANGLE_NEXT_AREAS, 'other'] as const;
+export type WaitlistArea = (typeof WAITLIST_AREAS)[number];
+
+/** Beta metrics: smaller invite cohorts are reported as "fewer than 5", never as exact counts. */
+export const BETA_METRICS_MIN_COHORT = 5;
+
+/** Invite codes: lowercase letters and digits without look-alikes (no i, l, o, 0, 1). */
+export const INVITE_CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+export const INVITE_CODE_LENGTH = 12;

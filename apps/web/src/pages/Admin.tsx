@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldAlert } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link } from 'react-router';
+import { AdminBeta } from '../components/AdminBeta';
 import { Page, PageTitle } from '../layout/AppShell';
 import { get, post } from '../lib/api';
 import { timeAgo } from '../lib/format';
@@ -155,6 +156,7 @@ export default function Admin() {
           })
         )}
         <Takedown />
+        <AdminBeta />
       </div>
     </Page>
   );

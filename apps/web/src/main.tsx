@@ -3,6 +3,7 @@ import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Navigate, Outlet, RouterProvider, createBrowserRouter, useLocation } from 'react-router';
 import { AppShell } from './layout/AppShell';
+import { captureInviteFromUrl } from './lib/beta';
 import { useSession, SessionProvider } from './lib/session';
 import Home from './pages/Home';
 import Landing from './pages/Landing';
@@ -112,6 +113,8 @@ function OnboardingGate() {
 // Referral attribution: remember ?ref=username for the session that signs up.
 const ref = new URLSearchParams(location.search).get('ref');
 if (ref && /^[a-z0-9._]{3,24}$/.test(ref)) sessionStorage.setItem('nc.ref', ref);
+// Beta invite links: /?invite=<code>. Spent by POST /session when the account is created.
+captureInviteFromUrl(location.search);
 
 const queryClient = new QueryClient({
   defaultOptions: {

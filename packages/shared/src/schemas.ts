@@ -2,9 +2,12 @@ import { z } from 'zod';
 import {
   ACTIVITY_CATEGORY_IDS,
   INTEREST_IDS,
+  INVITE_CODE_ALPHABET,
+  INVITE_CODE_LENGTH,
   LIMITS,
   REACTION_IDS,
   REPORT_REASON_IDS,
+  WAITLIST_AREAS,
 } from './constants';
 import { CONTENT_CELL_PRECISION, isGeohash } from './geo';
 import { cleanText, usernameProblem } from './text';
@@ -160,3 +163,34 @@ export const radiusParamSchema = z
 
 export const feedTypeSchema = z.enum(['nearby', 'following', 'trending', 'global', 'interest']);
 export type FeedType = z.infer<typeof feedTypeSchema>;
+
+// ---- Beta access -------------------------------------------------------------------------------
+
+/** Joining the beta waitlist: an email to send the invite to, an area, and consent to be emailed. */
+export const waitlistJoinSchema = z.object({
+  email: z
+    .string()
+    .transform((s) => s.trim().toLowerCase())
+    .pipe(z.email('Enter a valid email address').max(254)),
+  area: z.enum(WAITLIST_AREAS, 'Choose your area'),
+  consent: z.literal(true, 'Please agree so we can email your invite'),
+});
+export type WaitlistJoinInput = z.infer<typeof waitlistJoinSchema>;
+
+/** Invite codes are case-insensitive; people may paste them with spaces or dashes. */
+export const inviteCodeSchema = z
+  .string()
+  .max(64)
+  .transform((s) => s.toLowerCase().replace(/[\s-]/g, ''))
+  .pipe(z.string().regex(new RegExp(`^[${INVITE_CODE_ALPHABET}]{${INVITE_CODE_LENGTH}}$`), 'That does not look like an invite code'));
+
+export const inviteCreateSchema = z.object({
+  /** Who the invite is for, e.g. "Morrisville badminton group". Visible to admins only. */
+  label: singleLine(80),
+  maxUses: z.number().int().min(1).max(500),
+  expiresInDays: z.number().int().min(1).max(90),
+});
+export type InviteCreateInput = z.infer<typeof inviteCreateSchema>;
+
+/** GET /v1/admin/metrics: any date inside the week to report (America/New_York); default this week. */
+export const metricsQuerySchema = z.object({ week: z.iso.date().optional() });

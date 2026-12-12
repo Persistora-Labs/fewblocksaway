@@ -6,7 +6,7 @@ NearCircle is a free, location-aware community for meeting people close by: pick
 
 Built by [Persistora Labs](https://github.com/Persistora-Labs).
 
-> **Status: pre-launch.** The full product runs locally and is covered by tests. Nothing is deployed yet; see [what's verified](#whats-verified) and the [roadmap](ROADMAP.md).
+> **Status: pre-launch.** The full product runs locally and is covered by tests. A staging environment exists; production does not. See [what's verified](#whats-verified) and the [roadmap](ROADMAP.md).
 
 ## Features
 
@@ -18,6 +18,7 @@ Built by [Persistora Labs](https://github.com/Persistora-Labs).
   - Search across activities, circles, people and #tags.
   - People near you (mutual opt-in, ≤ 25 mi).
   - City landing pages.
+- **Invite-only beta:** invite links with use limits and expiry, a privacy-minimal waitlist, and admin tools to issue and revoke invites.
 - **Safety:** 18+, block, report, auto-hide after 3 reports, moderation queue, emergency takedown, audit log, rate limits.
 - **Privacy:**
   - Location is snapped to ~1 km on the device, and distances are buckets ("Within 5 mi").
@@ -67,9 +68,9 @@ tests/load        Load test script
 
 | Topic | Documents |
 | --- | --- |
-| Product | [PRD](docs/product/prd.md) · [Competitive analysis](docs/product/competitive-analysis.md) · [MVP prioritization](docs/product/mvp-prioritization.md) · [Launch & growth](docs/growth/launch-plan.md) · [Roadmap](ROADMAP.md) · [Backlog](docs/backlog.md) |
+| Product | [PRD](docs/product/prd.md) · [Competitive analysis](docs/product/competitive-analysis.md) · [MVP prioritization](docs/product/mvp-prioritization.md) · [Launch plan v1](docs/launch/launch-plan-v1.md) · [Launch & growth](docs/growth/launch-plan.md) · [Roadmap](ROADMAP.md) · [Backlog](docs/backlog.md) |
 | Architecture | [Overview](docs/architecture/overview.md) · [Data model](docs/architecture/data-model.md) · [API spec](docs/api/api-spec.md) · [Scaling plan](docs/architecture/scaling-plan.md) · [Infrastructure assessment](docs/architecture/infrastructure-assessment.md) · [ADRs](docs/adr) |
-| Security & ops | [Threat model](docs/security/threat-model.md) · [Cost estimate](docs/operations/cost-estimate.md) · [Runbooks](docs/runbooks) · [Terraform](infrastructure/terraform/README.md) |
+| Security & ops | [Threat model](docs/security/threat-model.md) · [Cost estimate](docs/operations/cost-estimate.md) · [AWS, domain and costs](docs/launch/aws-and-domain.md) · [Runbooks](docs/runbooks) · [Terraform](infrastructure/terraform/README.md) |
 | Legal (drafts, not in effect) | [Privacy](docs/legal/privacy-policy.md) · [Terms](docs/legal/terms-of-service.md) · [Community guidelines](docs/legal/community-guidelines.md) |
 
 ## What's verified
@@ -78,9 +79,10 @@ tests/load        Load test script
 | --- | --- |
 | API behavior | ✅ Integration tests through HTTP with the in-memory table |
 | Web app | ✅ Type-check and production build; flows checked by hand in a browser (desktop and mobile, light and dark) |
+| Landing page and invite-only signup | ✅ Integration tests (`apps/api/test/beta.test.ts`); checked by hand in a browser against the local API in invite mode (desktop and 375 px) |
 | Local load | ✅ ~1.6–1.8k req/s on one process, p95 8 ms at concurrency 10 (application layer only) |
 | DynamoDB adapter, Cognito sign-in, Lambda in AWS | ⬜ Not yet run; first job in staging |
-| Terraform | ⬜ `fmt`/`validate` only; never planned or applied |
+| Terraform | 🟡 `envs/account` and `envs/staging` applied (state dated 2026-12-11); `envs/production` planned read-only (51 creates), not applied |
 
 ## Security
 

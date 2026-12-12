@@ -24,6 +24,9 @@ export const LIMITS = {
   export: { limit: 3, windowSec: 86400 },
   reaction: { limit: 300, windowSec: 3600 },
   join: { limit: 60, windowSec: 3600 },
+  /** Per IP: waitlist requests, invite checks and invite-gated account creation. */
+  waitlist: { limit: 10, windowSec: 3600 },
+  invite: { limit: 30, windowSec: 3600 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;
