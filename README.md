@@ -4,9 +4,15 @@
 
 FewBlocksAway is a free, location-aware community for meeting people close by: pickup games, hikes, coding nights, parents' coffee mornings, and the circles that form around them. It is private by design: no one sees your coordinates, your movements or your exact distance.
 
-Built by [Persistora Labs](https://github.com/Persistora-Labs). Website: **[persistora-labs.github.io/fewblocksaway](https://persistora-labs.github.io/fewblocksaway/)**.
+Built by [Persistora Labs](https://github.com/Persistora-Labs).
 
-> **Status: pre-launch.** The full product runs locally and is covered by tests. A staging environment exists; production does not. See [what's verified](#whats-verified) and the [roadmap](ROADMAP.md).
+| | Address | State (2026-12-13) |
+| --- | --- | --- |
+| Project website (GitHub Pages) | [persistora-labs.github.io/fewblocksaway](https://persistora-labs.github.io/fewblocksaway/) | ✅ Live since 2026-12-13. Built from [`site/`](site) by the [Pages workflow](.github/workflows/pages.yml) on each push to `main` that changes it. |
+| App domain | `fewblocksaway.com`, with `api.` and `auth.` subdomains | Chosen 2026-12-13, **not registered yet**. Until it is, the app runs on AWS default hostnames. |
+| Source code | [github.com/Persistora-Labs/fewblocksaway](https://github.com/Persistora-Labs/fewblocksaway) | Public, [Apache-2.0](LICENSE) |
+
+> **Status: pre-launch, Phase 1 (staging).** The full product runs locally and is covered by tests. A staging environment exists; production does not. See [what's verified](#whats-verified) and the [next phases](#next-phases).
 
 ## Features
 
@@ -102,6 +108,33 @@ tests/load        Load test script
 | Local load | ✅ ~1.6–1.8k req/s on one process, p95 8 ms at concurrency 10 (application layer only) |
 | DynamoDB adapter, Cognito sign-in, Lambda in AWS | ⬜ Not yet run; first job in staging |
 | Terraform | 🟡 `envs/account` and `envs/staging` applied (state dated 2026-12-11); `envs/production` planned read-only (51 creates), not applied |
+| Staging deploy from `main` | ❌ Fails at AWS sign-in since the rename (2026-12-13): the deploy role does not trust the renamed repository yet. Fixed by the staging rebuild in [Phase 1](#up-next-phase-1). |
+| Project website | ✅ Published to GitHub Pages; home and architecture pages load with no console errors |
+
+## Next phases
+
+Each phase starts when the previous one's exit criteria are met; the [roadmap](ROADMAP.md) has the details. The proposed timing comes from the draft [launch plan v1.1](docs/launch/launch-plan-v1.md), which the owner has not approved, so no date is promised.
+
+| Phase | State | Proposed timing | Scope |
+| --- | --- | --- | --- |
+| 0. Foundation | ✅ Done | | Monorepo, API, PWA, tests, docs, Terraform and CI. The full product runs locally. |
+| 1. Staging | 🟡 In progress | Dec 2026 | Domain, identity providers, a working staging deploy, and verification of every AWS path. |
+| 2. Private beta in the Triangle | ⬜ Next | Jan–Mar 2027 | Legal review, support mailboxes, production apply (with approval). A private alpha with one local group, then an invite-only beta with real organizers in Morrisville and Cary. Email reminders, recurring activities, Open Graph share images. Exit: ≥ 20 activities a week reaching ≥ 2 participants, and week-4 retention ≥ 20 %. |
+| 3. Public launch in the Triangle | ⬜ | Apr 2027 | Open signup, city pages and referral links, local partnerships, circle-moderator tools, waitlists and co-hosts. Decide Cognito vs. first-party auth before 10k monthly active users. |
+| 4. Expand | ⬜ | From May 2027 | One adjacent metro at a time, chosen by organic signups, with the [scaling work](docs/architecture/scaling-plan.md) it needs. Direct messages only with reporting, rate limits and a safety review. Native wrappers only if PWA limits hurt retention. |
+
+### Up next (Phase 1)
+
+Steps marked **owner** change GitHub settings, DNS or AWS and need the owner's explicit approval ([AGENTS.md](AGENTS.md) hard rule 1).
+
+1. ✅ **Turn on GitHub Pages** (done 2026-12-13): source GitHub Actions; the repository's website link points to the site.
+2. **Register `fewblocksaway.com`** (owner). Route 53 rejected the first attempt, so either open an AWS Support case and retry, or register it elsewhere and delegate it to a Route 53 hosted zone. The [cutover steps](docs/launch/aws-and-domain.md#cutover-once-the-domain-is-controlled) then point the app, API and sign-in at it.
+3. **Rebuild staging** (owner): its AWS resources still carry the pre-rename names. Plan and apply `envs/staging` so they take the new name, the deploy role trusts the renamed repository, and the API gets `SIGNUP_MODE=invite`. Then re-run the deploy workflow.
+4. **Configure Google and Apple sign-in** in Cognito (owner).
+5. **Verify in staging:** Cognito sign-in, the DynamoDB adapter, media upload through CloudFront, CSP and security headers, alarms, the load test (p95 < 300 ms at 100 req/s) and a point-in-time restore drill. Record the evidence in the repository.
+6. **Review** the [launch plan](docs/launch/launch-plan-v1.md) and the [draft messages](docs/launch/messages-draft.md) (owner).
+
+Phase 1 is done when step 5 is verified. The matching issues are drafted, not filed, in the [backlog](docs/backlog.md) under "Milestone: Staging".
 
 ## Security
 
