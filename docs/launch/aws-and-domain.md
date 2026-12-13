@@ -54,7 +54,7 @@ updated. Nothing in the code depends on a particular domain: Terraform takes `si
 Until a domain is ready, the beta runs on the CloudFront hostname (`https://<id>.cloudfront.net`),
 the API on the API Gateway hostname, and sign-in on the Cognito prefix domain. That works for a
 private alpha but looks untrustworthy for a public launch, so the domain is a Phase 4 entry
-requirement. The interim domain above meets it.
+requirement. The interim domain above meets it once it is applied (cutover below).
 
 ### Cutover once the domain is controlled
 

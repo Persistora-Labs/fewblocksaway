@@ -28,9 +28,9 @@ for them and for credentials.
   `persistoralab.com` hosted zone that is already in the account and delegated. DNS resources are
   optional and off by default (`manage_dns = false`). Turn `manage_dns = true` on, and set
   `site_domain` and `hosted_zone_id`, only after three things are true: the domain's ownership is
-  verified, its Route 53 public hosted zone exists, and the registrar delegates to that zone. Until then the
-  site runs on the CloudFront hostname, the API on the API Gateway hostname, and sign-in on the
-  Cognito prefix domain.
+  verified, its Route 53 public hosted zone exists, and the registrar delegates to that zone. Until
+  then the site runs on the CloudFront hostname, the API on the API Gateway hostname, and sign-in
+  on the Cognito prefix domain.
 - **Use the dedicated FewBlocksAway account.** The account first considered for FewBlocksAway has a
   Service Control Policy that denies describe/list calls on Cognito, DynamoDB, Lambda, API
   Gateway, EC2, ELB and SES. Terraform must read every resource it manages on each plan, so it

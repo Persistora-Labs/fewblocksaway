@@ -277,5 +277,5 @@ reported as counts only.
 | Version | Date | Change |
 | --- | --- | --- |
 | 1.0 | 2026-12-12 | First version: five phases, definitions, measurement approach, draft messages. |
-| 1.2 | 2026-12-13 | Domain decided for now: `fewblocksaway.persistoralab.com`, until `fewblocksaway.com` can be registered. |
 | 1.1 | 2026-12-12 | The metrics endpoint and `/admin` card replace hand tallies, with a weekly [metrics log](metrics-log.md). Defined team accounts and tightened the first-response definition to match what is computed. Recorded the read-only staging and production plan results. |
+| 1.2 | 2026-12-13 | Domain decided for now: `fewblocksaway.persistoralab.com`, until `fewblocksaway.com` can be registered. |
