@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" width="1200" height="880" role="img" aria-labelledby="t d">
+  <title id="t">FewBlocksAway AWS architecture</title>
+  <desc id="d">One AWS Organization. A dedicated FewBlocksAway member account in us-east-1 holds account-wide resources (GitHub OIDC provider, budget, cost anomaly detection) and, per environment, CloudFront in front of private S3 buckets, an API Gateway HTTP API invoking one Lambda function, a DynamoDB single table, a Cognito user pool, an SQS purge queue, SSM parameters, and CloudWatch alarms to SNS email. GitHub Actions deploys through an OIDC-trusted IAM role.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#5b5850"/>
+    </marker>
+    <style>
+      text { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; fill: #1b1a18; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .h1 { font-size: 17px; font-weight: 800; }
+      .h2 { font-size: 14px; font-weight: 800; }
+      .t { font-size: 13.5px; font-weight: 700; }
+      .s { font-size: 11.5px; fill: #5b5850; }
+      .l { font-size: 10.5px; fill: #5b5850; font-weight: 600; }
+      .svc { fill: #ffffff; stroke: #c9c6bf; stroke-width: 1.2; }
+      .bar { fill: #14a68c; }
+      .ln { fill: none; stroke: #5b5850; stroke-width: 1.6; marker-end: url(#a); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="880" rx="18" fill="#ffffff"/>
+
+  <!-- Organization -->
+  <rect x="200" y="16" width="984" height="848" rx="16" fill="#f7f7f5" stroke="#a19d94" stroke-width="1.2" stroke-dasharray="6 5"/>
+  <text x="220" y="44" class="h1">AWS Organization</text>
+  <text x="220" y="64" class="s">All features · service control policies enabled</text>
+
+  <rect x="860" y="26" width="304" height="58" rx="10" fill="#ffffff" stroke="#c9c6bf" stroke-width="1.2"/>
+  <text x="878" y="50" class="t">Management account</text>
+  <text x="878" y="70" class="s">Organization owner · consolidated billing · SCPs</text>
+
+  <!-- Member account -->
+  <rect x="220" y="96" width="944" height="752" rx="14" fill="#ffffff" stroke="#0b8572" stroke-width="1.6"/>
+  <text x="240" y="124" class="h1">FewBlocksAway member account</text>
+  <text x="240" y="142" class="s">Dedicated workload account · every FewBlocksAway resource lives here</text>
+  <rect x="990" y="108" width="154" height="28" rx="14" fill="#0b8572"/>
+  <text x="1067" y="127" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#ffffff">us-east-1 · N. Virginia</text>
+
+  <!-- Account-wide -->
+  <rect x="240" y="152" width="904" height="48" rx="10" fill="#f7f7f5" stroke="#e2e0db"/>
+  <text x="256" y="172" style="font-size:12px;font-weight:800">Account-wide</text>
+  <text x="256" y="189" class="mono" style="font-size:11px;fill:#5b5850">envs/account</text>
+  <rect x="370" y="160" width="250" height="32" rx="16" class="svc"/>
+  <text x="495" y="180" text-anchor="middle" style="font-size:11.5px;font-weight:600">IAM OIDC provider · GitHub Actions</text>
+  <rect x="635" y="160" width="250" height="32" rx="16" class="svc"/>
+  <text x="760" y="180" text-anchor="middle" style="font-size:11.5px;font-weight:600">AWS Budgets · $50/mo · 50/80/100%</text>
+  <rect x="900" y="160" width="228" height="32" rx="16" class="svc"/>
+  <text x="1014" y="180" text-anchor="middle" style="font-size:11.5px;font-weight:600">Cost Anomaly Detection · daily</text>
+
+  <!-- Environment -->
+  <rect x="240" y="214" width="904" height="618" rx="12" fill="#ecfdf8" stroke="#a3ecd9" stroke-width="1.2"/>
+  <text x="260" y="242" class="h2">Per environment</text>
+  <text x="380" y="242" class="mono" style="font-size:12px;fill:#0c6a5d">modules/fewblocksaway</text>
+  <rect x="862" y="226" width="128" height="24" rx="12" fill="#d0f7ec" stroke="#6ddbc2"/>
+  <text x="926" y="242" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#0c6a5d">staging · applied</text>
+  <rect x="998" y="226" width="130" height="24" rx="12" fill="#efeeeb" stroke="#c9c6bf"/>
+  <text x="1063" y="242" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#5b5850">production · planned</text>
+
+  <!-- Row 1 -->
+  <rect x="270" y="284" width="230" height="76" rx="10" class="svc"/><rect x="270" y="284" width="5" height="76" rx="2" class="bar"/>
+  <text x="286" y="310" class="t">CloudFront</text>
+  <text x="286" y="329" class="s">SPA + /media/* · HTTP/2 + HTTP/3</text>
+  <text x="286" y="345" class="s">CF Functions · security headers</text>
+
+  <rect x="575" y="284" width="230" height="76" rx="10" class="svc"/><rect x="575" y="284" width="5" height="76" rx="2" class="bar"/>
+  <text x="591" y="310" class="t">S3 · media bucket</text>
+  <text x="591" y="329" class="s">Private · read via OAC only</text>
+  <text x="591" y="345" class="s">Metadata-stripped images</text>
+
+  <rect x="880" y="284" width="240" height="76" rx="10" class="svc"/><rect x="880" y="284" width="5" height="76" rx="2" class="bar"/>
+  <text x="896" y="310" class="t">S3 · web bucket</text>
+  <text x="896" y="329" class="s">Private · read via OAC only</text>
+  <text x="896" y="345" class="s">App shell: HTML, JS, CSS</text>
+
+  <!-- Row 2 -->
+  <rect x="270" y="410" width="230" height="76" rx="10" class="svc"/><rect x="270" y="410" width="5" height="76" rx="2" class="bar"/>
+  <text x="286" y="436" class="t">API Gateway · HTTP API</text>
+  <text x="286" y="455" class="s">CORS: site origin only</text>
+  <text x="286" y="471" class="s">Stage throttling · access logs</text>
+
+  <rect x="575" y="410" width="230" height="76" rx="10" fill="#fff8ea" stroke="#f5a524" stroke-width="1.4"/><rect x="575" y="410" width="5" height="76" rx="2" fill="#f5a524"/>
+  <text x="591" y="436" class="t">Lambda · api (alias live)</text>
+  <text x="591" y="455" class="s">Node 22 · arm64 · 512 MB · 10 s</text>
+  <text x="591" y="471" class="s">One Hono app · no VPC</text>
+
+  <rect x="880" y="410" width="240" height="76" rx="10" class="svc"/><rect x="880" y="410" width="5" height="76" rx="2" class="bar"/>
+  <text x="896" y="436" class="t">DynamoDB · single table</text>
+  <text x="896" y="455" class="s">On-demand · 5 GSIs · TTL</text>
+  <text x="896" y="471" class="s">PITR 35 days · encrypted at rest</text>
+
+  <!-- Row 3 -->
+  <rect x="270" y="536" width="230" height="76" rx="10" class="svc"/><rect x="270" y="536" width="5" height="76" rx="2" class="bar"/>
+  <text x="286" y="562" class="t">Cognito user pool</text>
+  <text x="286" y="581" class="s">Hosted UI · code + PKCE</text>
+  <text x="286" y="597" class="s">Email + optional Google / Apple</text>
+
+  <rect x="575" y="536" width="230" height="76" rx="10" class="svc"/><rect x="575" y="536" width="5" height="76" rx="2" class="bar"/>
+  <text x="591" y="562" class="t">SQS · account purge</text>
+  <text x="591" y="581" class="s">Dead-letter queue · 10 attempts</text>
+  <text x="591" y="597" class="s">Lambda trigger · batch of 1</text>
+
+  <rect x="880" y="536" width="240" height="76" rx="10" class="svc"/><rect x="880" y="536" width="5" height="76" rx="2" class="bar"/>
+  <text x="896" y="562" class="t">SSM Parameter Store</text>
+  <text x="896" y="581" class="s">2 generated SecureStrings</text>
+  <text x="896" y="597" class="s">Read once at cold start</text>
+
+  <!-- Row 4: deploy -->
+  <rect x="270" y="640" width="230" height="84" rx="10" class="svc"/><rect x="270" y="640" width="5" height="84" rx="2" fill="#5b5850"/>
+  <text x="286" y="664" class="t">IAM deploy role</text>
+  <text x="286" y="683" class="s">Trusts GitHub OIDC only</text>
+  <text x="286" y="699" class="s">Pinned to repo + environment</text>
+  <text x="286" y="715" class="s">No long-lived AWS keys</text>
+
+  <rect x="575" y="640" width="545" height="84" rx="10" fill="#f7f7f5" stroke="#c9c6bf" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <text x="591" y="664" class="t">What CI may do</text>
+  <text x="591" y="683" class="s">S3 sync to the web bucket · CloudFront invalidation</text>
+  <text x="591" y="699" class="s">Lambda: update code → publish version → move alias live (auto-rollback on failed smoke test)</text>
+  <text x="591" y="715" class="s">CI never runs Terraform: infrastructure is applied by a person after review</text>
+
+  <!-- Observability -->
+  <rect x="270" y="748" width="850" height="64" rx="10" fill="#ffffff" stroke="#c9c6bf" stroke-width="1.2"/><rect x="270" y="748" width="5" height="64" rx="2" fill="#f0546b"/>
+  <text x="286" y="772" class="t">CloudWatch → SNS email</text>
+  <text x="460" y="772" class="s">Logs: Lambda and API access logs, 14 days (staging) / 30 days (production); no IPs, tokens or coordinates</text>
+  <text x="286" y="796" class="s">Alarms: Lambda errors, throttles and p95 duration · API 5xx · DynamoDB throttles and system errors · purge dead-letter queue</text>
+
+  <!-- Outside actors -->
+  <rect x="24" y="284" width="126" height="328" rx="12" fill="#1b1a18"/>
+  <text x="40" y="312" style="font-size:14px;font-weight:800;fill:#ffffff">Members</text>
+  <text x="40" y="332" style="font-size:11.5px;fill:#e2e0db">Browser or</text>
+  <text x="40" y="348" style="font-size:11.5px;fill:#e2e0db">installed PWA</text>
+  <text x="40" y="530" style="font-size:11px;fill:#ffcd6e">Sends a ~1 km</text>
+  <text x="40" y="546" style="font-size:11px;fill:#ffcd6e">geohash cell,</text>
+  <text x="40" y="562" style="font-size:11px;fill:#ffcd6e">never GPS</text>
+  <text x="40" y="578" style="font-size:11px;fill:#ffcd6e">coordinates</text>
+
+  <rect x="24" y="640" width="126" height="84" rx="12" fill="#1b1a18"/>
+  <text x="40" y="666" style="font-size:14px;font-weight:800;fill:#ffffff">GitHub</text>
+  <text x="40" y="684" style="font-size:11.5px;fill:#e2e0db">Actions: CI,</text>
+  <text x="40" y="700" style="font-size:11.5px;fill:#e2e0db">then Deploy</text>
+
+  <!-- Arrows: members -->
+  <path d="M150 322 H266" class="ln"/><text x="208" y="315" text-anchor="middle" class="l">site + media</text>
+  <path d="M150 448 H266" class="ln"/><text x="208" y="441" text-anchor="middle" class="l">JSON · JWT</text>
+  <path d="M150 574 H266" class="ln"/><text x="208" y="567" text-anchor="middle" class="l">sign-in</text>
+  <path d="M150 682 H266" class="ln"/><text x="208" y="675" text-anchor="middle" class="l">OIDC token</text>
+
+  <!-- Arrows: edge -->
+  <path d="M500 322 H571" class="ln"/><text x="537" y="315" text-anchor="middle" class="l">/media/*</text>
+  <path d="M385 284 V264 H1000 V280" class="ln"/><text x="700" y="259" text-anchor="middle" class="l">everything else (SPA)</text>
+
+  <!-- Arrows: API -->
+  <path d="M500 448 H571" class="ln"/><text x="537" y="441" text-anchor="middle" class="l">invoke</text>
+  <path d="M805 448 H876" class="ln"/><text x="842" y="441" text-anchor="middle" class="l">Table</text>
+  <path d="M690 410 V364" class="ln"/><text x="698" y="392" class="l">upload</text>
+  <path d="M590 486 L503 534" class="ln"/><text x="556" y="522" class="l">JWKS</text>
+  <path d="M660 486 V532" class="ln"/><text x="652" y="515" text-anchor="end" class="l">enqueue</text>
+  <path d="M720 536 V490" class="ln"/><text x="728" y="515" class="l">trigger</text>
+  <path d="M805 478 L877 536" class="ln"/><text x="852" y="500" class="l">cold start</text>
+
+  <!-- Arrow: deploy -->
+  <path d="M500 682 H571" class="ln"/><text x="537" y="675" text-anchor="middle" class="l">assume</text>
+</svg>

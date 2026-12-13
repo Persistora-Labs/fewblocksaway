@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <title>AWS architecture · FewBlocksAway</title>
+    <meta name="description" content="How FewBlocksAway runs on AWS: one organization, a dedicated member account in us-east-1, and a serverless stack with no idle compute." />
+    <link rel="canonical" href="https://persistora-labs.github.io/fewblocksaway/architecture.html" />
+    <meta name="theme-color" content="#0b8572" />
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="FewBlocksAway" />
+    <meta property="og:title" content="FewBlocksAway AWS architecture" />
+    <meta property="og:description" content="One organization, a dedicated member account in us-east-1, and a serverless stack with no idle compute." />
+    <meta property="og:url" content="https://persistora-labs.github.io/fewblocksaway/architecture.html" />
+    <meta property="og:image" content="https://persistora-labs.github.io/fewblocksaway/assets/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="./" aria-label="FewBlocksAway home">
+          <img src="assets/logo.svg" alt="" width="32" height="32" />
+          <span class="word">FewBlocks<span>Away</span></span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <ul>
+            <li><a href="./#features">Features</a></li>
+            <li><a href="./#privacy">Privacy</a></li>
+            <li><a href="./#status">Status</a></li>
+            <li><a href="architecture.html" aria-current="page">Architecture</a></li>
+          </ul>
+          <a class="gh" href="https://github.com/Persistora-Labs/fewblocksaway">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1" class="doc">
+      <div class="wrap">
+        <div class="page-head">
+          <p class="eyebrow">Architecture</p>
+          <h1>How FewBlocksAway runs on AWS</h1>
+          <p>
+            One AWS Organization, one dedicated member account, one region. Each environment is the same Terraform
+            module: a serverless stack that costs close to nothing when idle and keeps location data coarse from the
+            first byte.
+          </p>
+        </div>
+
+        <figure class="diagram">
+          <a href="assets/aws-architecture.svg" aria-label="Open the architecture diagram full size">
+            <img src="assets/aws-architecture.svg" width="1200" height="880" alt="FewBlocksAway AWS architecture. An AWS Organization contains a management account and a dedicated FewBlocksAway member account in us-east-1. The member account holds account-wide resources (GitHub OIDC provider, budget, cost anomaly detection) and, per environment: CloudFront in front of private S3 web and media buckets; API Gateway invoking one Lambda function that uses DynamoDB, S3 media, SSM Parameter Store and an SQS purge queue and verifies Cognito tokens; CloudWatch alarms to SNS email; and an OIDC-trusted IAM deploy role for GitHub Actions." />
+          </a>
+          <figcaption>Select the diagram to open it full size. Source: <code>site/assets/aws-architecture.svg</code>.</figcaption>
+        </figure>
+
+        <section aria-labelledby="accounts">
+          <h2 id="accounts">Accounts and region</h2>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><th scope="row">AWS Organization</th><td>One organization with all features enabled and service control policies turned on.</td></tr>
+                <tr><th scope="row">Management account</th><td>Owns the organization: consolidated billing and SCPs. FewBlocksAway runs nothing here.</td></tr>
+                <tr><th scope="row">Workload account</th><td>A dedicated FewBlocksAway member account. It holds the account-wide resources and both environments.</td></tr>
+                <tr><th scope="row">Region</th><td><code>us-east-1</code> (N. Virginia) for everything. The launch area is on the US East Coast, CloudFront needs its ACM certificates there, and its prices are among the lowest.</td></tr>
+                <tr><th scope="row">Identifiers</th><td>Account IDs, the organization ID and the Terraform state bucket are deliberately not published. The repository is public.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="callout">
+            <strong>Why a dedicated account?</strong> The account first considered has an SCP that denies describe and list calls
+            on Cognito, DynamoDB, Lambda and API Gateway, so Terraform could not manage them there. Its own account also keeps
+            FewBlocksAway’s IAM, blast radius and bill separate.
+          </p>
+        </section>
+
+        <section aria-labelledby="envs">
+          <h2 id="envs">Environments</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th scope="col">Environment</th><th scope="col">Where</th><th scope="col">State</th><th scope="col">Access</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">local</th><td>Developer machine, data in <code>.data/</code></td><td><code>npm run dev</code>, no AWS needed</td><td>Developer only</td></tr>
+                <tr><th scope="row">staging</th><td>Member account, <code>us-east-1</code></td><td><span class="pill">Applied</span></td><td>Basic Auth at the CloudFront edge, <code>noindex</code>, test accounts only</td></tr>
+                <tr><th scope="row">production</th><td>Member account, <code>us-east-1</code></td><td><span class="pill muted">Planned, not applied</span></td><td>Public once launched; every deploy needs a reviewer’s approval</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="stack">
+          <h2 id="stack">What each environment contains</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th scope="col">Layer</th><th scope="col">Service</th><th scope="col">Notes</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Edge</th><td>CloudFront</td><td><code>/media/*</code> to the media bucket, everything else to the web bucket with an SPA fallback. CloudFront Functions, CSP and HSTS headers, HTTP/2 and HTTP/3.</td></tr>
+                <tr><th scope="row">Static files</th><td>S3 web bucket</td><td>Private; only the distribution can read it, through Origin Access Control.</td></tr>
+                <tr><th scope="row">Media</th><td>S3 media bucket</td><td>Private, same OAC. Images are re-encoded on the device and stripped of metadata again by the API.</td></tr>
+                <tr><th scope="row">API</th><td>API Gateway HTTP API</td><td>Proxy to Lambda. CORS allows only the site origin. Stage throttling and JSON access logs.</td></tr>
+                <tr><th scope="row">Compute</th><td>Lambda</td><td>One function with alias <code>live</code>: Node 22, arm64, 512 MB, 10 s, no VPC.</td></tr>
+                <tr><th scope="row">Data</th><td>DynamoDB</td><td>Single table, on-demand, 5 GSIs, TTL, point-in-time recovery for 35 days.</td></tr>
+                <tr><th scope="row">Identity</th><td>Cognito</td><td>Hosted UI with Authorization Code + PKCE. Email, plus Google and Apple when configured.</td></tr>
+                <tr><th scope="row">Async work</th><td>SQS</td><td>Account-purge queue with a dead-letter queue, processed by the same Lambda.</td></tr>
+                <tr><th scope="row">Secrets</th><td>SSM Parameter Store</td><td>Two generated SecureStrings, read once at cold start.</td></tr>
+                <tr><th scope="row">Monitoring</th><td>CloudWatch + SNS</td><td>Logs kept 14 days (staging) or 30 days (production). Alarms email on Lambda errors, throttles and p95 duration, API 5xx, DynamoDB errors and a non-empty purge dead-letter queue.</td></tr>
+                <tr><th scope="row">Deploys</th><td>IAM deploy role</td><td>Trusts only GitHub OIDC for this repository and environment.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="callout">
+            There is no VPC, NAT gateway, load balancer, WAF, provisioned capacity or customer-managed KMS key. Nothing runs when
+            there is no traffic.
+          </p>
+        </section>
+
+        <section aria-labelledby="paths">
+          <h2 id="paths">Request paths</h2>
+          <ol class="steps">
+            <li><strong>App shell.</strong> The browser loads HTML, JS and CSS from CloudFront, which reads the web bucket. A service worker caches the shell.</li>
+            <li><strong>Sign-in.</strong> The browser runs Authorization Code + PKCE against the Cognito hosted UI.</li>
+            <li><strong>API calls.</strong> The browser calls the HTTP API with a bearer JWT. API Gateway throttles and checks CORS, then invokes the Lambda <code>live</code> alias, which verifies the token against Cognito’s JWKS and uses DynamoDB.</li>
+            <li><strong>Location.</strong> Only a precision-6 geohash cell (about 1 km) is ever sent. Others see distance buckets such as “Within 5 mi”.</li>
+            <li><strong>Images.</strong> Re-encoded bytes go to the API, which checks and strips them and writes them to the media bucket. CloudFront serves them under <code>/media/*</code>.</li>
+            <li><strong>Account deletion.</strong> A purge job goes on SQS and the same Lambda processes it. Failed jobs land in a dead-letter queue that has an alarm.</li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="deploys">
+          <h2 id="deploys">Deploys</h2>
+          <ol class="steps">
+            <li><strong>CI</strong> runs type-check, lint, tests, build, a dependency audit, a secret scan and <code>terraform validate</code> on every pull request and on <code>main</code>.</li>
+            <li><strong>Deploy</strong> gets a GitHub OIDC token and assumes the environment’s deploy role. No AWS keys are stored in GitHub.</li>
+            <li>The role may only sync the web bucket, invalidate the distribution, and update the Lambda code, publish a version and move the <code>live</code> alias. A failed smoke test moves the alias back.</li>
+            <li><strong>Terraform never runs in CI.</strong> A person plans, reviews and applies infrastructure, with the owner’s approval each time.</li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="cost">
+          <h2 id="cost">Cost</h2>
+          <p class="lead">A $50/month budget with alerts at 50, 80 and 100%, Cost Anomaly Detection, API throttling and per-user rate limits guard the bill. Estimated production cost:</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th scope="col">Monthly active users</th><th scope="col">100</th><th scope="col">1,000</th><th scope="col">10,000</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Estimated cost / month</th><td>≈ $1</td><td>≈ $2</td><td>≈ $12–15</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="callout">These are model estimates from list prices, not bills. Staging adds about $1–2 a month at idle. The first step change is Cognito above 10,000 MAU.</p>
+        </section>
+
+        <section aria-labelledby="more">
+          <h2 id="more">Read more</h2>
+          <div class="grid grid-3">
+            <a class="card" href="https://github.com/Persistora-Labs/fewblocksaway/blob/main/docs/architecture/aws.md">
+              <h3>AWS architecture doc</h3>
+              <p>This page as Markdown in the repository, with what has been verified.</p>
+            </a>
+            <a class="card" href="https://github.com/Persistora-Labs/fewblocksaway/blob/main/infrastructure/terraform/README.md">
+              <h3>Terraform</h3>
+              <p>Bootstrap order, every resource, IAM, secrets, CSP and rollback.</p>
+            </a>
+            <a class="card" href="https://github.com/Persistora-Labs/fewblocksaway/blob/main/docs/architecture/data-model.md">
+              <h3>Data model</h3>
+              <p>Single-table keys, access patterns and geohash partitions.</p>
+            </a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>© 2026 Persistora Labs · FewBlocksAway · Apache License 2.0</span>
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="./">Home</a></li>
+            <li><a href="https://github.com/Persistora-Labs/fewblocksaway/blob/main/ROADMAP.md">Roadmap</a></li>
+            <li><a href="https://github.com/Persistora-Labs/fewblocksaway/blob/main/SECURITY.md">Security</a></li>
+            <li><a href="https://github.com/Persistora-Labs/fewblocksaway">GitHub</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

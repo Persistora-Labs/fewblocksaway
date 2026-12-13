@@ -9,6 +9,15 @@ history is in the git log.
 
 ### Added
 
+- **Project website** in `site/` (plain HTML and CSS, no build step, no scripts): what
+  FewBlocksAway is, the privacy model, how it is built, AWS at a glance, status and roadmap, plus
+  an architecture page. `.github/workflows/pages.yml` publishes it to GitHub Pages at
+  `https://persistora-labs.github.io/fewblocksaway/` once Pages is set to deploy from GitHub
+  Actions.
+- **AWS architecture** document (`docs/architecture/aws.md`) and diagram
+  (`site/assets/aws-architecture.svg`): the organization and dedicated member account, the
+  `us-east-1` region, each environment's services, request and deploy paths, and guardrails.
+  The README has a matching AWS section. Account and organization IDs stay out of the repository.
 - **Apache License 2.0.** FewBlocksAway is now licensed under Apache-2.0 (`LICENSE`, `NOTICE`),
   like the other Persistora Labs repositories. Until now no license had been chosen.
 - **Repository standards shared with the other Persistora Labs repositories:** a code of
