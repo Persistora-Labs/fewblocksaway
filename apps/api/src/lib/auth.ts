@@ -4,8 +4,8 @@ import type { Config } from '../config';
 import type { Identity } from '../context';
 import { unauthorized } from './errors';
 
-const DEV_ISSUER = 'nearcircle-dev';
-const DEV_AUDIENCE = 'nearcircle-api';
+const DEV_ISSUER = 'fewblocksaway-dev';
+const DEV_AUDIENCE = 'fewblocksaway-api';
 
 /** Local development only: a stable subject derived from the email address. */
 export function devSubject(email: string): string {

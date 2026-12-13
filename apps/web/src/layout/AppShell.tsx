@@ -82,7 +82,7 @@ export function AppShell() {
         </nav>
         {!signedIn && (
           <Link to="/" className="mt-4 rounded-2xl bg-brand px-4 py-3 text-center font-semibold text-on-brand hover:bg-brand-strong">
-            Join NearCircle — it’s free
+            Join FewBlocksAway — it’s free
           </Link>
         )}
         {me && (
@@ -99,10 +99,10 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile top bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/85 px-3 backdrop-blur-xl lg:hidden">
-          <Link to="/" aria-label="NearCircle home" className="flex items-center gap-2 px-1">
+          <Link to="/" aria-label="FewBlocksAway home" className="flex items-center gap-2 px-1">
             <LogoMark size={30} />
             <span className="text-[18px] font-extrabold tracking-tight">
-              Near<span className="text-brand">Circle</span>
+              FewBlocks<span className="text-brand">Away</span>
             </span>
           </Link>
           {signedIn ? (

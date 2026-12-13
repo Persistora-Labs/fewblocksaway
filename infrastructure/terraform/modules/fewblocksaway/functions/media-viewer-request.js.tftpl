@@ -1,4 +1,4 @@
-// Managed by Terraform (infrastructure/terraform/modules/nearcircle). Do not edit in the console.
+// Managed by Terraform (infrastructure/terraform/modules/fewblocksaway). Do not edit in the console.
 // Viewer request for /media/*: optional staging Basic Auth, key validation, and prefix removal.
 // The API returns media URLs as MEDIA_BASE_URL + "/" + key (MEDIA_BASE_URL = https://<site>/media)
 // while S3 keys have no "media/" prefix, so "/media/posts/..." is fetched as "/posts/...".
@@ -17,7 +17,7 @@ function handler(event) {
         statusCode: 401,
         statusDescription: 'Unauthorized',
         headers: {
-          'www-authenticate': { value: 'Basic realm="NearCircle ${environment}", charset="UTF-8"' },
+          'www-authenticate': { value: 'Basic realm="FewBlocksAway ${environment}", charset="UTF-8"' },
           'cache-control': { value: 'no-store' }
         }
       };

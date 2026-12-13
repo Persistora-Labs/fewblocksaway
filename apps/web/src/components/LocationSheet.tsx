@@ -1,4 +1,4 @@
-import type { Me } from '@nearcircle/shared';
+import type { Me } from '@fewblocksaway/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { put } from '../lib/api';

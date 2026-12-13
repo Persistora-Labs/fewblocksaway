@@ -1,6 +1,6 @@
 # Architecture overview
 
-NearCircle is a **serverless modular monolith**: one TypeScript API, deployed as one Lambda function behind API Gateway, over one DynamoDB table. The React PWA is served from S3 through CloudFront. There is no always-on compute.
+FewBlocksAway is a **serverless modular monolith**: one TypeScript API, deployed as one Lambda function behind API Gateway, over one DynamoDB table. The React PWA is served from S3 through CloudFront. There is no always-on compute.
 
 ## System context
 
@@ -8,10 +8,10 @@ NearCircle is a **serverless modular monolith**: one TypeScript API, deployed as
 flowchart LR
   user([Member's browser / installed PWA])
   subgraph AWS["AWS us-east-1"]
-    cf[CloudFront<br/>nearcircle.com]
+    cf[CloudFront<br/>fewblocksaway.com]
     web[(S3: web bucket)]
     media[(S3: media bucket)]
-    apigw[API Gateway HTTP API<br/>api.nearcircle.com]
+    apigw[API Gateway HTTP API<br/>api.fewblocksaway.com]
     fn[Lambda: api, alias live<br/>Node 22 arm64]
     ddb[(DynamoDB: single table<br/>5 GSIs, PITR, TTL)]
     cog[Cognito user pool<br/>hosted UI + Google / Apple]
@@ -107,8 +107,8 @@ The Cognito path is implemented but **has not been exercised against a real user
 | Env | Hostnames (planned) | Data | Access |
 | --- | --- | --- | --- |
 | local | `localhost:5173` / `:8787` | `.data/db.json`, seeded "[Dev sample]" accounts | Developer only |
-| staging | `staging.nearcircle.com`, API `api.staging.nearcircle.com` | Test accounts only; no production data, ever | Basic-auth at the CloudFront edge + `noindex` |
-| production | `nearcircle.com`, `api.nearcircle.com` | Real members | Public; deploys need a manual approval in GitHub |
+| staging | `staging.fewblocksaway.com`, API `api.staging.fewblocksaway.com` | Test accounts only; no production data, ever | Basic-auth at the CloudFront edge + `noindex` |
+| production | `fewblocksaway.com`, `api.fewblocksaway.com` | Real members | Public; deploys need a manual approval in GitHub |
 
 Seed scripts refuse to run unless `STAGE=local`. Production never contains sample data.
 

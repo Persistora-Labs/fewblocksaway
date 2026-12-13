@@ -97,7 +97,7 @@ function NotFound() {
       <p className="text-5xl">🧭</p>
       <h1 className="mt-4 text-2xl font-extrabold">This page wandered off</h1>
       <p className="mt-2 text-muted">The link may be broken, or the content was removed.</p>
-      <a href="/" className="mt-6 inline-block font-semibold text-brand hover:underline">Back to NearCircle</a>
+      <a href="/" className="mt-6 inline-block font-semibold text-brand hover:underline">Back to FewBlocksAway</a>
     </div>
   );
 }

@@ -1,8 +1,8 @@
-import type { CommentView, Page, PostView } from '@nearcircle/shared';
+import type { CommentView, Page, PostView } from '@fewblocksaway/shared';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { RADIUS_CHOICES_KM, RADIUS_CHOICES_MI } from '@nearcircle/shared';
+import { RADIUS_CHOICES_KM, RADIUS_CHOICES_MI } from '@fewblocksaway/shared';
 import { get, post, qs } from '../lib/api';
 import { timeAgo } from '../lib/format';
 import { useInView } from '../lib/hooks';

@@ -1,4 +1,4 @@
-import { KM_PER_MILE, MAX_RADIUS_KM, toKm } from '@nearcircle/shared';
+import { KM_PER_MILE, MAX_RADIUS_KM, toKm } from '@fewblocksaway/shared';
 import type { Context } from 'hono';
 import type { AppEnv } from '../context';
 import { badRequest } from '../lib/errors';

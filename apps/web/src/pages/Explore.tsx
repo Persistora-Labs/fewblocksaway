@@ -1,4 +1,4 @@
-import { ACTIVITY_CATEGORIES, type ActivityView, type CircleView, type Me, type PersonSuggestion, type UserSummary, interestById } from '@nearcircle/shared';
+import { ACTIVITY_CATEGORIES, type ActivityView, type CircleView, type Me, type PersonSuggestion, type UserSummary, interestById } from '@fewblocksaway/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Search, UserRoundSearch, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -123,7 +123,7 @@ export default function Explore() {
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-subtle" aria-hidden />
         <input
           type="search"
-          aria-label="Search NearCircle"
+          aria-label="Search FewBlocksAway"
           placeholder="Search activities, circles, people or #tags"
           value={text}
           onChange={(e) => setText(e.target.value)}

@@ -1,4 +1,4 @@
-// Managed by Terraform (infrastructure/terraform/modules/nearcircle). Do not edit in the console.
+// Managed by Terraform (infrastructure/terraform/modules/fewblocksaway). Do not edit in the console.
 // Viewer request for the web app: optional staging Basic Auth, then single-page-app routing.
 var EXPECTED_AUTH = '${basic_auth_b64}'; // empty string = no Basic Auth (production)
 
@@ -7,7 +7,7 @@ function unauthorized() {
     statusCode: 401,
     statusDescription: 'Unauthorized',
     headers: {
-      'www-authenticate': { value: 'Basic realm="NearCircle ${environment}", charset="UTF-8"' },
+      'www-authenticate': { value: 'Basic realm="FewBlocksAway ${environment}", charset="UTF-8"' },
       'cache-control': { value: 'no-store' },
       'x-robots-tag': { value: 'noindex, nofollow' }
     }

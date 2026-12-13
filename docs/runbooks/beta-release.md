@@ -74,7 +74,7 @@ audit, gitleaks, terraform validate). Merge only after review.
    gh run watch
    ```
 3. Smoke-test as in [step 5](#5-smoke-checks) with the staging URLs. The site is behind Basic
-   Auth: use `curl -u 'nearcircle:<password>'` for site URLs. API URLs need no Basic Auth.
+   Auth: use `curl -u 'fewblocksaway:<password>'` for site URLs. API URLs need no Basic Auth.
 
 ## 3. Production infrastructure
 
@@ -167,9 +167,9 @@ Record the results (pass or fail, time, commit SHA) in the release PR.
 - **API:** `live` points back at the previous version within seconds. The previous version
   also brings back the environment it was published with.
   ```sh
-  aws lambda list-versions-by-function --function-name nearcircle-production-api \
+  aws lambda list-versions-by-function --function-name fewblocksaway-production-api \
     --query 'Versions[-5:].[Version,LastModified,Description]' --output table
-  aws lambda update-alias --function-name nearcircle-production-api --name live --function-version <previous>
+  aws lambda update-alias --function-name fewblocksaway-production-api --name live --function-version <previous>
   curl -fsS "$API/v1/health"
   ```
 - **Web:** re-run the deploy workflow on the previous good commit

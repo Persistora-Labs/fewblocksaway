@@ -14,7 +14,7 @@ findings come from public lookups only.
 
 | # | What to confirm | Why it matters | How |
 | --- | --- | --- | --- |
-| 1 | Who controls `nearcircle.com` | Public records suggest it is listed for sale (see below). Phase 4 needs a domain. | Registrar account access, or a purchase receipt |
+| 1 | `fewblocksaway.com` is registered | It was chosen on 2026-12-13 and is not registered yet (see below). Phase 4 needs a domain. | Route 53 → Registered domains, or the other registrar's account |
 | 2 | Staging's real state | **Checked 2026-12-12.** State for `account` and `staging` exists; staging serves `/v1/health`; its `live` alias runs code from `0b2a28f`. The staging plan also shows not-yet-applied infrastructure from `main` (see the [release runbook](../runbooks/beta-release.md#0-what-this-release-changes)). | Owner re-plans with the real `terraform.tfvars` before applying |
 | 3 | Production has not been applied | **Checked 2026-12-12.** There is no production state, and the plan is 51 creates, 0 changes, 0 destroys. | Owner reviews their own plan before applying |
 | 4 | Budget alert amount and recipients | The cost guardrails live in `envs/account` | `terraform output` in `envs/account`, or the Budgets console |
@@ -23,26 +23,19 @@ findings come from public lookups only.
 
 ## Domain and DNS
 
-Public lookups on 2026-12-12 (Cloudflare resolver 1.1.1.1 and the Verisign RDAP service):
+The app was renamed to FewBlocksAway on 2026-12-13, and `fewblocksaway.com` was chosen as its
+domain. The earlier candidate domain was registered to someone else and listed for sale.
 
-| Record | Finding |
+| Check (2026-12-13) | Finding |
 | --- | --- |
-| Registration | Registrar GoDaddy.com, LLC. Created 2007-03-30, expires 2028-03-30. Normal registrar locks (transfer, update and delete prohibited). DNSSEC unsigned. |
-| Name servers | `ns1.squadhelp.com`, `ns2.squadhelp.com`: a domain marketplace's parking name servers |
-| `A` (apex and `www`) | One parking IP address, no `AAAA` |
-| HTTPS | `https://nearcircle.com` redirects (302) to a "NearCircle" listing on a domain marketplace (atom.com) |
-| `TXT` | Includes a domain-marketplace (Afternic) ownership-verification record |
-| `MX` | None |
+| Availability | Unregistered. Route 53 lists `.com` at $16/year to register and to renew. |
+| Registration | A Route 53 `register-domain` request was rejected within a second: "We can't finish registering your domain. Contact AWS Support". No hosted zone was created. |
 
-**Conclusion.** The domain appears to be held by a reseller and offered for sale. Nothing
-public shows that NearCircle controls it. The owner should pick one of these:
-
-1. **Already own it** (for example, bought recently and not yet moved). Then follow the cutover
-   below.
-2. **Buy it** through the marketplace listing. The price is unknown and is not part of any
-   estimate here.
-3. **Use another domain.** Nothing in the code depends on `nearcircle.com`: Terraform takes
-   `site_domain` and `hosted_zone_id`, and the web build takes `VITE_SITE_URL`.
+**To finish.** Either open an AWS Support case (account and billing; Route 53 Domains,
+registration issue) and retry in Route 53, or register the domain at another registrar and
+delegate it to a Route 53 hosted zone (steps 1 and 2 below). Nothing in the code depends on a
+particular domain: Terraform takes `site_domain` and `hosted_zone_id`, and the web build takes
+`VITE_SITE_URL`.
 
 Until a domain is ready, the beta runs on the CloudFront hostname (`https://<id>.cloudfront.net`),
 the API on the API Gateway hostname, and sign-in on the Cognito prefix domain. That works for a
@@ -53,21 +46,22 @@ requirement.
 
 **Each step that changes DNS or AWS needs the owner's explicit approval.**
 
-1. Create the public hosted zone, and note its id and its four name servers:
+1. If the domain is registered outside Route 53, create the public hosted zone, and note its id
+   and its four name servers. Route 53 creates the zone itself when it registers a domain.
    ```sh
-   aws route53 create-hosted-zone --name nearcircle.com --caller-reference "nearcircle-$(date +%s)"
+   aws route53 create-hosted-zone --name fewblocksaway.com --caller-reference "fewblocksaway-$(date +%s)"
    ```
-2. At the registrar, replace the name servers with the zone's four `awsdns` name servers.
+2. At the other registrar, replace the name servers with the zone's four `awsdns` name servers.
    Confirm the delegation from outside:
    ```sh
-   dig +short NS nearcircle.com @1.1.1.1
+   dig +short NS fewblocksaway.com @1.1.1.1
    ```
 3. In `envs/production/terraform.tfvars`, set `manage_dns = true`,
-   `site_domain = "nearcircle.com"` and `hosted_zone_id = "<zone id>"`. Then run
+   `site_domain = "fewblocksaway.com"` and `hosted_zone_id = "<zone id>"`. Then run
    `terraform plan -out tfplan`, get approval, and run `terraform apply tfplan`. That apply
    creates:
-   - an ACM certificate in us-east-1, DNS-validated, covering `nearcircle.com`,
-     `api.nearcircle.com` and `auth.nearcircle.com`;
+   - an ACM certificate in us-east-1, DNS-validated, covering `fewblocksaway.com`,
+     `api.fewblocksaway.com` and `auth.fewblocksaway.com`;
    - A/AAAA alias records for the site;
    - the API's regional custom domain;
    - the Cognito custom domain (created after the site record exists, as Cognito requires);
@@ -77,14 +71,14 @@ requirement.
 4. Copy the changed outputs to the GitHub `production` environment: `site_url` → `SITE_URL`,
    `api_url` → `API_URL`, `cognito_domain` → `COGNITO_DOMAIN`. Then redeploy, because the new
    hostnames reach traffic only with a new web build and a new Lambda version.
-5. `www.nearcircle.com` is **not** created by Terraform today. Either leave it unset, or add a
+5. `www.fewblocksaway.com` is **not** created by Terraform today. Either leave it unset, or add a
    `www` record that redirects to the apex (a small follow-up change).
-6. Staging can use `staging.nearcircle.com` in the same zone (see
+6. Staging can use `staging.fewblocksaway.com` in the same zone (see
    `envs/staging/terraform.tfvars.example`).
 
 ## How the beta is hosted
 
-All of this is in `infrastructure/terraform/modules/nearcircle`. No new AWS resource types were
+All of this is in `infrastructure/terraform/modules/fewblocksaway`. No new AWS resource types were
 added for the beta.
 
 | Area | Setup |

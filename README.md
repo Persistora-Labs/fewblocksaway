@@ -1,8 +1,8 @@
-# NearCircle
+# FewBlocksAway
 
 **Find your people. Near you.**
 
-NearCircle is a free, location-aware community for meeting people close by: pickup games, hikes, coding nights, parents' coffee mornings, and the circles that form around them. It is private by design: no one sees your coordinates, your movements or your exact distance.
+FewBlocksAway is a free, location-aware community for meeting people close by: pickup games, hikes, coding nights, parents' coffee mornings, and the circles that form around them. It is private by design: no one sees your coordinates, your movements or your exact distance.
 
 Built by [Persistora Labs](https://github.com/Persistora-Labs).
 
@@ -39,7 +39,7 @@ npm run dev               # API on http://localhost:8787, web on http://localhos
 Open http://localhost:5173 and sign in with any email. Local development sign-in sends no message and exists only when `STAGE=local`/`test`. To try moderation, make an account admin:
 
 ```sh
-npm run grant-admin -w @nearcircle/api -- <username>
+npm run grant-admin -w @fewblocksaway/api -- <username>
 ```
 
 Local data lives in `.data/` (git-ignored). Delete it, or run `npm run seed -- --reset`, to start over.

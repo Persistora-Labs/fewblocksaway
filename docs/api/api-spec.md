@@ -1,4 +1,4 @@
-# NearCircle HTTP API reference (v1)
+# FewBlocksAway HTTP API reference (v1)
 
 Audience: developers integrating the web app or a future mobile client.
 
@@ -62,7 +62,7 @@ Token issuers, selected by `AUTH_MODE` (`config.ts:30-37`):
 
 | Mode | When | Token | Verification |
 |---|---|---|---|
-| `dev` | Default for `STAGE=local`/`test`. Refused at startup for `staging`/`production`. | HS256 JWT from `POST /v1/auth/dev/login` (issuer `nearcircle-dev`, audience `nearcircle-api`, `sub` = first 32 hex chars of SHA-256 of the lowercased email, `exp` 7 days). | `lib/auth.ts:15-45` |
+| `dev` | Default for `STAGE=local`/`test`. Refused at startup for `staging`/`production`. | HS256 JWT from `POST /v1/auth/dev/login` (issuer `fewblocksaway-dev`, audience `fewblocksaway-api`, `sub` = first 32 hex chars of SHA-256 of the lowercased email, `exp` 7 days). | `lib/auth.ts:15-45` |
 | `cognito` | Default for `staging`/`production`. | Amazon Cognito **access token** (not the ID token). | RS256 via the pool JWKS; checks issuer, `token_use === "access"`, `client_id` equals the configured app client, `sub` present (`lib/auth.ts:51-68`). |
 
 Account bootstrap: after obtaining a token, call `POST /v1/session` once. It creates the account on
@@ -353,7 +353,7 @@ Notes
 
   | Field | Type / constraint |
   |---|---|
-  | `username` | trimmed + lowercased; 3–24 chars; `^[a-z0-9](?:[a-z0-9_.]*[a-z0-9])?$`; no `..`; not in `RESERVED_USERNAMES` and must not contain `nearcircle`, `admin`, `moderator` or `official` (`text.ts:34-44`) |
+  | `username` | trimmed + lowercased; 3–24 chars; `^[a-z0-9](?:[a-z0-9_.]*[a-z0-9])?$`; no `..`; not in `RESERVED_USERNAMES` and must not contain `fewblocksaway`, `admin`, `moderator` or `official` (`text.ts:34-44`) |
   | `displayName` | single line, 1–50 |
   | `birthDate` | ISO date `YYYY-MM-DD` |
   | `bio` | optional, multi-line, ≤ 280 |
@@ -411,7 +411,7 @@ Notes
   within those 50. **`POST /notifications/read`** sets `notificationsReadAt = now` (marks all
   read).
 - **`GET /me/export`** — rate limit `export`; audit `account.export`; header
-  `Content-Disposition: attachment; filename="nearcircle-export.json"`. Top-level keys:
+  `Content-Disposition: attachment; filename="fewblocksaway-export.json"`. Top-level keys:
   `exportedAt, notice, profile, account, following, followers, blocked, savedPosts, notifications,
   posts, comments, activitiesOrganized, activitiesJoined, circles, reactions`. Stored items are
   returned with key and index attributes (`pk, sk, gsi*`, `tokens`) stripped. `account` is the
@@ -773,7 +773,7 @@ lists.
 
 - The waitlist id is a salted hash of the normalized email (`domain/beta.ts`), so the address never
   appears in a key, index or log. Requests expire through the table TTL after 365 days.
-- NearCircle sends no email from these routes: admins share invite links themselves.
+- FewBlocksAway sends no email from these routes: admins share invite links themselves.
 
 ### 3.9 Endpoint count
 

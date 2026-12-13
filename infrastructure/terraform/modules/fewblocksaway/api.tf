@@ -5,7 +5,7 @@
 
 resource "aws_apigatewayv2_api" "http" {
   name          = "${local.name}-api"
-  description   = "NearCircle ${var.environment} API"
+  description   = "FewBlocksAway ${var.environment} API"
   protocol_type = "HTTP"
 
   # With a custom domain the browser only uses api.<site_domain>; turn the default endpoint off.

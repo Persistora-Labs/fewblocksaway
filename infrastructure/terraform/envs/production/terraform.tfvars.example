@@ -4,22 +4,22 @@
 # Where alarm emails go (confirm the SNS subscription from the inbox).
 alarm_email = "alerts@example.com"
 
-# Optional: only after ownership of nearcircle.com is verified and the hosted zone exists.
+# Optional: only after ownership of fewblocksaway.com is verified and the hosted zone exists.
 manage_dns = false
-# site_domain    = "nearcircle.com"
+# site_domain    = "fewblocksaway.com"
 # hosted_zone_id = "Z0000000000000EXAMPLE"
 
 # Second apply, once the SES identity is verified and out of the sandbox:
-# cognito_email_from = "NearCircle <no-reply@nearcircle.com>"
+# cognito_email_from = "FewBlocksAway <no-reply@fewblocksaway.com>"
 
 # Cognito. LITE = classic hosted UI (what the web app uses). Prefix must be globally unique.
 cognito_user_pool_tier = "LITE"
-# cognito_domain_prefix = "nearcircle"
+# cognito_domain_prefix = "fewblocksaway"
 
 # Optional social sign-in. Identity providers are created only when these are set.
 # google_client_id     = "1234567890-abc.apps.googleusercontent.com"
 # google_client_secret = "SECRET"
-# apple_services_id    = "com.nearcircle.signin"
+# apple_services_id    = "com.fewblocksaway.signin"
 # apple_team_id        = "ABCDE12345"
 # apple_key_id         = "KEY1234567"
 # apple_private_key: don't paste the .p8 key here. Pass it at plan/apply time instead:

@@ -1,4 +1,4 @@
-import { LIMITS, type Me, type Settings as SettingsT, type UserSummary } from '@nearcircle/shared';
+import { LIMITS, type Me, type Settings as SettingsT, type UserSummary } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Download, LogOut, MapPin, Monitor, Moon, Sun, Trash2 } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
@@ -120,7 +120,7 @@ function PrivacySection({ me }: { me: Me }) {
     toast('Area removed');
   };
   return (
-    <Section title="Location & privacy" description="NearCircle never stores GPS coordinates and never shows exact distances.">
+    <Section title="Location & privacy" description="FewBlocksAway never stores GPS coordinates and never shows exact distances.">
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div className="flex items-center gap-2">
           <MapPin className="size-5 text-brand" aria-hidden />
@@ -231,7 +231,7 @@ function DataSection({ me }: { me: Me }) {
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `nearcircle-${me.username}-export.json`;
+      a.download = `fewblocksaway-${me.username}-export.json`;
       a.click();
       URL.revokeObjectURL(a.href);
     } catch (e) {

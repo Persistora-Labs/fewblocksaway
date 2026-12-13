@@ -1,4 +1,4 @@
-import { ACTIVITY_CATEGORY_IDS, CONTENT_CELL_PRECISION, INTEREST_IDS, PEOPLE_CELL_PRECISION, activityInputSchema, cellCenter, searchTokens, snapToCell } from '@nearcircle/shared';
+import { ACTIVITY_CATEGORY_IDS, CONTENT_CELL_PRECISION, INTEREST_IDS, PEOPLE_CELL_PRECISION, activityInputSchema, cellCenter, searchTokens, snapToCell } from '@fewblocksaway/shared';
 import { Hono } from 'hono';
 import { type AppEnv, type Deps, parse } from '../context';
 import { activeMembership, loadCircle, queryOrigin, viewableActivity } from '../domain/access';

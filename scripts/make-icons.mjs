@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Renders the NearCircle mark (apps/web/public/logo.svg) to the PNG icons a PWA needs, with no
+ * Renders the FewBlocksAway mark (apps/web/public/logo.svg) to the PNG icons a PWA needs, with no
  * native dependencies: the shapes are simple enough to rasterize analytically with supersampling.
  *
  *   node scripts/make-icons.mjs

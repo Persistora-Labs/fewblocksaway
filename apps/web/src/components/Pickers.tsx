@@ -1,4 +1,4 @@
-import { INTERESTS, INTEREST_GROUPS, PLACES, type InterestGroup } from '@nearcircle/shared';
+import { INTERESTS, INTEREST_GROUPS, PLACES, type InterestGroup } from '@fewblocksaway/shared';
 import { LocateFixed, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { type AreaChoice, areaFromPlace, locateApproximately, placeLabel } from '../lib/location';

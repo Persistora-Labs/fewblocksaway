@@ -1,9 +1,9 @@
-import { PEOPLE_CELL_PRECISION, searchTokens } from '@nearcircle/shared';
+import { PEOPLE_CELL_PRECISION, searchTokens } from '@fewblocksaway/shared';
 import type { Deps } from '../context';
 import { newId } from '../lib/ids';
 import { geoPk, keys } from '../store/keys';
 import type { Key, TransactOp } from '../store/table';
-import type { NotificationView } from '@nearcircle/shared';
+import type { NotificationView } from '@fewblocksaway/shared';
 import type { UserItem } from './model';
 
 /** Geo index attributes for content. `cell` may be precision 5 or 6. */

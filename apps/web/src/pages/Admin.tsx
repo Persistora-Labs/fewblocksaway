@@ -1,4 +1,4 @@
-import { REPORT_REASONS, type UserSummary } from '@nearcircle/shared';
+import { REPORT_REASONS, type UserSummary } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldAlert } from 'lucide-react';
 import { type FormEvent, useState } from 'react';

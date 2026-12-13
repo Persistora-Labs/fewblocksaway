@@ -1,4 +1,4 @@
-import { INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH, type InviteProblem } from '@nearcircle/shared';
+import { INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH, type InviteProblem } from '@fewblocksaway/shared';
 import { createHash, randomInt } from 'node:crypto';
 import type { Deps } from '../context';
 import { ApiError } from '../lib/errors';
@@ -31,7 +31,7 @@ const PROBLEM_MESSAGES: Record<InviteProblem, string> = {
 
 export function inviteError(problem: InviteProblem | 'missing'): ApiError {
   if (problem === 'missing') {
-    return new ApiError(403, 'invite_required', 'NearCircle is invite-only during the beta. Join the waitlist, or use the invite link you were sent.');
+    return new ApiError(403, 'invite_required', 'FewBlocksAway is invite-only during the beta. Join the waitlist, or use the invite link you were sent.');
   }
   return new ApiError(403, 'invite_invalid', PROBLEM_MESSAGES[problem], { invite: problem });
 }

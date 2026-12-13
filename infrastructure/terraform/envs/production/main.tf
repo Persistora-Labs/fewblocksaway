@@ -1,4 +1,4 @@
-# NearCircle production.
+# FewBlocksAway production.
 
 data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
@@ -10,8 +10,8 @@ locals {
   )
 }
 
-module "nearcircle" {
-  source = "../../modules/nearcircle"
+module "fewblocksaway" {
+  source = "../../modules/fewblocksaway"
 
   environment                = "production"
   github_repository          = var.github_repository

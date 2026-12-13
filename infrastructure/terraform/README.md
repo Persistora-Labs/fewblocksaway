@@ -1,6 +1,6 @@
-# NearCircle infrastructure (Terraform)
+# FewBlocksAway infrastructure (Terraform)
 
-Serverless AWS infrastructure for NearCircle: a static SPA on S3 + CloudFront, an API on
+Serverless AWS infrastructure for FewBlocksAway: a static SPA on S3 + CloudFront, an API on
 API Gateway (HTTP API) + Lambda, DynamoDB, Cognito, and SSM Parameter Store, in `us-east-1`.
 It is sized for a budget of **$50/month or less for the whole account**. It uses no VPC, NAT
 gateway, load balancer, OpenSearch, ElastiCache, WAF, provisioned capacity or customer-managed
@@ -8,9 +8,9 @@ KMS key, and nothing runs when there is no traffic.
 
 ## Current status (December 2026)
 
-- **`envs/account` and `envs/staging` are applied** in a dedicated NearCircle member account in
-  AWS Organizations. Their state is in that account's state bucket under `nearcircle/account/`
-  and `nearcircle/staging/`.
+- **`envs/account` and `envs/staging` are applied** in a dedicated FewBlocksAway member account in
+  AWS Organizations. Their state is in that account's state bucket under `fewblocksaway/account/`
+  and `fewblocksaway/staging/`.
 - **Staging is deployed.** The deploy workflow has published the API (alias `live`) and the web
   build to it.
 - **`envs/production` has not been planned or applied.**
@@ -23,16 +23,16 @@ for them and for credentials.
 - **Applying creates paid resources and requires the owner's explicit approval.** The account
   owner runs `terraform plan` and `terraform apply` for every root, or approves each run
   explicitly, after reading the plan.
-- **Verify ownership of `nearcircle.com` first.** DNS resources are optional and off by default
+- **Verify ownership of `fewblocksaway.com` first.** DNS resources are optional and off by default
   (`manage_dns = false`). Turn `manage_dns = true` on, and set `site_domain` and
   `hosted_zone_id`, only after three things are true: the domain's ownership is verified, its
   Route 53 public hosted zone exists, and the registrar delegates to that zone. Until then the
   site runs on the CloudFront hostname, the API on the API Gateway hostname, and sign-in on the
   Cognito prefix domain.
-- **Use the dedicated NearCircle account.** The account first considered for NearCircle has a
+- **Use the dedicated FewBlocksAway account.** The account first considered for FewBlocksAway has a
   Service Control Policy that denies describe/list calls on Cognito, DynamoDB, Lambda, API
   Gateway, EC2, ELB and SES. Terraform must read every resource it manages on each plan, so it
-  cannot manage those services there. NearCircle therefore runs in its own member account in
+  cannot manage those services there. FewBlocksAway therefore runs in its own member account in
   AWS Organizations, where those calls are allowed. Apply `envs/account` in the same account
   the environments use.
 - **Keep account identifiers out of the repository.** The repository is public. No account ID
@@ -43,19 +43,19 @@ for them and for credentials.
 
 ```
 infrastructure/terraform/
-  modules/nearcircle/          one environment (staging or production)
+  modules/fewblocksaway/          one environment (staging or production)
     main.tf                    names, hostnames, CSP, shared locals
     dynamodb.tf  s3.tf  cloudfront.tf  functions/*.js.tftpl
     api.tf  lambda.tf  iam.tf  ssm.tf  cognito.tf  dns.tf  monitoring.tf
     variables.tf  outputs.tf  versions.tf
   envs/account/                applied once per AWS account: GitHub OIDC provider, budget,
                                cost anomaly detection
-  envs/staging/                root module -> modules/nearcircle (environment = "staging")
-  envs/production/             root module -> modules/nearcircle (environment = "production")
+  envs/staging/                root module -> modules/fewblocksaway (environment = "staging")
+  envs/production/             root module -> modules/fewblocksaway (environment = "production")
 ```
 
 Each root has `versions.tf` (Terraform >= 1.11, `hashicorp/aws ~> 6.0`, `hashicorp/random`,
-`hashicorp/archive`) and `providers.tf` (region `us-east-1`, default tags `Project=nearcircle`,
+`hashicorp/archive`) and `providers.tf` (region `us-east-1`, default tags `Project=fewblocksaway`,
 `Environment=<env|account>`, `ManagedBy=terraform`). Each root also has a partial S3 backend
 (`backend "s3" {}`), a `backend.hcl.example`, and a `terraform.tfvars.example`. The
 `.terraform.lock.hcl` files were generated on Windows. Before using another OS, add its
@@ -66,10 +66,10 @@ checksums with `terraform providers lock -platform=linux_amd64 -platform=darwin_
 1. **State bucket (manual, one time).** The state bucket is not managed by Terraform, which
    avoids a root that stores its state inside itself. The owner creates it once with
    versioning, Block Public Access, default encryption and a TLS-only policy. Pick a unique
-   name; the example below uses the placeholder `nearcircle-tfstate-<suffix>`:
+   name; the example below uses the placeholder `fewblocksaway-tfstate-<suffix>`:
 
    ```sh
-   B=nearcircle-tfstate-<suffix>
+   B=fewblocksaway-tfstate-<suffix>
    aws s3api create-bucket --bucket "$B" --region us-east-1
    aws s3api put-bucket-versioning --bucket "$B" --versioning-configuration Status=Enabled
    aws s3api put-public-access-block --bucket "$B" --public-access-block-configuration \
@@ -113,13 +113,13 @@ The environment roots derive the OIDC provider ARN from the current account. Set
 
 | Area | Resources |
 | --- | --- |
-| Data | DynamoDB table `nearcircle-<env>`: on-demand, `pk`/`sk` (S), GSIs `gsi1`..`gsi5` keyed `gsiNpk`/`gsiNsk` (S, projection ALL), TTL on `ttl`, PITR on, AWS owned encryption, deletion protection (on in production) |
-| Storage | Private S3 buckets `nearcircle-<env>-web-<rand>` and `nearcircle-<env>-media-<rand>`: Block Public Access, BucketOwnerEnforced, SSE-S3, TLS-only policy, read only by this distribution via OAC, abort incomplete multipart uploads after 1 day. No versioning, so deleted media is really gone. |
+| Data | DynamoDB table `fewblocksaway-<env>`: on-demand, `pk`/`sk` (S), GSIs `gsi1`..`gsi5` keyed `gsiNpk`/`gsiNsk` (S, projection ALL), TTL on `ttl`, PITR on, AWS owned encryption, deletion protection (on in production) |
+| Storage | Private S3 buckets `fewblocksaway-<env>-web-<rand>` and `fewblocksaway-<env>-media-<rand>`: Block Public Access, BucketOwnerEnforced, SSE-S3, TLS-only policy, read only by this distribution via OAC, abort incomplete multipart uploads after 1 day. No versioning, so deleted media is really gone. |
 | Edge | CloudFront (PriceClass_100, HTTP/2+3, IPv6). Default behavior -> web bucket with a viewer-request function: SPA fallback, plus Basic Auth on staging. `/media/*` -> media bucket with a function that validates the key and strips `/media`. Response headers policies (below). |
 | API | HTTP API with CORS for the site origin(s), `$default` route -> Lambda proxy (payload 2.0) on alias `live`, `$default` stage with throttling and JSON access logs |
-| Compute | Lambda `nearcircle-<env>-api`: nodejs22.x, arm64, 512 MB, 10 s, no VPC, X-Ray off. Created from a placeholder zip; alias `live`; log group (30 days production / 14 days staging) |
-| Queue | SQS `nearcircle-<env>-account-purge` (SSE-SQS, visibility 6x the function timeout, 4-day retention) with dead-letter queue `-account-purge-dlq` (14 days, 10 attempts, redrive limited to the purge queue). Lambda SQS trigger on alias `live`: batch 1, at most 2 concurrent, partial batch failures. See `queue.tf` and the [deletion runbook](../../docs/runbooks/account-deletion-and-data-requests.md). |
-| Secrets | SSM SecureString `/nearcircle/<env>/cursor-secret` and `/nearcircle/<env>/ip-hash-salt` (generated) |
+| Compute | Lambda `fewblocksaway-<env>-api`: nodejs22.x, arm64, 512 MB, 10 s, no VPC, X-Ray off. Created from a placeholder zip; alias `live`; log group (30 days production / 14 days staging) |
+| Queue | SQS `fewblocksaway-<env>-account-purge` (SSE-SQS, visibility 6x the function timeout, 4-day retention) with dead-letter queue `-account-purge-dlq` (14 days, 10 attempts, redrive limited to the purge queue). Lambda SQS trigger on alias `live`: batch 1, at most 2 concurrent, partial batch failures. See `queue.tf` and the [deletion runbook](../../docs/runbooks/account-deletion-and-data-requests.md). |
+| Secrets | SSM SecureString `/fewblocksaway/<env>/cursor-secret` and `/fewblocksaway/<env>/ip-hash-salt` (generated) |
 | Identity | Cognito user pool (email username, case-insensitive, email verification, 12+ char password with all classes, deletion protection in production, threat protection off), public app client (code + PKCE, `openid email profile`, token revocation, no user-existence errors), Google/Apple IdPs when configured, hosted UI domain |
 | IAM | Lambda execution role (least privilege, below) and the GitHub deploy role |
 | Monitoring | SNS topic + optional email subscription. Alarms: Lambda Errors, Throttles, p95 Duration; API 5xx; DynamoDB ThrottledRequests + SystemErrors (one metric-math alarm); account-purge dead-letter queue not empty |
@@ -149,14 +149,14 @@ From `apps/api/src/config.ts` and `lambda.ts`: `STAGE`, `AUTH_MODE=cognito`,
   - `cognito-idp:ListUsers` and `AdminDeleteUser` on this pool (account deletion).
   - `sqs:SendMessage` on the purge queue (`DELETE /me`), and `sqs:ReceiveMessage`,
     `DeleteMessage` and `GetQueueAttributes` on it for the SQS trigger.
-- **Deploy role** `nearcircle-<env>-github-deploy`:
+- **Deploy role** `fewblocksaway-<env>-github-deploy`:
   - Trust: only the account's GitHub OIDC provider, with `aud = sts.amazonaws.com` and
-    `sub = repo:Persistora-Labs@364960938/nearcircle@1492153283:environment:<env>`.
+    `sub = repo:Persistora-Labs@364960938/fewblocksaway@1492153283:environment:<env>`.
     The repository uses GitHub's immutable OIDC subjects, which pin the owner and repository
     IDs so a renamed or re-created repository can't match. If deploys fail with
     "Not authorized to perform sts:AssumeRoleWithWebIdentity", compare
     `github_oidc_subject_prefix` with `sub_claim_prefix` from
-    `gh api repos/Persistora-Labs/nearcircle/actions/oidc/customization/sub`.
+    `gh api repos/Persistora-Labs/fewblocksaway/actions/oidc/customization/sub`.
   - Permissions:
     - `s3:ListBucket`, `s3:PutObject` and `s3:DeleteObject` on the web bucket;
     - `cloudfront:CreateInvalidation` on this distribution;
@@ -186,7 +186,7 @@ From `apps/api/src/config.ts` and `lambda.ts`: `STAGE`, `AUTH_MODE=cognito`,
   set. The Apple provider is created only when `apple_services_id`, `apple_team_id` and
   `apple_key_id` are set. A precondition then requires the matching secret.
 - **Rotating secrets.** To rotate a generated secret, run
-  `terraform apply -replace=module.nearcircle.random_password.cursor_secret` (or
+  `terraform apply -replace=module.fewblocksaway.random_password.cursor_secret` (or
   `ip_hash_salt`), then publish a new Lambda version, which picks the value up at cold start.
   Rotating the cursor secret only invalidates open pagination cursors. Rotating the IP salt
   breaks correlation with older IP hashes.
@@ -260,8 +260,8 @@ code and the alias version, so an apply never rolls the API back.
 - **API:** move the alias back to the previous published version. It takes effect
   immediately, with no rebuild:
   ```sh
-  aws lambda list-versions-by-function --function-name nearcircle-production-api --query 'Versions[].[Version,LastModified,Description]'
-  aws lambda update-alias --function-name nearcircle-production-api --name live --function-version <previous>
+  aws lambda list-versions-by-function --function-name fewblocksaway-production-api --query 'Versions[].[Version,LastModified,Description]'
+  aws lambda update-alias --function-name fewblocksaway-production-api --name live --function-version <previous>
   ```
   Then fix forward through CI. Use a person's credentials with Lambda access; the deploy role
   can do the same. Note that a rollback also restores the configuration that version was
@@ -294,7 +294,7 @@ How it fits the app, and what to change if something breaks:
   reason), no third-party fonts, scripts or map tiles, and media is same-origin under
   `/media/`. React `style={...}` props go through the CSSOM, which `style-src 'self'` allows.
 - **If a library later injects `<style>` tags**, add hashes or `'unsafe-inline'` to
-  `style-src` in `modules/nearcircle/main.tf`. Adding analytics, maps or external images also
+  `style-src` in `modules/fewblocksaway/main.tf`. Adding analytics, maps or external images also
   needs CSP changes there.
 - **API origin.** With `manage_dns`, `<api>` is exactly `https://api.<site_domain>`. Without a
   custom domain it is `https://*.execute-api.us-east-1.amazonaws.com`. The API's CORS needs
@@ -373,7 +373,7 @@ account should cost a few dollars a month.
   `/manifest.webmanifest`, `/robots.txt`, `/logo.svg`, `/theme-init.js`), are served as-is.
   Every other path becomes `/index.html`, including paths with dots such as `/u/some.name`
   (usernames may contain dots).
-- **Cognito domains.** The default prefix domain is `nearcircle-<env>`, which must be globally
+- **Cognito domains.** The default prefix domain is `fewblocksaway-<env>`, which must be globally
   unique per region; override it with `cognito_domain_prefix`. With a custom domain, Cognito
   requires `site_domain` to resolve first; Terraform orders this.
 - **Placeholder zip.** `archive_file` writes the placeholder zip to `<root>/.build/`, which is

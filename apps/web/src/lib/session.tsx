@@ -1,4 +1,4 @@
-import type { Me } from '@nearcircle/shared';
+import type { Me } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { ApiError, post } from './api';

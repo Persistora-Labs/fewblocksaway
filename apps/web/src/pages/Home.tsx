@@ -1,4 +1,4 @@
-import type { ActivityView, CircleView, Page as PageOf } from '@nearcircle/shared';
+import type { ActivityView, CircleView, Page as PageOf } from '@fewblocksaway/shared';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarPlus, ChevronRight, MapPin, PenSquare, Sparkles, UsersRound } from 'lucide-react';
 import { useState } from 'react';

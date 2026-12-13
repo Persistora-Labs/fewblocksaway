@@ -23,7 +23,7 @@ export function toViewer(u: UserItem): Viewer {
 }
 
 /**
- * Resolves the bearer token to an identity, then to a NearCircle account.
+ * Resolves the bearer token to an identity, then to a FewBlocksAway account.
  * The identity→account mapping is immutable except on deletion, so it is cached per instance.
  */
 export function authMiddleware(deps: Deps): MiddlewareHandler<AppEnv> {

@@ -1,4 +1,4 @@
-# NearCircle — Product Requirements Document
+# FewBlocksAway — Product Requirements Document
 
 **Tagline:** Find your people. Near you.
 **Owner:** Persistora Labs · **Status:** MVP built locally, not yet deployed · **Last updated:** 2026-12-10
@@ -22,7 +22,7 @@ Adults who move to a new area, change routines or simply want more offline conne
 
 ## 2. Vision and positioning
 
-NearCircle is a free, global, location-aware community for meeting people close by — pickup games, hikes, coding nights, parents' coffee mornings — and the circles that form around them.
+FewBlocksAway is a free, global, location-aware community for meeting people close by — pickup games, hikes, coding nights, parents' coffee mornings — and the circles that form around them.
 
 Three product principles separate it from the alternatives:
 
@@ -32,7 +32,7 @@ Three product principles separate it from the alternatives:
 
 ## 3. Users
 
-| Persona | Situation | What they need from NearCircle |
+| Persona | Situation | What they need from FewBlocksAway |
 | --- | --- | --- |
 | **The newcomer** (25–40, just relocated to Cary for an RTP job) | Knows no one; evenings and weekends are empty. | Low-pressure, interest-based things to show up to this week, close by. |
 | **The organizer** (runs a weekly badminton or board-game night) | Uses a group chat plus word of mouth; struggles to reach new people. | A free place to post a recurring meetup, cap spots, and keep discussion in one place. |
@@ -167,7 +167,7 @@ Requirements: title, date/time, duration, meeting point, category and topics, pa
 | Empty-room problem at launch | Launch in one metro; recruit real organizers of existing groups; city pages; referral links. **No fake users or activity.** |
 | Location misuse (stalking, trilateration) | Cell snapping, distance buckets with floors, opt-in discovery, blocks, no exact times-at-place. |
 | Harassment and spam | 18+, rate limits, new-account friction, reports with auto-hide, moderation queue. |
-| Domain not owned | `nearcircle.com` currently appears to be listed for sale — must be acquired or another domain chosen before launch. |
+| Domain not registered | `fewblocksaway.com` was chosen on 2026-12-13 and is not registered yet. Register it before launch. |
 | Single maintainer | Managed services, runbooks, infrastructure as code, small dependency surface. |
 
 ## 9. Assumptions

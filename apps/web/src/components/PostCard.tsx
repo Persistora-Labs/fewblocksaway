@@ -1,4 +1,4 @@
-import { REACTIONS, type PostView, type ReactionType } from '@nearcircle/shared';
+import { REACTIONS, type PostView, type ReactionType } from '@fewblocksaway/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Flag, MessageCircle, MoreHorizontal, Share2, ShieldBan, SmilePlus, Trash2 } from 'lucide-react';
 import { Fragment, useState } from 'react';
@@ -208,7 +208,7 @@ export function PostCard({ post: p, onRemoved }: { post: PostView; onRemoved?: (
             <IconButton
               label="Share"
               onClick={async () => {
-                const how = await shareLink(p.shareUrl, 'A post on NearCircle', me?.username);
+                const how = await shareLink(p.shareUrl, 'A post on FewBlocksAway', me?.username);
                 if (how === 'copied') toast('Link copied');
               }}
             >

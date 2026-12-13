@@ -75,7 +75,7 @@ Staging adds about $1–2/month at idle: a second table, function, distribution 
 
 ## Not included
 
-- **The `nearcircle.com` domain itself.** It currently appears to be listed for sale, so the purchase price is unknown. Renewal for a standard `.com` is typically on the order of $10–15/year.
+- **The `fewblocksaway.com` domain itself.** $16/year at Route 53 to register and to renew, plus $0.50/month for its hosted zone. Not registered yet.
 - **Apple Developer Program membership**, needed for Sign in with Apple: $99/year.
 - **Legal review.**
 - **SES dedicated IPs.** Not needed.

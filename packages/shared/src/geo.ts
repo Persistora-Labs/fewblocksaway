@@ -118,7 +118,7 @@ export function geohashBounds(hash: string): Bounds {
   return { minLat, maxLat, minLng, maxLng };
 }
 
-/** Center of a cell. This is the only "point" NearCircle ever stores or computes distances from. */
+/** Center of a cell. This is the only "point" FewBlocksAway ever stores or computes distances from. */
 export function cellCenter(hash: string): LatLng {
   const b = geohashBounds(hash);
   return { lat: (b.minLat + b.maxLat) / 2, lng: (b.minLng + b.maxLng) / 2 };

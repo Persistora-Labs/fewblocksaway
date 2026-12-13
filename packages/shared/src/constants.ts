@@ -99,7 +99,7 @@ export type ReportReason = (typeof REPORT_REASONS)[number]['id'];
 export const REPORT_REASON_IDS = REPORT_REASONS.map((r) => r.id) as [ReportReason, ...ReportReason[]];
 
 export const RESERVED_USERNAMES = new Set([
-  'admin', 'administrator', 'root', 'nearcircle', 'near_circle', 'persistora', 'support', 'help', 'api',
+  'admin', 'administrator', 'root', 'fewblocksaway', 'few_blocks_away', 'fewblocks', 'persistora', 'support', 'help', 'api',
   'www', 'mail', 'staff', 'moderator', 'mod', 'security', 'official', 'about', 'settings', 'login',
   'logout', 'signup', 'register', 'explore', 'circles', 'create', 'profile', 'privacy', 'terms', 'me',
   'null', 'undefined', 'system', 'team', 'trust', 'safety',

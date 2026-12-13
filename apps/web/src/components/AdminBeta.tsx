@@ -1,4 +1,4 @@
-import { PLACES, type InviteView, type Page, type WaitlistEntryView } from '@nearcircle/shared';
+import { PLACES, type InviteView, type Page, type WaitlistEntryView } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Link2, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
@@ -30,7 +30,7 @@ function IssuedLink({ invite }: { invite: InviteView }) {
   return (
     <div role="status" className="mt-3 rounded-2xl bg-brand-soft p-3 text-[13px]">
       <p className="font-semibold text-brand-strong">
-        Invite ready: {invite.maxUses} use{invite.maxUses === 1 ? '' : 's'}, expires {day(invite.expiresAt)}. Share it yourself; NearCircle sends nothing.
+        Invite ready: {invite.maxUses} use{invite.maxUses === 1 ? '' : 's'}, expires {day(invite.expiresAt)}. Share it yourself; FewBlocksAway sends nothing.
       </p>
       <div className="mt-2 flex gap-2">
         <Input readOnly aria-label="Invite link" value={invite.url} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[13px]" />

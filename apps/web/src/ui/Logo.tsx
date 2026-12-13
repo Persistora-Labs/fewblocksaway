@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { cx } from './primitives';
 
-/** NearCircle mark: your circle (ring) with you (marigold dot) just beside it. */
+/** FewBlocksAway mark: your circle (ring) with you (marigold dot) just beside it. */
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   // Unique per instance: a gradient defined inside a hidden (display:none) SVG doesn't render elsewhere.
   const gid = `nc-g-${useId().replace(/:/g, '')}`;
@@ -25,7 +25,7 @@ export function Logo({ className, size = 30 }: { className?: string; size?: numb
     <span className={cx('inline-flex items-center gap-2', className)}>
       <LogoMark size={size} />
       <span className="text-[19px] font-extrabold tracking-tight">
-        Near<span className="text-brand">Circle</span>
+        FewBlocks<span className="text-brand">Away</span>
       </span>
     </span>
   );

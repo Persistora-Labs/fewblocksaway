@@ -1,4 +1,4 @@
-import { CONTENT_CELL_PRECISION, placeById, snapToCell } from '@nearcircle/shared';
+import { CONTENT_CELL_PRECISION, placeById, snapToCell } from '@fewblocksaway/shared';
 import type { Deps, Viewer } from '../context';
 import { badRequest, notFound } from '../lib/errors';
 import { keys } from '../store/keys';

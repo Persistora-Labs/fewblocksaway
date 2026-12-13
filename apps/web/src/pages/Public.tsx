@@ -1,4 +1,4 @@
-import { type ActivityView, type CircleView, INTERESTS, type Page as PageOf, interestById, placeById } from '@nearcircle/shared';
+import { type ActivityView, type CircleView, INTERESTS, type Page as PageOf, interestById, placeById } from '@fewblocksaway/shared';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -22,9 +22,9 @@ const DOCS = { guidelines, privacy, terms } as const;
 
 export function DocPage({ doc }: { doc: keyof typeof DOCS }) {
   useEffect(() => {
-    document.title = `${doc === 'guidelines' ? 'Community Guidelines' : doc === 'privacy' ? 'Privacy Policy' : 'Terms of Service'} · NearCircle`;
+    document.title = `${doc === 'guidelines' ? 'Community Guidelines' : doc === 'privacy' ? 'Privacy Policy' : 'Terms of Service'} · FewBlocksAway`;
     return () => {
-      document.title = 'NearCircle — Find your people. Near you.';
+      document.title = 'FewBlocksAway — Find your people. Near you.';
     };
   }, [doc]);
   return (
@@ -41,7 +41,7 @@ export function CityPage() {
   const place = placeById.get(placeId);
   const { signedIn } = useSession();
   useEffect(() => {
-    if (place) document.title = `Things to do and people to meet in ${place.name} · NearCircle`;
+    if (place) document.title = `Things to do and people to meet in ${place.name} · FewBlocksAway`;
   }, [place]);
   const acts = useQuery({
     queryKey: ['city-activities', placeId],
@@ -59,7 +59,7 @@ export function CityPage() {
         <p className="mt-2 max-w-lg text-white/85">Activities, circles and neighbors near {place.name} — free, private by design, 18+.</p>
         {!signedIn && (
           <ButtonLink to={`/?next=${encodeURIComponent(`/city/${place.id}`)}`} variant="accent" size="lg" className="mt-5">
-            Join NearCircle
+            Join FewBlocksAway
           </ButtonLink>
         )}
       </header>
@@ -74,7 +74,7 @@ export function CityPage() {
           <ErrorState error={acts.error} retry={() => acts.refetch()} />
         ) : !acts.data?.items.length ? (
           <Card>
-            <EmptyState icon="🌱" title={`NearCircle is just getting started in ${place.name}`} body="Host the first activity and invite a few neighbors." />
+            <EmptyState icon="🌱" title={`FewBlocksAway is just getting started in ${place.name}`} body="Host the first activity and invite a few neighbors." />
           </Card>
         ) : (
           <div className="space-y-3">
@@ -141,7 +141,7 @@ export function InterestPage() {
   const whereLabel = scope === 'global' ? 'around the world' : scope === 'near' ? 'near you' : `in and around ${placeById.get(scope)!.name}`;
 
   useEffect(() => {
-    if (interest) document.title = `${interest.label} ${whereLabel} · NearCircle`;
+    if (interest) document.title = `${interest.label} ${whereLabel} · FewBlocksAway`;
   }, [interest, whereLabel]);
 
   const acts = useQuery({
@@ -175,7 +175,7 @@ export function InterestPage() {
         <p className="mt-2 max-w-lg text-white/85">Find people who are into {interest.label.toLowerCase()} close by — join an activity this week or a circle that meets regularly. Free, private by design, 18+.</p>
         {!signedIn && (
           <ButtonLink to={`/?next=${encodeURIComponent(`/i/${interest.id}`)}`} variant="accent" size="lg" className="mt-5">
-            Join NearCircle
+            Join FewBlocksAway
           </ButtonLink>
         )}
       </header>
@@ -281,7 +281,7 @@ export function AuthCallback() {
       {error ? (
         <>
           <p className="font-semibold">{error}</p>
-          <ButtonLink to="/">Back to NearCircle</ButtonLink>
+          <ButtonLink to="/">Back to FewBlocksAway</ButtonLink>
         </>
       ) : (
         <p className="text-muted">Signing you in…</p>

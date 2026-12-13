@@ -1,4 +1,4 @@
-import { CONTENT_CELL_PRECISION, cellCenter, encodeGeohash, snapToCell } from '@nearcircle/shared';
+import { CONTENT_CELL_PRECISION, cellCenter, encodeGeohash, snapToCell } from '@fewblocksaway/shared';
 import { keys } from '../src/store/keys';
 import { describe, expect, it } from 'vitest';
 import { CARY, CHARLOTTE, DAY, DURHAM, HOUR, LONDON, activityBody, setup } from './helpers';

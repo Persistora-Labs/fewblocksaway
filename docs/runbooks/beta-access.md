@@ -29,7 +29,7 @@ each one in the ops log: who ran it, when, and why.
 
 - **Invite a group.** Beta invites → "Who it's for" (for example, "Morrisville badminton
   group") → set the use limit and expiry → Create invite link. Copy the link and send it
-  yourself. NearCircle sends no email.
+  yourself. FewBlocksAway sends no email.
 - **Invite someone from the waitlist.** Waitlist → Create invite. This makes a single-use link
   valid for 14 days and marks the request as invited. Email it yourself, using the
   [draft wording](../launch/messages-draft.md) as a starting point.
@@ -38,11 +38,11 @@ each one in the ops log: who ran it, when, and why.
 
 ## Local development
 
-- `npm run dev:invite -w @nearcircle/api` runs the API in invite-only mode
+- `npm run dev:invite -w @fewblocksaway/api` runs the API in invite-only mode
   (`apps/api/invite-mode.env`). The `api-invite` entry in `.claude/launch.json` does the same.
-- `npm run create-invite -w @nearcircle/api -- "<label>" [maxUses] [expiresInDays]` writes an
+- `npm run create-invite -w @fewblocksaway/api -- "<label>" [maxUses] [expiresInDays]` writes an
   invite to local data only. It refuses to run unless `STAGE` is `local`.
-- `npm run grant-admin -w @nearcircle/api -- <username>` works on local data only. Stop the
+- `npm run grant-admin -w @fewblocksaway/api -- <username>` works on local data only. Stop the
   API first, because the local table is a JSON file.
 
 ## Production bootstrap
@@ -53,7 +53,7 @@ one. Break the loop once, with two owner-approved writes.
 Set these first:
 
 ```sh
-TABLE=nearcircle-production           # Terraform output / table name
+TABLE=fewblocksaway-production           # Terraform output / table name
 SITE=https://<site host>              # Terraform output site_url
 API=https://<api host>                # Terraform output api_url (no trailing slash)
 export AWS_REGION=us-east-1
@@ -104,7 +104,7 @@ Open signup only with the owner's written approval, once the
 
 1. In `envs/production/terraform.tfvars`, set `signup_mode = "open"`.
 2. Run `terraform plan -out tfplan`. Expect exactly one in-place change, to
-   `module.nearcircle.aws_lambda_function.api`, whose `environment.variables.SIGNUP_MODE` goes
+   `module.fewblocksaway.aws_lambda_function.api`, whose `environment.variables.SIGNUP_MODE` goes
    from `"invite"` to `"open"`. Show the plan to the owner.
 3. After approval, run `terraform apply tfplan`.
 4. Deploy the API (GitHub → Actions → Deploy → production). Terraform changes `$LATEST` only;
@@ -119,7 +119,7 @@ Use the fastest path that works:
 - **Within minutes, if the previous Lambda version was invite-only.** A published version keeps
   the environment it was published with, so moving `live` back closes signup:
   ```sh
-  aws lambda update-alias --function-name nearcircle-production-api --name live --function-version <previous>
+  aws lambda update-alias --function-name fewblocksaway-production-api --name live --function-version <previous>
   ```
 - **Properly.** Set `signup_mode = "invite"`, then plan, approve, apply and deploy, as when
   opening. Existing accounts are not affected. Only new signups need an invite again.

@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in NearCircle does not work as intended
+description: Something in FewBlocksAway does not work as intended
 labels: ["bug"]
 body:
   - type: markdown
@@ -8,7 +8,7 @@ body:
         Thanks for reporting. Before you start:
 
         - **Security or location-privacy problems must not be reported here.** Use the private process in
-          [SECURITY.md](https://github.com/Persistora-Labs/nearcircle/blob/main/SECURITY.md).
+          [SECURITY.md](https://github.com/Persistora-Labs/fewblocksaway/blob/main/SECURITY.md).
         - **Never include real personal data:** no names, emails, photos, addresses, coordinates or
           screenshots that show other members. Use the dev-only sample accounts or redact.
   - type: textarea

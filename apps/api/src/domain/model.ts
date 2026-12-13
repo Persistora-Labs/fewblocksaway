@@ -1,4 +1,4 @@
-import type { ActivityCategory, Settings } from '@nearcircle/shared';
+import type { ActivityCategory, Settings } from '@fewblocksaway/shared';
 import type { Item } from '../store/table';
 
 /** Stored item shapes. These never leave the API as-is: views.ts converts them. */

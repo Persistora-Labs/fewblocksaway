@@ -2,13 +2,13 @@
  * Create an invite code in the LOCAL development store, e.g. to sign up the first account when
  * the local API runs with SIGNUP_MODE=invite.
  *
- *   npm run create-invite -w @nearcircle/api -- "<label>" [maxUses=1] [expiresInDays=14]
+ *   npm run create-invite -w @fewblocksaway/api -- "<label>" [maxUses=1] [expiresInDays=14]
  *
  * Stop the local API first (it keeps the store in memory and writes it on exit). Once an admin
  * account exists, create invites from /admin instead. For staging/production see
  * docs/runbooks/beta-access.md: the first invite there is a reviewed, owner-approved write.
  */
-import { inviteCreateSchema } from '@nearcircle/shared';
+import { inviteCreateSchema } from '@fewblocksaway/shared';
 import { resolve } from 'node:path';
 import { loadConfig } from './config';
 import { inviteItem, newInviteCode } from './domain/beta';
@@ -26,7 +26,7 @@ const parsed = inviteCreateSchema.safeParse({
   expiresInDays: Number(process.argv[4] ?? 14),
 });
 if (!parsed.success) {
-  console.error('Usage: npm run create-invite -w @nearcircle/api -- "<label>" [maxUses 1-500] [expiresInDays 1-90]');
+  console.error('Usage: npm run create-invite -w @fewblocksaway/api -- "<label>" [maxUses 1-500] [expiresInDays 1-90]');
   process.exit(1);
 }
 const deps = localDeps(config, resolve(process.env.DATA_DIR ?? '../../.data'));

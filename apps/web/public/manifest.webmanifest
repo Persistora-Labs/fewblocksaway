@@ -1,6 +1,6 @@
 {
-  "name": "NearCircle",
-  "short_name": "NearCircle",
+  "name": "FewBlocksAway",
+  "short_name": "FewBlocksAway",
   "description": "Find your people. Near you. Activities, circles and new friends nearby.",
   "id": "/",
   "start_url": "/?source=pwa",

@@ -15,7 +15,7 @@ variable "environment" {
 variable "github_repository" {
   description = "GitHub repository (owner/name) whose deployment workflow may assume the deploy role."
   type        = string
-  default     = "Persistora-Labs/nearcircle"
+  default     = "Persistora-Labs/fewblocksaway"
 }
 
 variable "github_oidc_subject_prefix" {
@@ -50,7 +50,7 @@ variable "manage_dns" {
 }
 
 variable "site_domain" {
-  description = "Hostname of the web app when manage_dns is true, e.g. nearcircle.com or staging.nearcircle.com. The API is served at api.<site_domain> and Cognito at auth.<site_domain>."
+  description = "Hostname of the web app when manage_dns is true, e.g. fewblocksaway.com or staging.fewblocksaway.com. The API is served at api.<site_domain> and Cognito at auth.<site_domain>."
   type        = string
   default     = null
 
@@ -226,7 +226,7 @@ variable "cognito_deletion_protection" {
 }
 
 variable "cognito_domain_prefix" {
-  description = "Prefix for the Cognito prefix domain (<prefix>.auth.<region>.amazoncognito.com). Must be globally unique in the region. Defaults to nearcircle-<environment>."
+  description = "Prefix for the Cognito prefix domain (<prefix>.auth.<region>.amazoncognito.com). Must be globally unique in the region. Defaults to fewblocksaway-<environment>."
   type        = string
   default     = null
 
@@ -237,7 +237,7 @@ variable "cognito_domain_prefix" {
 }
 
 variable "cognito_email_from" {
-  description = "Optional From address (e.g. \"NearCircle <no-reply@nearcircle.com>\") to send Cognito email through the SES identity instead of COGNITO_DEFAULT. Needs manage_dns, a verified SES identity and SES production access; set it in a second apply."
+  description = "Optional From address (e.g. \"FewBlocksAway <no-reply@fewblocksaway.com>\") to send Cognito email through the SES identity instead of COGNITO_DEFAULT. Needs manage_dns, a verified SES identity and SES production access; set it in a second apply."
   type        = string
   default     = null
 }

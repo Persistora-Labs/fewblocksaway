@@ -4,7 +4,7 @@ This file is read by AI agents (Claude Code and others) working in this reposito
 
 ## Project
 
-NearCircle is a privacy-first, location-based social app.
+FewBlocksAway is a privacy-first, location-based social app.
 
 | Part | Stack |
 | --- | --- |

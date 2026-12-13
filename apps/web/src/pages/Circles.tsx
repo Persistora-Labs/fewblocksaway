@@ -1,4 +1,4 @@
-import { type ActivityView, type CircleView, LIMITS, type UserSummary, interestById } from '@nearcircle/shared';
+import { type ActivityView, type CircleView, LIMITS, type UserSummary, interestById } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Flag, Globe2, Lock, MapPin, MoreHorizontal, PenSquare, Plus, Settings2, Share2, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -351,7 +351,7 @@ export function CircleDetail() {
                 ))}
               </ol>
             ) : (
-              <p className="mt-1 text-muted">No circle-specific rules. The NearCircle community guidelines apply.</p>
+              <p className="mt-1 text-muted">No circle-specific rules. The FewBlocksAway community guidelines apply.</p>
             )}
           </div>
           <p className="text-[13px] text-subtle">Created {new Date(circle.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>

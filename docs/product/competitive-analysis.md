@@ -4,7 +4,7 @@
 
 ## Landscape
 
-| Product | Core job | Where it is strong | Where it leaves a gap NearCircle can fill |
+| Product | Core job | Where it is strong | Where it leaves a gap FewBlocksAway can fill |
 | --- | --- | --- | --- |
 | **Meetup** | Recurring interest groups and events | Large catalogue of established groups; strong for formal recurring events | Organizers pay a subscription; spontaneous, small, one-off plans feel heavyweight; discovery is event-first rather than people/area-first |
 | **Nextdoor** | Neighborhood bulletin board | Verified, address-based neighborhoods; local services and recommendations | Organized around where you live, not what you like; tone skews to complaints and safety alerts; reach is bounded by neighborhood lines |
@@ -15,7 +15,7 @@
 | **Strava clubs, AllTrails, sport-specific apps** | Activity tracking within one sport | Deep features for that sport | One sport each; tracking can broadcast precise routes and home locations |
 | **Timeleft-style curated meetups** | Paid dinners with strangers | Low-effort, curated first meeting | Paid; one format; not a lasting community |
 
-## Where NearCircle is different
+## Where FewBlocksAway is different
 
 1. **Activities first, feed second.** The first screen answers "what can I join this week, near me?" Most competitors answer either "what groups exist?" or "what are my neighbors posting?"
 2. **Privacy as a feature, not a setting.**
