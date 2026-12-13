@@ -50,6 +50,12 @@ history is in the git log.
 
 ### Changed
 
+- **README: addresses and next phases.** A table of the project website (GitHub Pages, live
+  since 2026-12-13), the app domain `fewblocksaway.com` (not registered yet) and the
+  repository; a "Next phases" section with each phase's state and proposed timing, and the
+  remaining Phase 1 steps. The roadmap marks the account and staging applies and GitHub Pages
+  done, and adds the staging rebuild.
+
 - **The web client reports non-JSON error responses accurately** instead of failing to parse
   them, and does not retry `4xx` session errors.
 
