@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| As of | 2026-12-12 |
+| As of | 2026-12-12; domain section updated 2026-12-13 |
 | Scope | What the beta needs from AWS and DNS, what is already in the repository, and what the owner has to verify or approve. |
 | Related | [Launch plan](launch-plan-v1.md) · [Beta release runbook](../runbooks/beta-release.md) · [Terraform README](../../infrastructure/terraform/README.md) · [Cost estimate](../operations/cost-estimate.md) |
 
@@ -14,7 +14,7 @@ findings come from public lookups only.
 
 | # | What to confirm | Why it matters | How |
 | --- | --- | --- | --- |
-| 1 | `fewblocksaway.com` is registered | It was chosen on 2026-12-13 and is not registered yet (see below). Phase 4 needs a domain. | Route 53 → Registered domains, or the other registrar's account |
+| 1 | The domain | **Decided 2026-12-13:** `fewblocksaway.persistoralab.com` for now, because `fewblocksaway.com` could not be registered yet (see below). | Route 53 → Hosted zones → `persistoralab.com` |
 | 2 | Staging's real state | **Checked 2026-12-12.** State for `account` and `staging` exists; staging serves `/v1/health`; its `live` alias runs code from `0b2a28f`. The staging plan also shows not-yet-applied infrastructure from `main` (see the [release runbook](../runbooks/beta-release.md#0-what-this-release-changes)). | Owner re-plans with the real `terraform.tfvars` before applying |
 | 3 | Production has not been applied | **Checked 2026-12-12.** There is no production state, and the plan is 51 creates, 0 changes, 0 destroys. | Owner reviews their own plan before applying |
 | 4 | Budget alert amount and recipients | The cost guardrails live in `envs/account` | `terraform output` in `envs/account`, or the Budgets console |
@@ -26,25 +26,43 @@ findings come from public lookups only.
 The app was renamed to FewBlocksAway on 2026-12-13, and `fewblocksaway.com` was chosen as its
 domain. The earlier candidate domain was registered to someone else and listed for sale.
 
+**Interim decision (2026-12-13): use `fewblocksaway.persistoralab.com`.** Persistora Labs already
+owns `persistoralab.com`, registered in Route 53 in the FewBlocksAway account, with auto-renew and
+transfer lock on. Its public hosted zone is in the same account and the registrar delegates to it,
+so a subdomain costs nothing extra and needs no registration.
+
+| Environment | Site | API | Sign-in |
+| --- | --- | --- | --- |
+| production | `fewblocksaway.persistoralab.com` | `api.fewblocksaway.persistoralab.com` | `auth.fewblocksaway.persistoralab.com` |
+| staging | `staging.fewblocksaway.persistoralab.com` | `api.staging.fewblocksaway.persistoralab.com` | `auth.staging.fewblocksaway.persistoralab.com` |
+
 | Check (2026-12-13) | Finding |
 | --- | --- |
-| Availability | Unregistered. Route 53 lists `.com` at $16/year to register and to renew. |
-| Registration | A Route 53 `register-domain` request was rejected within a second: "We can't finish registering your domain. Contact AWS Support". No hosted zone was created. |
+| `persistoralab.com` delegation | The registrar's four `awsdns` name servers match the hosted zone's, and public DNS returns them |
+| `persistoralab.com` zone | Only the NS and SOA records; nothing at `fewblocksaway` yet |
+| `fewblocksaway.com` availability | Unregistered. Route 53 lists `.com` at $16/year to register and to renew. |
+| `fewblocksaway.com` registration | Two Route 53 `register-domain` requests (10:52 and 11:58 ET) were rejected within seconds: "We can't finish registering your domain. Contact AWS Support". Nothing was charged and no hosted zone was created. |
 
-**To finish.** Either open an AWS Support case (account and billing; Route 53 Domains,
-registration issue) and retry in Route 53, or register the domain at another registrar and
-delegate it to a Route 53 hosted zone (steps 1 and 2 below). Nothing in the code depends on a
-particular domain: Terraform takes `site_domain` and `hosted_zone_id`, and the web build takes
-`VITE_SITE_URL`.
+**Moving to `fewblocksaway.com` later.** Open an AWS Support case (account and billing; Route 53
+Domains, registration issue) and retry in Route 53, or register the domain at another registrar
+and delegate it to a Route 53 hosted zone (steps 1 and 2 below). Then repeat steps 3 and 4 with
+the new `site_domain` and `hosted_zone_id`. Changing the domain replaces the certificate, the
+custom domains and the SES identity, and the Google and Apple sign-in redirect URLs must be
+updated. Nothing in the code depends on a particular domain: Terraform takes `site_domain` and
+`hosted_zone_id`, and the web build takes `VITE_SITE_URL`.
 
 Until a domain is ready, the beta runs on the CloudFront hostname (`https://<id>.cloudfront.net`),
 the API on the API Gateway hostname, and sign-in on the Cognito prefix domain. That works for a
 private alpha but looks untrustworthy for a public launch, so the domain is a Phase 4 entry
-requirement.
+requirement. The interim domain above meets it.
 
 ### Cutover once the domain is controlled
 
 **Each step that changes DNS or AWS needs the owner's explicit approval.**
+
+For the interim domain, skip steps 1 and 2: the `persistoralab.com` zone already exists and is
+delegated. Use its zone id as `hosted_zone_id`, and `fewblocksaway.persistoralab.com` (or
+`staging.fewblocksaway.persistoralab.com`) as `site_domain`.
 
 1. If the domain is registered outside Route 53, create the public hosted zone, and note its id
    and its four name servers. Route 53 creates the zone itself when it registers a domain.
@@ -57,11 +75,11 @@ requirement.
    dig +short NS fewblocksaway.com @1.1.1.1
    ```
 3. In `envs/production/terraform.tfvars`, set `manage_dns = true`,
-   `site_domain = "fewblocksaway.com"` and `hosted_zone_id = "<zone id>"`. Then run
-   `terraform plan -out tfplan`, get approval, and run `terraform apply tfplan`. That apply
-   creates:
-   - an ACM certificate in us-east-1, DNS-validated, covering `fewblocksaway.com`,
-     `api.fewblocksaway.com` and `auth.fewblocksaway.com`;
+   `site_domain = "fewblocksaway.persistoralab.com"` (later `"fewblocksaway.com"`) and
+   `hosted_zone_id = "<zone id>"`. Then run `terraform plan -out tfplan`, get approval, and run
+   `terraform apply tfplan`. That apply creates:
+   - an ACM certificate in us-east-1, DNS-validated, covering `<site_domain>`,
+     `api.<site_domain>` and `auth.<site_domain>`;
    - A/AAAA alias records for the site;
    - the API's regional custom domain;
    - the Cognito custom domain (created after the site record exists, as Cognito requires);
@@ -71,9 +89,10 @@ requirement.
 4. Copy the changed outputs to the GitHub `production` environment: `site_url` → `SITE_URL`,
    `api_url` → `API_URL`, `cognito_domain` → `COGNITO_DOMAIN`. Then redeploy, because the new
    hostnames reach traffic only with a new web build and a new Lambda version.
-5. `www.fewblocksaway.com` is **not** created by Terraform today. Either leave it unset, or add a
-   `www` record that redirects to the apex (a small follow-up change).
-6. Staging can use `staging.fewblocksaway.com` in the same zone (see
+5. A `www.` name is **not** created by Terraform today. The interim subdomain does not need one.
+   For `fewblocksaway.com`, either leave it unset, or add a `www` record that redirects to the
+   apex (a small follow-up change).
+6. Staging uses `staging.fewblocksaway.persistoralab.com` in the same zone (see
    `envs/staging/terraform.tfvars.example`).
 
 ## How the beta is hosted

@@ -9,7 +9,8 @@ Built by [Persistora Labs](https://github.com/Persistora-Labs).
 | | Address | State (2026-12-13) |
 | --- | --- | --- |
 | Project website (GitHub Pages) | [persistora-labs.github.io/fewblocksaway](https://persistora-labs.github.io/fewblocksaway/) | ✅ Live since 2026-12-13. Built from [`site/`](site) by the [Pages workflow](.github/workflows/pages.yml) on each push to `main` that changes it. |
-| App domain | `fewblocksaway.com`, with `api.` and `auth.` subdomains | Chosen 2026-12-13, **not registered yet**. Until it is, the app runs on AWS default hostnames. |
+| App domain (interim) | `fewblocksaway.persistoralab.com`, with `api.` and `auth.` in front for the API and sign-in; staging at `staging.fewblocksaway.persistoralab.com` | Decided 2026-12-13. The DNS zone is ready, but **not pointed at the app yet**: that takes a Terraform apply with `manage_dns`, with the owner's approval. Until then the app runs on AWS default hostnames. |
+| Planned domain | `fewblocksaway.com` | Available, but Route 53 rejected its registration twice on 2026-12-13; it waits on AWS Support or another registrar. |
 | Source code | [github.com/Persistora-Labs/fewblocksaway](https://github.com/Persistora-Labs/fewblocksaway) | Public, [Apache-2.0](LICENSE) |
 
 > **Status: pre-launch, Phase 1 (staging).** The full product runs locally and is covered by tests. A staging environment exists; production does not. See [what's verified](#whats-verified) and the [next phases](#next-phases).
@@ -128,8 +129,8 @@ Each phase starts when the previous one's exit criteria are met; the [roadmap](R
 Steps marked **owner** change GitHub settings, DNS or AWS and need the owner's explicit approval ([AGENTS.md](AGENTS.md) hard rule 1).
 
 1. ✅ **Turn on GitHub Pages** (done 2026-12-13): source GitHub Actions; the repository's website link points to the site.
-2. **Register `fewblocksaway.com`** (owner). Route 53 rejected the first attempt, so either open an AWS Support case and retry, or register it elsewhere and delegate it to a Route 53 hosted zone. The [cutover steps](docs/launch/aws-and-domain.md#cutover-once-the-domain-is-controlled) then point the app, API and sign-in at it.
-3. **Rebuild staging** (owner): its AWS resources still carry the pre-rename names. Plan and apply `envs/staging` so they take the new name, the deploy role trusts the renamed repository, and the API gets `SIGNUP_MODE=invite`. Then re-run the deploy workflow.
+2. ✅ **Decide the domain** (done 2026-12-13): `fewblocksaway.persistoralab.com` for now, in the `persistoralab.com` zone the account already has. `fewblocksaway.com` follows once AWS Support or another registrar lets it be registered. The [cutover steps](docs/launch/aws-and-domain.md#cutover-once-the-domain-is-controlled) point the app, API and sign-in at a domain.
+3. **Rebuild staging** (owner): its AWS resources still carry the pre-rename names. Plan and apply `envs/staging` so they take the new name, the deploy role trusts the renamed repository, the API gets `SIGNUP_MODE=invite`, and staging moves to `staging.fewblocksaway.persistoralab.com` (`manage_dns = true`). Then re-run the deploy workflow.
 4. **Configure Google and Apple sign-in** in Cognito (owner).
 5. **Verify in staging:** Cognito sign-in, the DynamoDB adapter, media upload through CloudFront, CSP and security headers, alarms, the load test (p95 < 300 ms at 100 req/s) and a point-in-time restore drill. Record the evidence in the repository.
 6. **Review** the [launch plan](docs/launch/launch-plan-v1.md) and the [draft messages](docs/launch/messages-draft.md) (owner).

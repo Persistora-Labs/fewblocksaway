@@ -36,9 +36,11 @@ All three use the same code. Staging and production use the same Terraform modul
 | staging | Member account, `us-east-1` | **Applied** (Terraform state dated 2026-12-11) | Basic Auth at the CloudFront edge, `noindex`; test accounts only |
 | production | Member account, `us-east-1` | **Planned, not applied** (read-only plan: 51 creates) | Public once launched; deploys need a reviewer's approval in GitHub |
 
-Until `fewblocksaway.com` is registered and delegated, an environment uses AWS hostnames: the
-CloudFront hostname for the site, the API Gateway hostname for the API and the Cognito prefix
-domain for sign-in. See [AWS, domain and costs](../launch/aws-and-domain.md#domain-and-dns).
+Until an environment is applied with `manage_dns = true`, it uses AWS hostnames: the CloudFront
+hostname for the site, the API Gateway hostname for the API and the Cognito prefix domain for
+sign-in. The interim domain is `fewblocksaway.persistoralab.com` (production) and
+`staging.fewblocksaway.persistoralab.com` (staging), because `fewblocksaway.com` is not
+registered yet. See [AWS, domain and costs](../launch/aws-and-domain.md#domain-and-dns).
 
 ## What each environment contains
 

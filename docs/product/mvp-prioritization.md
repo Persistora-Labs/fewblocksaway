@@ -16,7 +16,7 @@ Method: MoSCoW, where each item is weighed on value to the north-star metric (ac
 | Account deletion + data export | Legal baseline (GDPR/CCPA-style rights) | Built |
 | Legal drafts reviewed by counsel | Cannot launch without | Drafts only — **needs a lawyer** |
 | Production infrastructure, monitoring, budget alarms | Run it safely at ≤ $50/month | Terraform written, **not applied** |
-| Domain secured (`fewblocksaway.com`) | Brand, OAuth redirect URIs, email | **Chosen, not registered yet** (2026-12-13) |
+| Domain secured | Brand, OAuth redirect URIs, email | **Interim: `fewblocksaway.persistoralab.com`** (2026-12-13); `fewblocksaway.com` not registered yet |
 
 ## Should have (first 4–6 weeks after launch)
 

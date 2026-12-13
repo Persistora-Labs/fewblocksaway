@@ -167,7 +167,7 @@ Requirements: title, date/time, duration, meeting point, category and topics, pa
 | Empty-room problem at launch | Launch in one metro; recruit real organizers of existing groups; city pages; referral links. **No fake users or activity.** |
 | Location misuse (stalking, trilateration) | Cell snapping, distance buckets with floors, opt-in discovery, blocks, no exact times-at-place. |
 | Harassment and spam | 18+, rate limits, new-account friction, reports with auto-hide, moderation queue. |
-| Domain not registered | `fewblocksaway.com` was chosen on 2026-12-13 and is not registered yet. Register it before launch. |
+| Domain not registered | `fewblocksaway.com` was chosen on 2026-12-13 but Route 53 rejected its registration. Until it is registered, the app uses `fewblocksaway.persistoralab.com`. |
 | Single maintainer | Managed services, runbooks, infrastructure as code, small dependency surface. |
 
 ## 9. Assumptions

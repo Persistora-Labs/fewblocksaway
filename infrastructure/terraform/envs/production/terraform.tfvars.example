@@ -4,13 +4,15 @@
 # Where alarm emails go (confirm the SNS subscription from the inbox).
 alarm_email = "alerts@example.com"
 
-# Optional: only after ownership of fewblocksaway.com is verified and the hosted zone exists.
+# Optional: only once you control the domain and its Route 53 hosted zone exists in this account.
+# Interim domain (2026-12-13): a subdomain of persistoralab.com, whose zone is already in the
+# account. Switch to "fewblocksaway.com" once that is registered (see docs/launch/aws-and-domain.md).
 manage_dns = false
-# site_domain    = "fewblocksaway.com"
-# hosted_zone_id = "Z0000000000000EXAMPLE"
+# site_domain    = "fewblocksaway.persistoralab.com"
+# hosted_zone_id = "Z0000000000000EXAMPLE"   # the persistoralab.com zone's id
 
 # Second apply, once the SES identity is verified and out of the sandbox:
-# cognito_email_from = "FewBlocksAway <no-reply@fewblocksaway.com>"
+# cognito_email_from = "FewBlocksAway <no-reply@fewblocksaway.persistoralab.com>"
 
 # Cognito. LITE = classic hosted UI (what the web app uses). Prefix must be globally unique.
 cognito_user_pool_tier = "LITE"

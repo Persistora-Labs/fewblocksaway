@@ -8,10 +8,10 @@ FewBlocksAway is a **serverless modular monolith**: one TypeScript API, deployed
 flowchart LR
   user([Member's browser / installed PWA])
   subgraph AWS["AWS us-east-1"]
-    cf[CloudFront<br/>fewblocksaway.com]
+    cf[CloudFront<br/>fewblocksaway.persistoralab.com]
     web[(S3: web bucket)]
     media[(S3: media bucket)]
-    apigw[API Gateway HTTP API<br/>api.fewblocksaway.com]
+    apigw[API Gateway HTTP API<br/>api.fewblocksaway.persistoralab.com]
     fn[Lambda: api, alias live<br/>Node 22 arm64]
     ddb[(DynamoDB: single table<br/>5 GSIs, PITR, TTL)]
     cog[Cognito user pool<br/>hosted UI + Google / Apple]
@@ -104,11 +104,11 @@ The Cognito path is implemented but **has not been exercised against a real user
 
 ## Environments
 
-| Env | Hostnames (planned) | Data | Access |
+| Env | Hostnames (planned; interim domain until `fewblocksaway.com` is registered) | Data | Access |
 | --- | --- | --- | --- |
 | local | `localhost:5173` / `:8787` | `.data/db.json`, seeded "[Dev sample]" accounts | Developer only |
-| staging | `staging.fewblocksaway.com`, API `api.staging.fewblocksaway.com` | Test accounts only; no production data, ever | Basic-auth at the CloudFront edge + `noindex` |
-| production | `fewblocksaway.com`, `api.fewblocksaway.com` | Real members | Public; deploys need a manual approval in GitHub |
+| staging | `staging.fewblocksaway.persistoralab.com`, API `api.staging.fewblocksaway.persistoralab.com` | Test accounts only; no production data, ever | Basic-auth at the CloudFront edge + `noindex` |
+| production | `fewblocksaway.persistoralab.com`, API `api.fewblocksaway.persistoralab.com` | Real members | Public; deploys need a manual approval in GitHub |
 
 Seed scripts refuse to run unless `STAGE=local`. Production never contains sample data.
 

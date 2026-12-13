@@ -23,10 +23,12 @@ for them and for credentials.
 - **Applying creates paid resources and requires the owner's explicit approval.** The account
   owner runs `terraform plan` and `terraform apply` for every root, or approves each run
   explicitly, after reading the plan.
-- **Verify ownership of `fewblocksaway.com` first.** DNS resources are optional and off by default
-  (`manage_dns = false`). Turn `manage_dns = true` on, and set `site_domain` and
-  `hosted_zone_id`, only after three things are true: the domain's ownership is verified, its
-  Route 53 public hosted zone exists, and the registrar delegates to that zone. Until then the
+- **Verify ownership of the domain first.** Until `fewblocksaway.com` is registered, the domain is
+  `fewblocksaway.persistoralab.com` (staging: `staging.fewblocksaway.persistoralab.com`), in the
+  `persistoralab.com` hosted zone that is already in the account and delegated. DNS resources are
+  optional and off by default (`manage_dns = false`). Turn `manage_dns = true` on, and set
+  `site_domain` and `hosted_zone_id`, only after three things are true: the domain's ownership is
+  verified, its Route 53 public hosted zone exists, and the registrar delegates to that zone. Until then the
   site runs on the CloudFront hostname, the API on the API Gateway hostname, and sign-in on the
   Cognito prefix domain.
 - **Use the dedicated FewBlocksAway account.** The account first considered for FewBlocksAway has a

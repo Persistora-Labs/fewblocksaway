@@ -1,8 +1,8 @@
-# FewBlocksAway launch plan, v1.1
+# FewBlocksAway launch plan, v1.2
 
 | | |
 | --- | --- |
-| Version | 1.1, 2026-12-12. Change it in a PR, bump the version, and keep a line in the history below. |
+| Version | 1.2, 2026-12-13. Change it in a PR, bump the version, and keep a line in the history below. |
 | Status | Draft for the owner's review. Nothing in it has been approved yet. |
 | Market | Morrisville and Cary, NC first, then the rest of the Research Triangle, one area at a time. |
 | Related | [AWS, domain and costs](aws-and-domain.md) · [Beta release runbook](../runbooks/beta-release.md) · [Beta access runbook](../runbooks/beta-access.md) · [Draft messages](messages-draft.md) · [Growth principles](../growth/launch-plan.md) · [Roadmap](../../ROADMAP.md) |
@@ -120,7 +120,7 @@ All figures cover production plus staging. The domain itself is not included. Th
 | Invite-only signup (`SIGNUP_MODE`), invite codes, admin invite and waitlist tools | Engineer | Done, with integration tests (`apps/api/test/beta.test.ts`) |
 | `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` pass | Engineer | See the release notes in the PR |
 | Browser checks of landing, waitlist, invite signup, onboarding, creating and joining an activity, admin tools | Engineer | Done locally against the dev API in invite mode |
-| Register `fewblocksaway.com`, chosen on 2026-12-13 (see [AWS, domain and costs](aws-and-domain.md#domain-and-dns)) | Owner | Open |
+| Decide the domain (see [AWS, domain and costs](aws-and-domain.md#domain-and-dns)) | Owner | Decided 2026-12-13: `fewblocksaway.persistoralab.com` for now. Route 53 rejected `fewblocksaway.com` twice; registering it waits on AWS Support or another registrar. |
 | Review this plan and the [draft messages](messages-draft.md) | Owner | Open |
 | Confirm staging's state and that its Lambda picks up `SIGNUP_MODE=invite` | Owner + Engineer | State checked read-only on 2026-12-12: staging is up, and its plan adds `SIGNUP_MODE` plus earlier unapplied infrastructure ([release runbook](../runbooks/beta-release.md#0-what-this-release-changes)). The apply needs the owner's approval. |
 
@@ -277,4 +277,5 @@ reported as counts only.
 | Version | Date | Change |
 | --- | --- | --- |
 | 1.0 | 2026-12-12 | First version: five phases, definitions, measurement approach, draft messages. |
+| 1.2 | 2026-12-13 | Domain decided for now: `fewblocksaway.persistoralab.com`, until `fewblocksaway.com` can be registered. |
 | 1.1 | 2026-12-12 | The metrics endpoint and `/admin` card replace hand tallies, with a weekly [metrics log](metrics-log.md). Defined team accounts and tightened the first-response definition to match what is computed. Recorded the read-only staging and production plan results. |
