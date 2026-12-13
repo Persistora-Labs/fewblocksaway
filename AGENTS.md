@@ -56,4 +56,6 @@ These must not be broken:
 | Keys / access patterns | `apps/api/src/store/keys.ts`, [docs/architecture/data-model.md](docs/architecture/data-model.md) |
 | Web pages | `apps/web/src/pages`; UI primitives in `apps/web/src/ui` |
 | Decisions | [docs/adr](docs/adr) |
+| AWS accounts, region, diagram | [docs/architecture/aws.md](docs/architecture/aws.md) |
+| Project website (GitHub Pages) | `site/`, deployed by `.github/workflows/pages.yml`; no account IDs there either |
 | Operations | [docs/runbooks](docs/runbooks) |

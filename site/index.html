@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <title>FewBlocksAway: find your people nearby, private by design</title>
+    <meta name="description" content="FewBlocksAway is a free, privacy-first, location-aware community for meeting people close by. Open source, serverless on AWS." />
+    <link rel="canonical" href="https://persistora-labs.github.io/fewblocksaway/" />
+    <meta name="theme-color" content="#0b8572" />
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FewBlocksAway" />
+    <meta property="og:title" content="FewBlocksAway: find your people nearby" />
+    <meta property="og:description" content="A free, privacy-first community for meeting people close by. No one sees your coordinates, your movements or your exact distance." />
+    <meta property="og:url" content="https://persistora-labs.github.io/fewblocksaway/" />
+    <meta property="og:image" content="https://persistora-labs.github.io/fewblocksaway/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="./" aria-label="FewBlocksAway home">
+          <img src="assets/logo.svg" alt="" width="32" height="32" />
+          <span class="word">FewBlocks<span>Away</span></span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <ul>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#privacy">Privacy</a></li>
+            <li><a href="#built">How it’s built</a></li>
+            <li><a href="#aws">AWS</a></li>
+            <li><a href="#status">Status</a></li>
+            <li><a href="architecture.html">Architecture</a></li>
+          </ul>
+          <a class="gh" href="https://github.com/Persistora-Labs/fewblocksaway">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <!-- Hero -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap">
+          <div>
+            <p class="pill"><span class="dot" aria-hidden="true"></span> Pre-launch · open source · Apache-2.0</p>
+            <h1 id="hero-title">Find your people. <em>Near&nbsp;you.</em></h1>
+            <p class="lead">
+              FewBlocksAway is a free, location-aware community for meeting people close by: pickup games, hikes,
+              coding nights, parents’ coffee mornings, and the circles that form around them. It is private by
+              design: no one sees your coordinates, your movements or your exact distance.
+            </p>
+            <div class="actions">
+              <a class="btn btn-primary" href="https://github.com/Persistora-Labs/fewblocksaway">
+                <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                View the code
+              </a>
+              <a class="btn btn-ghost" href="#privacy">How we protect your location</a>
+            </div>
+            <ul class="ticks">
+              <li>Free</li>
+              <li>Adults 18+</li>
+              <li>Works in your phone’s browser</li>
+              <li>Invite-only beta first, in Morrisville &amp; Cary, NC</li>
+            </ul>
+          </div>
+
+          <div class="examples">
+            <p><span class="note">Illustrative examples, not real posts, people or events</span></p>
+            <div class="card example">
+              <span class="badge">1 spot left</span>
+              <p class="kicker">Activity · Saturday 9:00 AM</p>
+              <p class="title">Doubles badminton, need one more player</p>
+              <p class="meta"><span>A Morrisville rec center</span><span>Within 3 mi</span></p>
+            </div>
+            <div class="card example">
+              <span class="badge">Private</span>
+              <p class="kicker">Circle · approval needed</p>
+              <p class="title">Parents’ coffee mornings</p>
+              <p class="meta"><span>Members only</span><span>Your rules</span></p>
+            </div>
+            <div class="card example">
+              <span class="badge">Mutual opt-in</span>
+              <p class="kicker">People nearby</p>
+              <p class="title">Neighbors who also play cricket</p>
+              <p class="meta"><span>Shared interests</span><span>Within 5 mi</span></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section id="features" class="band" aria-labelledby="features-title">
+        <div class="wrap">
+          <div class="section-title">
+            <p class="eyebrow">What you can do</p>
+            <h2 id="features-title">Real plans with people who live close by</h2>
+            <p>Everything below works in the app today. It runs locally and is covered by integration tests.</p>
+          </div>
+          <div class="grid grid-3">
+            <article class="card">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+              <h3>Activities</h3>
+              <p>Create, join or leave, with a spots limit, a discussion thread and cancel. “Happening near you” leads the home screen.</p>
+            </article>
+            <article class="card">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></span>
+              <h3>Feeds and posts</h3>
+              <p>Nearby, Following, For you (shared interests), Trending and Global. Posts support images, hashtags, reactions, comments and saves.</p>
+            </article>
+            <article class="card">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+              <h3>Circles</h3>
+              <p>Public, or private with approval. Owners and moderators, rules, and circle posts and activities.</p>
+            </article>
+            <article class="card">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/></svg></span>
+              <h3>Discovery</h3>
+              <p>A radius from 1 to 100 mi (or km), or Global. Search across activities, circles, people and #tags. People near you, by mutual opt-in, up to 25 mi. City pages.</p>
+            </article>
+            <article class="card">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+              <h3>Safety</h3>
+              <p>18+ only. Block, report, auto-hide after 3 reports, a moderation queue, emergency takedown, an audit log and rate limits.</p>
+            </article>
+            <article class="card">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span>
+              <h3>Installable web app</h3>
+              <p>A PWA: add it to your home screen, with an offline shell, light and dark themes, mobile-first layouts, and keyboard and screen-reader support.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Privacy -->
+      <section id="privacy" class="privacy" aria-labelledby="privacy-title">
+        <div class="wrap">
+          <div>
+            <div class="section-title">
+              <p class="eyebrow">Location privacy</p>
+              <h2 id="privacy-title">Local, without being tracked</h2>
+              <p>These rules are enforced in the code and covered by tests.</p>
+            </div>
+            <figure>
+              <svg viewBox="0 0 360 160" role="img" aria-label="A grid of map cells. Your exact spot is a dot inside one cell; only that shaded cell is shared.">
+                <g stroke="rgba(255,255,255,0.15)" stroke-width="1.5" fill="rgba(255,255,255,0.03)">
+                  <rect x="1" y="1" width="58" height="38" rx="5"/><rect x="61" y="1" width="58" height="38" rx="5"/><rect x="121" y="1" width="58" height="38" rx="5"/><rect x="181" y="1" width="58" height="38" rx="5"/><rect x="241" y="1" width="58" height="38" rx="5"/><rect x="301" y="1" width="58" height="38" rx="5"/>
+                  <rect x="1" y="41" width="58" height="38" rx="5"/><rect x="61" y="41" width="58" height="38" rx="5"/><rect x="181" y="41" width="58" height="38" rx="5"/><rect x="241" y="41" width="58" height="38" rx="5"/><rect x="301" y="41" width="58" height="38" rx="5"/>
+                  <rect x="1" y="81" width="58" height="38" rx="5"/><rect x="61" y="81" width="58" height="38" rx="5"/><rect x="121" y="81" width="58" height="38" rx="5"/><rect x="181" y="81" width="58" height="38" rx="5"/><rect x="241" y="81" width="58" height="38" rx="5"/><rect x="301" y="81" width="58" height="38" rx="5"/>
+                  <rect x="1" y="121" width="58" height="38" rx="5"/><rect x="61" y="121" width="58" height="38" rx="5"/><rect x="121" y="121" width="58" height="38" rx="5"/><rect x="181" y="121" width="58" height="38" rx="5"/><rect x="241" y="121" width="58" height="38" rx="5"/><rect x="301" y="121" width="58" height="38" rx="5"/>
+                </g>
+                <rect x="121" y="41" width="58" height="38" rx="5" fill="rgba(54,194,166,0.4)" stroke="#6ddbc2" stroke-width="1.5"/>
+                <circle cx="143" cy="63" r="12" fill="none" stroke="#ffb547" stroke-width="2" stroke-dasharray="4 4"/>
+                <circle cx="143" cy="63" r="4.5" fill="#ffb547"/>
+              </svg>
+              <figcaption>
+                <span><i class="swatch" aria-hidden="true"></i> Your exact spot: stays on your phone</span>
+                <span><i class="swatch cell" aria-hidden="true"></i> All FewBlocksAway receives: which cell you’re in, about 1 × 0.6 km</span>
+              </figcaption>
+            </figure>
+          </div>
+          <ul>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <h3>Your exact location never leaves your phone</h3>
+              <p>The phone rounds your position to a grid cell (a precision-6 geohash) before anything is sent. Coordinates are never sent, stored or logged. You can also just pick your town.</p>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61M2 2l20 20"/></svg>
+              <h3>Others see a range, not a distance</h3>
+              <p>Distances show as buckets such as “Within 3 mi”. Items with an approximate place never read closer than “Within 5 mi”.</p>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              <h3>People nearby is off until you turn it on</h3>
+              <p>You only see people who turned it on too, and only they see you, using an even rougher area. It never reaches past 25 miles.</p>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+              <h3>Blocking works both ways</h3>
+              <p>Once either of you blocks the other, you stop seeing each other’s profiles, posts and activities.</p>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              <h3>Photos lose their hidden location data</h3>
+              <p>Images are re-encoded on your phone, and the server strips metadata again, including GPS tags.</p>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              <h3>Your data, your call</h3>
+              <p>Export your data or delete your account at any time from Settings.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Built with -->
+      <section id="built" aria-labelledby="built-title">
+        <div class="wrap">
+          <div class="section-title">
+            <p class="eyebrow">How it’s built</p>
+            <h2 id="built-title">A serverless modular monolith</h2>
+            <p>
+              One TypeScript API, deployed as one Lambda function behind API Gateway, over one DynamoDB table. The PWA
+              is served from S3 through CloudFront. Nothing runs when nobody is using it.
+            </p>
+          </div>
+          <div class="grid grid-3">
+            <article class="card">
+              <h3>Web app</h3>
+              <p>React 19, Vite and Tailwind 4 as an installable PWA, with TanStack Query and lazy routes. No third-party scripts, fonts or map tiles.</p>
+            </article>
+            <article class="card">
+              <h3>API</h3>
+              <p>Hono on AWS Lambda (Node 22, arm64). Feature modules for users, activities, posts, circles, discovery, safety and media.</p>
+            </article>
+            <article class="card">
+              <h3>Data</h3>
+              <p>A DynamoDB single table with 5 GSIs. Content is indexed by coarse geohash partitions, and radius queries fan out over covering cells.</p>
+            </article>
+            <article class="card">
+              <h3>Shared code</h3>
+              <p>Zod schemas, constants and geohash helpers used by both the API and the web app, so validation lives in one place.</p>
+            </article>
+            <article class="card">
+              <h3>Infrastructure</h3>
+              <p>Terraform: one environment module plus account, staging and production roots. Applied by a person after review, never by CI.</p>
+            </article>
+            <article class="card">
+              <h3>CI/CD</h3>
+              <p>GitHub Actions runs type-check, lint, tests, build, a dependency audit, a secret scan and <code>terraform validate</code>. Deploys use OIDC, with no stored AWS keys.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- AWS -->
+      <section id="aws" class="band" aria-labelledby="aws-title">
+        <div class="wrap">
+          <div class="section-title">
+            <p class="eyebrow">AWS at a glance</p>
+            <h2 id="aws-title">One organization, one dedicated account, one region</h2>
+            <p>
+              Everything runs in <code>us-east-1</code>, inside a member account that exists only for FewBlocksAway.
+              Account identifiers are not published.
+            </p>
+          </div>
+
+          <div class="layers">
+            <div class="layer org">
+              <div class="row">
+                <h3>AWS Organization</h3>
+                <span class="pill muted">All features · SCPs enabled</span>
+              </div>
+              <p>The management account owns the organization, consolidated billing and service control policies. FewBlocksAway runs nothing there.</p>
+            </div>
+            <div class="layer acct">
+              <div class="row">
+                <h3>FewBlocksAway member account</h3>
+                <span class="pill">us-east-1 · N. Virginia</span>
+              </div>
+              <p>The dedicated workload account. Account-wide: the GitHub OIDC provider, a $50/month budget with alerts, and Cost Anomaly Detection.</p>
+            </div>
+            <div class="layer env">
+              <div class="row">
+                <h3>Environments</h3>
+                <span>
+                  <span class="pill">staging · applied</span>
+                  <span class="pill muted">production · planned</span>
+                </span>
+              </div>
+              <p>Each one gets CloudFront, private S3 buckets, an HTTP API, one Lambda function, a DynamoDB table, a Cognito user pool, an SQS purge queue, SSM parameters and CloudWatch alarms.</p>
+            </div>
+          </div>
+
+          <figure class="diagram">
+            <a href="architecture.html" aria-label="Open the AWS architecture page">
+              <img src="assets/aws-architecture.svg" width="1200" height="880" alt="FewBlocksAway AWS architecture diagram: an AWS Organization containing a management account and a dedicated FewBlocksAway member account in us-east-1, with account-wide resources and per-environment services." />
+            </a>
+            <figcaption>The full picture, with request paths, deploys and guardrails, is on the <a href="architecture.html">architecture page</a>.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- Status -->
+      <section id="status" aria-labelledby="status-title">
+        <div class="wrap">
+          <div class="section-title">
+            <p class="eyebrow">Status</p>
+            <h2 id="status-title">Pre-launch, and honest about it</h2>
+            <p>The full product runs locally and is covered by tests. Staging exists; production does not yet.</p>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th scope="col">Area</th><th scope="col">State</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">API behavior</th><td>Verified: integration tests through HTTP with the in-memory table</td></tr>
+                <tr><th scope="row">Web app</th><td>Verified: type-check, production build, and flows checked by hand on desktop and mobile, light and dark</td></tr>
+                <tr><th scope="row">Local load</th><td>Verified: about 1.6–1.8k requests/s on one process, p95 8 ms at concurrency 10 (application layer only)</td></tr>
+                <tr><th scope="row">Terraform</th><td>Account and staging roots applied; production planned, not applied</td></tr>
+                <tr><th scope="row">DynamoDB, Cognito and Lambda in AWS</th><td>Not yet verified end to end; the first job in staging</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <ol class="timeline" aria-label="Roadmap">
+            <li class="done">
+              <span class="num" aria-hidden="true">0</span>
+              <div>
+                <h3>Foundation <span class="pill">Done</span></h3>
+                <p>Monorepo, shared schemas, API, PWA, tests, docs, Terraform and CI. The full product runs locally.</p>
+              </div>
+            </li>
+            <li class="now">
+              <span class="num" aria-hidden="true">1</span>
+              <div>
+                <h3>Staging <span class="pill warn">In progress</span></h3>
+                <p>Account and staging infrastructure applied. Next: register the domain and verify sign-in, DynamoDB, media, headers, alarms, load and a restore drill in staging.</p>
+              </div>
+            </li>
+            <li>
+              <span class="num" aria-hidden="true">2</span>
+              <div>
+                <h3>Private beta in the Triangle</h3>
+                <p>Legal review, a production apply with approval, and invites to real organizers of existing groups in the Triangle.</p>
+              </div>
+            </li>
+            <li>
+              <span class="num" aria-hidden="true">3</span>
+              <div>
+                <h3>Public launch in the Triangle</h3>
+                <p>City pages, referral links, local partnerships and circle-moderator tools.</p>
+              </div>
+            </li>
+            <li>
+              <span class="num" aria-hidden="true">4</span>
+              <div>
+                <h3>Expand</h3>
+                <p>New metros chosen by organic sign-ups, with the scaling work they need.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Get started -->
+      <section id="start" class="band" aria-labelledby="start-title">
+        <div class="wrap">
+          <div class="section-title">
+            <p class="eyebrow">Run it yourself</p>
+            <h2 id="start-title">Local in a minute, no AWS needed</h2>
+            <p>Requires Node 22 or newer. Local data lives in <code>.data/</code>; sign in with any email.</p>
+          </div>
+<pre><code>git clone https://github.com/Persistora-Labs/fewblocksaway.git
+cd fewblocksaway
+npm install
+npm run seed -- --reset   <span class="c"># optional: dev-only sample accounts, marked "[Dev sample]"</span>
+npm run dev               <span class="c"># API on http://localhost:8787, web on http://localhost:5173</span></code></pre>
+          <div class="grid grid-3">
+            <a class="card" href="https://github.com/Persistora-Labs/fewblocksaway/blob/main/docs/architecture/overview.md">
+              <h3>Architecture overview</h3>
+              <p>Design decisions, request lifecycle, authentication and the privacy model.</p>
+            </a>
+            <a class="card" href="https://github.com/Persistora-Labs/fewblocksaway/blob/main/CONTRIBUTING.md">
+              <h3>Contributing</h3>
+              <p>How to propose changes, run the checks and open a pull request.</p>
+            </a>
+            <a class="card" href="https://github.com/Persistora-Labs/fewblocksaway/blob/main/SECURITY.md">
+              <h3>Security</h3>
+              <p>Please report vulnerabilities privately, as described in the security policy.</p>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="cta-title">
+        <div class="wrap">
+          <div class="cta">
+            <div>
+              <h2 id="cta-title">Your people are closer than you think.</h2>
+              <p>Follow along on GitHub while FewBlocksAway gets ready for its first beta.</p>
+            </div>
+            <a class="btn" href="https://github.com/Persistora-Labs/fewblocksaway">Star the repository</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>© 2026 Persistora Labs · FewBlocksAway · Apache License 2.0</span>
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="architecture.html">Architecture</a></li>
+            <li><a href="https://github.com/Persistora-Labs/fewblocksaway/blob/main/ROADMAP.md">Roadmap</a></li>
+            <li><a href="https://github.com/Persistora-Labs/fewblocksaway/blob/main/SECURITY.md">Security</a></li>
+            <li><a href="https://github.com/Persistora-Labs/fewblocksaway">GitHub</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -4,7 +4,7 @@
 
 FewBlocksAway is a free, location-aware community for meeting people close by: pickup games, hikes, coding nights, parents' coffee mornings, and the circles that form around them. It is private by design: no one sees your coordinates, your movements or your exact distance.
 
-Built by [Persistora Labs](https://github.com/Persistora-Labs).
+Built by [Persistora Labs](https://github.com/Persistora-Labs). Website: **[persistora-labs.github.io/fewblocksaway](https://persistora-labs.github.io/fewblocksaway/)**.
 
 > **Status: pre-launch.** The full product runs locally and is covered by tests. A staging environment exists; production does not. See [what's verified](#whats-verified) and the [roadmap](ROADMAP.md).
 
@@ -53,6 +53,24 @@ Local data lives in `.data/` (git-ignored). Delete it, or run `npm run seed -- -
 | `npm run build` | Lambda bundle (`apps/api/dist`) + web build (`apps/web/dist`) |
 | `npm run load` | Read-path load test against the local API (see the [scaling plan](docs/architecture/scaling-plan.md)) |
 
+## AWS
+
+FewBlocksAway runs in its own account inside an AWS Organization, in one region.
+
+| | |
+| --- | --- |
+| AWS Organization | One organization, all features enabled, service control policies (SCPs) on |
+| Management account | Owns the organization: consolidated billing and SCPs. FewBlocksAway runs nothing here. |
+| Account in use | A **dedicated FewBlocksAway member account**. It holds the account-wide resources (`envs/account`: GitHub OIDC provider, $50/month budget, Cost Anomaly Detection) and both environments. |
+| Region | **`us-east-1` (N. Virginia)** for everything |
+| Environments | `staging`: applied · `production`: planned, not applied |
+| Access | Operators use the AWS CLI profile `persistora`; CI assumes a deploy role through GitHub OIDC, with no stored AWS keys |
+| Account and organization IDs | Kept out of this public repository ([AGENTS.md](AGENTS.md) hard rule 2). Ask the owner. |
+
+![FewBlocksAway AWS architecture](site/assets/aws-architecture.svg)
+
+Details: [AWS architecture](docs/architecture/aws.md) · [Terraform README](infrastructure/terraform/README.md) · [AWS, domain and costs](docs/launch/aws-and-domain.md).
+
 ## Repository
 
 ```
@@ -60,6 +78,7 @@ apps/api          Hono API: modules, domain, store (DynamoDB + in-memory), Lambd
 apps/web          React 19 + Vite + Tailwind 4 PWA
 packages/shared   Zod schemas, constants, geohash and text helpers shared by both
 infrastructure/   Terraform: environment module, staging/production/account roots
+site/             Project website (plain HTML/CSS), published to GitHub Pages by .github/workflows/pages.yml
 docs/             Product, architecture, security, operations, ADRs, runbooks, legal drafts
 tests/load        Load test script
 ```
@@ -69,7 +88,7 @@ tests/load        Load test script
 | Topic | Documents |
 | --- | --- |
 | Product | [PRD](docs/product/prd.md) · [Competitive analysis](docs/product/competitive-analysis.md) · [MVP prioritization](docs/product/mvp-prioritization.md) · [Launch plan v1](docs/launch/launch-plan-v1.md) · [Launch & growth](docs/growth/launch-plan.md) · [Roadmap](ROADMAP.md) · [Backlog](docs/backlog.md) |
-| Architecture | [Overview](docs/architecture/overview.md) · [Data model](docs/architecture/data-model.md) · [API spec](docs/api/api-spec.md) · [Scaling plan](docs/architecture/scaling-plan.md) · [Infrastructure assessment](docs/architecture/infrastructure-assessment.md) · [ADRs](docs/adr) |
+| Architecture | [Overview](docs/architecture/overview.md) · [AWS architecture](docs/architecture/aws.md) · [Data model](docs/architecture/data-model.md) · [API spec](docs/api/api-spec.md) · [Scaling plan](docs/architecture/scaling-plan.md) · [Infrastructure assessment](docs/architecture/infrastructure-assessment.md) · [ADRs](docs/adr) |
 | Security & ops | [Threat model](docs/security/threat-model.md) · [Cost estimate](docs/operations/cost-estimate.md) · [AWS, domain and costs](docs/launch/aws-and-domain.md) · [Runbooks](docs/runbooks) · [Terraform](infrastructure/terraform/README.md) |
 | Legal (drafts, not in effect) | [Privacy](docs/legal/privacy-policy.md) · [Terms](docs/legal/terms-of-service.md) · [Community guidelines](docs/legal/community-guidelines.md) |
 
