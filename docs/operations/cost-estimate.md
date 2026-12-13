@@ -75,7 +75,7 @@ Staging adds about $1–2/month at idle: a second table, function, distribution 
 
 ## Not included
 
-- **The `fewblocksaway.com` domain itself.** $16/year at Route 53 to register and to renew, plus $0.50/month for its hosted zone. Not registered yet.
+- **Domains.** The interim domain `fewblocksaway.persistoralab.com` adds nothing: `persistoralab.com` ($16/year, auto-renew on) and its hosted zone ($0.50/month) already exist. `fewblocksaway.com`, once registered, would add $16/year plus $0.50/month for its own hosted zone.
 - **Apple Developer Program membership**, needed for Sign in with Apple: $99/year.
 - **Legal review.**
 - **SES dedicated IPs.** Not needed.

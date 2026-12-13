@@ -16,10 +16,11 @@ local_dev_origins = ["http://localhost:5173"]
 # Changing it needs an apply AND an API deploy (configuration reaches traffic with a new version).
 signup_mode = "invite"
 
-# Optional: only after ownership of the domain is verified and the hosted zone exists.
+# Optional: only once you control the domain and its Route 53 hosted zone exists in this account.
+# Interim domain (2026-12-13): a subdomain of persistoralab.com (see the production example).
 manage_dns = false
-# site_domain    = "staging.fewblocksaway.com"
-# hosted_zone_id = "Z0000000000000EXAMPLE"
+# site_domain    = "staging.fewblocksaway.persistoralab.com"
+# hosted_zone_id = "Z0000000000000EXAMPLE"   # the persistoralab.com zone's id
 
 # Cognito. LITE = classic hosted UI (what the web app uses). Prefix must be globally unique.
 cognito_user_pool_tier = "LITE"

@@ -50,6 +50,13 @@ history is in the git log.
 
 ### Changed
 
+- **Interim domain `fewblocksaway.persistoralab.com`** (staging: `staging.fewblocksaway.persistoralab.com`),
+  decided 2026-12-13 because Route 53 rejected `fewblocksaway.com` twice. It sits in the
+  `persistoralab.com` hosted zone that is already in the account, so it costs nothing extra. The
+  Terraform examples, `.env.example`, the domain runbook, the architecture docs, the launch plan
+  (v1.2), the roadmap and the README use it. No Terraform code changed: the module already
+  derives every hostname from `site_domain`.
+
 - **README: addresses and next phases.** A table of the project website (GitHub Pages, live
   since 2026-12-13), the app domain `fewblocksaway.com` (not registered yet) and the
   repository; a "Next phases" section with each phase's state and proposed timing, and the
