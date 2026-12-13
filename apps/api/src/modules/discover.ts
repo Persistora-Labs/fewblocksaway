@@ -5,7 +5,7 @@ import {
   cellCenter,
   distanceBucket,
   normalizeQuery,
-} from '@nearcircle/shared';
+} from '@fewblocksaway/shared';
 import { Hono } from 'hono';
 import { type AppEnv, type Deps } from '../context';
 import type { ActivityItem, CircleItem, UserItem } from '../domain/model';

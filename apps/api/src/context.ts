@@ -1,4 +1,4 @@
-import type { Settings } from '@nearcircle/shared';
+import type { Settings } from '@fewblocksaway/shared';
 import type { z } from 'zod';
 import type { Config } from './config';
 import { badRequest } from './lib/errors';

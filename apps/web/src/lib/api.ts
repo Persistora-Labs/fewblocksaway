@@ -1,4 +1,4 @@
-import type { ApiErrorBody } from '@nearcircle/shared';
+import type { ApiErrorBody } from '@fewblocksaway/shared';
 import { getToken, signOutLocal } from './auth';
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '';

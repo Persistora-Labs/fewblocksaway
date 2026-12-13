@@ -12,7 +12,7 @@ function siteMeta(siteUrl: string): Plugin {
   const site = siteUrl.replace(/\/+$/, '');
   if (site && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(site)) throw new Error(`VITE_SITE_URL must be an https origin, got "${site}"`);
   return {
-    name: 'nearcircle-site-meta',
+    name: 'fewblocksaway-site-meta',
     transformIndexHtml(html) {
       let out = html.replaceAll('__SITE_URL__', site);
       if (!site) out = out.replace(/\s*<link rel="canonical"[^>]*>/, '');

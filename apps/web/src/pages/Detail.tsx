@@ -1,4 +1,4 @@
-import { ACTIVITY_CATEGORIES, type ActivityView, type PostView, type UserSummary } from '@nearcircle/shared';
+import { ACTIVITY_CATEGORIES, type ActivityView, type PostView, type UserSummary } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CalendarClock, Check, Flag, Hash, MapPin, MoreHorizontal, Share2, ShieldCheck, Users, XCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -187,7 +187,7 @@ function ActivityBody({ activity: a }: { activity: ActivityView }) {
 function SignInPrompt({ what, next }: { what: string; next: string }) {
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-      <p className="text-muted">Join NearCircle to {what}.</p>
+      <p className="text-muted">Join FewBlocksAway to {what}.</p>
       <ButtonLink to={`/?next=${encodeURIComponent(next)}`} size="sm">
         Join free
       </ButtonLink>

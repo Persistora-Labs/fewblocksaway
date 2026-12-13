@@ -1,7 +1,7 @@
 {
-  "name": "nearcircle",
+  "name": "fewblocksaway",
   "private": true,
-  "description": "NearCircle — Find your people. Near you.",
+  "description": "FewBlocksAway — Find your people. Near you.",
   "license": "Apache-2.0",
   "workspaces": [
     "packages/*",
@@ -12,15 +12,15 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "dev:api": "npm run dev -w @nearcircle/api",
-    "dev:web": "npm run dev -w @nearcircle/web",
-    "build": "npm run build -w @nearcircle/api && npm run build -w @nearcircle/web",
+    "dev:api": "npm run dev -w @fewblocksaway/api",
+    "dev:web": "npm run dev -w @fewblocksaway/web",
+    "build": "npm run build -w @fewblocksaway/api && npm run build -w @fewblocksaway/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "seed": "npm run seed -w @nearcircle/api --",
+    "seed": "npm run seed -w @fewblocksaway/api --",
     "load": "node tests/load/feed-load.mjs"
   },
   "devDependencies": {

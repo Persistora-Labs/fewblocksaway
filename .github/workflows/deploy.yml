@@ -68,10 +68,10 @@ jobs:
       - run: npm test
 
       - name: Build API bundle
-        run: npm run build -w @nearcircle/api
+        run: npm run build -w @fewblocksaway/api
 
       - name: Build web app
-        run: npm run build -w @nearcircle/web
+        run: npm run build -w @fewblocksaway/web
         env:
           VITE_API_URL: ${{ vars.API_URL }}
           VITE_AUTH_MODE: cognito

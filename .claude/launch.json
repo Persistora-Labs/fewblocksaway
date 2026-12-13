@@ -3,6 +3,6 @@
   "configurations": [
     { "name": "api", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:api"], "port": 8787 },
     { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:web"], "port": 5173 },
-    { "name": "api-invite", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:invite", "-w", "@nearcircle/api"], "port": 8787 }
+    { "name": "api-invite", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:invite", "-w", "@fewblocksaway/api"], "port": 8787 }
   ]
 }

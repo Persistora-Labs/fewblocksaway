@@ -1,4 +1,4 @@
-# NearCircle launch plan, v1.1
+# FewBlocksAway launch plan, v1.1
 
 | | |
 | --- | --- |
@@ -120,7 +120,7 @@ All figures cover production plus staging. The domain itself is not included. Th
 | Invite-only signup (`SIGNUP_MODE`), invite codes, admin invite and waitlist tools | Engineer | Done, with integration tests (`apps/api/test/beta.test.ts`) |
 | `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` pass | Engineer | See the release notes in the PR |
 | Browser checks of landing, waitlist, invite signup, onboarding, creating and joining an activity, admin tools | Engineer | Done locally against the dev API in invite mode |
-| Decide the domain (see [AWS, domain and costs](aws-and-domain.md#domain-and-dns)) | Owner | Open |
+| Register `fewblocksaway.com`, chosen on 2026-12-13 (see [AWS, domain and costs](aws-and-domain.md#domain-and-dns)) | Owner | Open |
 | Review this plan and the [draft messages](messages-draft.md) | Owner | Open |
 | Confirm staging's state and that its Lambda picks up `SIGNUP_MODE=invite` | Owner + Engineer | State checked read-only on 2026-12-12: staging is up, and its plan adds `SIGNUP_MODE` plus earlier unapplied infrastructure ([release runbook](../runbooks/beta-release.md#0-what-this-release-changes)). The apply needs the owner's approval. |
 
@@ -215,7 +215,7 @@ personal.
 - The Phase 3 targets were met in **two consecutive weeks**.
 - Signup, monitoring, moderation and rollback were verified in production in the last 30
   days. Record the evidence in the release PR.
-- The domain (nearcircle.com or the chosen alternative) serves the site over HTTPS.
+- The domain (fewblocksaway.com or the chosen alternative) serves the site over HTTPS.
 - Legal review of the terms and privacy policy is done.
 
 **Work items**

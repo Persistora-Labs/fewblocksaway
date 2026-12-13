@@ -4,7 +4,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project     = "nearcircle"
+      Project     = "fewblocksaway"
       Environment = "production"
       ManagedBy   = "terraform"
     }

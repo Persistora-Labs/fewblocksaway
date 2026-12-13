@@ -1,7 +1,7 @@
 # Draft messages: for the owner's review
 
 **Status: drafts only. Nothing here has been sent or published.** The owner sends invites
-personally; NearCircle itself sends no email. Publishing the announcement is a Phase 4 step
+personally; FewBlocksAway itself sends no email. Publishing the announcement is a Phase 4 step
 that needs the owner's explicit approval of the final text.
 
 Rules for every message:
@@ -24,7 +24,7 @@ forward part 2 to their group.
 
 > Hi [organizer name],
 >
-> Thanks for being up for this. As I mentioned, I'm building NearCircle, a free local app for
+> Thanks for being up for this. As I mentioned, I'm building FewBlocksAway, a free local app for
 > organizing things like our [badminton] games with people nearby, without anyone sharing an
 > exact location. We're starting very small: just [group name] for the first few weeks.
 >
@@ -45,7 +45,7 @@ forward part 2 to their group.
 
 **Part 2, for the organizer to forward to the group (optional)**
 
-> We're trying NearCircle for [badminton] sign-ups for a few weeks. It's free, it runs in your
+> We're trying FewBlocksAway for [badminton] sign-ups for a few weeks. It's free, it runs in your
 > phone's browser, and it never shares anyone's exact location. Join here: [invite link]
 > Then look for "[activity title]" and tap Join. Questions go to [organizer name].
 
@@ -55,13 +55,13 @@ For the landing page, a short post the owner shares in local groups that agreed 
 partners such as libraries and rec centers. **Publish only after the Phase 4 entry gate is met
 and the owner approves this text.**
 
-**Title:** NearCircle is open in the Triangle
+**Title:** FewBlocksAway is open in the Triangle
 
-> NearCircle is a free, local way to find people nearby for the things you already love doing:
+> FewBlocksAway is a free, local way to find people nearby for the things you already love doing:
 > a weekly pickup game, a weekend walk, a new parents' circle.
 >
 > We started small, with invited groups in Morrisville and Cary. Starting today, anyone 18+ in
-> the Research Triangle can join at [https://nearcircle.com].
+> the Research Triangle can join at [https://fewblocksaway.com].
 >
 > **What you can do**
 >
@@ -82,30 +82,30 @@ and the owner approves this text.**
 >
 > If you run a local group, we'd love to help you bring it over. Write to [contact address].
 >
-> [your name], NearCircle
+> [your name], FewBlocksAway
 
 Optional line, only if it is true and the groups agreed to be named:
 "Thanks to [group names] for being the first to try it."
 
 ## 3. Waitlist invite (one person, sent by the owner)
 
-Send this from the NearCircle support mailbox, with one single-use link per person (`/admin` →
+Send this from the FewBlocksAway support mailbox, with one single-use link per person (`/admin` →
 Waitlist → Create invite). The waitlist form promises that every email lets people leave the
 list, so always keep the last line.
 
-> **Subject:** Your NearCircle invite
+> **Subject:** Your FewBlocksAway invite
 >
 > Hi,
 >
-> You asked to join the NearCircle beta for [area]. Your spot is ready. This link is just for
+> You asked to join the FewBlocksAway beta for [area]. Your spot is ready. This link is just for
 > you, works once, and expires on [date]:
 >
 > [invite link]
 >
-> NearCircle is free, it runs in your phone's browser, and it never shares your exact location.
+> FewBlocksAway is free, it runs in your phone's browser, and it never shares your exact location.
 > If anything is confusing or broken, just reply to this email.
 >
-> [your name], NearCircle
+> [your name], FewBlocksAway
 >
-> You're getting this because you joined the NearCircle waitlist. To be removed, reply "remove"
+> You're getting this because you joined the FewBlocksAway waitlist. To be removed, reply "remove"
 > and we'll delete your request.

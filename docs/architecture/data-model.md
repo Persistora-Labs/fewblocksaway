@@ -1,4 +1,4 @@
-# NearCircle data model (DynamoDB single table)
+# FewBlocksAway data model (DynamoDB single table)
 
 Audience: engineers changing storage.
 

@@ -2,20 +2,20 @@
 
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
-[Semantic Versioning](https://semver.org/). NearCircle has not been released yet; earlier
+[Semantic Versioning](https://semver.org/). FewBlocksAway has not been released yet; earlier
 history is in the git log.
 
 ## [Unreleased]
 
 ### Added
 
-- **Apache License 2.0.** NearCircle is now licensed under Apache-2.0 (`LICENSE`, `NOTICE`),
+- **Apache License 2.0.** FewBlocksAway is now licensed under Apache-2.0 (`LICENSE`, `NOTICE`),
   like the other Persistora Labs repositories. Until now no license had been chosen.
 - **Repository standards shared with the other Persistora Labs repositories:** a code of
   conduct, this changelog, `CODEOWNERS`, a pull request template, issue forms, and Dependabot
   version updates for npm, GitHub Actions and Terraform.
 
-- **Public landing page** at `/` for signed-out visitors: what NearCircle is for (with
+- **Public landing page** at `/` for signed-out visitors: what FewBlocksAway is for (with
   clearly labeled illustrative examples), how it works, a plain-language explanation of the
   location privacy behavior, the launch area (Morrisville and Cary), an FAQ, page metadata and
   social sharing tags (absolute URLs from `VITE_SITE_URL`).

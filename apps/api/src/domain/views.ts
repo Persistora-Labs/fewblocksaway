@@ -12,7 +12,7 @@ import {
   cellCenter,
   distanceBucket,
   haversineKm,
-} from '@nearcircle/shared';
+} from '@fewblocksaway/shared';
 import type { Deps, Viewer } from '../context';
 import { keys, listPk } from '../store/keys';
 import type { Item, Key } from '../store/table';

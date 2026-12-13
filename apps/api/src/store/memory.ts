@@ -200,7 +200,7 @@ function removeFrom(map: Map<string, Set<string>>, k: string, id: string) {
   if (set.size === 0) map.delete(k);
 }
 
-/** Byte-order comparison, matching DynamoDB for the ASCII keys NearCircle uses. */
+/** Byte-order comparison, matching DynamoDB for the ASCII keys FewBlocksAway uses. */
 function cmp(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }

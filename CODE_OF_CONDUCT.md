@@ -1,6 +1,6 @@
 # Code of Conduct
 
-NearCircle adopts the **[Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/)**
+FewBlocksAway adopts the **[Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/)**
 as its code of conduct. It applies to everyone taking part in the project: in issues, pull
 requests, discussions, reviews and any other project space, and when representing the project
 elsewhere.
@@ -8,7 +8,7 @@ elsewhere.
 In short: be welcoming and respectful, give and accept constructive feedback gracefully, focus
 on what is best for the community, and do not harass, insult or demean anyone.
 
-This document covers the project's development spaces. Behaviour inside the NearCircle app is
+This document covers the project's development spaces. Behaviour inside the FewBlocksAway app is
 governed by its [community guidelines](docs/legal/community-guidelines.md) and
 [terms of service](docs/legal/terms-of-service.md).
 

@@ -12,7 +12,7 @@ data "aws_iam_policy_document" "lambda_assume" {
 
 resource "aws_iam_role" "lambda" {
   name               = "${local.name}-api-lambda"
-  description        = "Execution role for the NearCircle ${var.environment} API function"
+  description        = "Execution role for the FewBlocksAway ${var.environment} API function"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
 }
 

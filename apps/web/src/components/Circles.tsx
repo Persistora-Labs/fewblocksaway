@@ -1,4 +1,4 @@
-import { type CircleView, type PersonSuggestion, interestById } from '@nearcircle/shared';
+import { type CircleView, type PersonSuggestion, interestById } from '@fewblocksaway/shared';
 import { Lock, MapPin, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';

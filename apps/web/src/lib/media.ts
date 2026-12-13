@@ -1,4 +1,4 @@
-import { LIMITS } from '@nearcircle/shared';
+import { LIMITS } from '@fewblocksaway/shared';
 import { api } from './api';
 
 /**

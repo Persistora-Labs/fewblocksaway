@@ -1,8 +1,8 @@
 # Privacy Policy
 
-> **Draft for legal review — not yet in effect.** Version 2026-12-draft. This draft describes how the NearCircle software is built. It has not been reviewed by a lawyer and must be reviewed (including for GDPR, UK GDPR, CCPA/CPRA and other state laws) before NearCircle launches.
+> **Draft for legal review — not yet in effect.** Version 2026-12-draft. This draft describes how the FewBlocksAway software is built. It has not been reviewed by a lawyer and must be reviewed (including for GDPR, UK GDPR, CCPA/CPRA and other state laws) before FewBlocksAway launches.
 
-NearCircle is operated by Persistora Labs ("we", "us"). This policy explains what we collect, why, and the choices you have.
+FewBlocksAway is operated by Persistora Labs ("we", "us"). This policy explains what we collect, why, and the choices you have.
 
 ## The short version
 
@@ -36,7 +36,7 @@ We do **not** use third-party advertising or tracking cookies.
 
 ## How we use information
 
-- To run NearCircle: show nearby activities, circles and posts; let you join, follow and discuss.
+- To run FewBlocksAway: show nearby activities, circles and posts; let you join, follow and discuss.
 - To recommend content using simple rules (shared interests, distance bucket, recency, popularity). We do not use automated decision-making that has legal or similarly significant effects.
 - To keep the community safe: rate limiting, duplicate-post detection, reports, moderation and enforcing our [Community Guidelines](/guidelines).
 - To meet legal obligations and respond to lawful requests.
@@ -51,7 +51,7 @@ We do **not** use third-party advertising or tracking cookies.
 
 ## Sharing
 
-We share information only with service providers that run NearCircle for us (Amazon Web Services hosts our infrastructure and Amazon Cognito handles sign-in), when required by law, or to protect people's safety. We do not sell personal information.
+We share information only with service providers that run FewBlocksAway for us (Amazon Web Services hosts our infrastructure and Amazon Cognito handles sign-in), when required by law, or to protect people's safety. We do not sell personal information.
 
 ## Retention
 
@@ -68,11 +68,11 @@ We share information only with service providers that run NearCircle for us (Ama
 - **Deletion:** Settings → Your data → Delete account.
 - **Location:** change or remove your area in Settings; people discovery is opt-in.
 
-Depending on where you live you may have additional rights (for example to object or to complain to a regulator). Contact **privacy@nearcircle.com** (mailbox to be set up before launch).
+Depending on where you live you may have additional rights (for example to object or to complain to a regulator). Contact **privacy@fewblocksaway.com** (mailbox to be set up before launch).
 
 ## Adults only
 
-NearCircle is for people 18 and older. If we learn an account belongs to someone under 18 we remove it.
+FewBlocksAway is for people 18 and older. If we learn an account belongs to someone under 18 we remove it.
 
 ## Changes
 

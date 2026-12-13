@@ -1,4 +1,4 @@
-import { BETA_LAUNCH_AREAS, PLACES, TRIANGLE_NEXT_AREAS } from '@nearcircle/shared';
+import { BETA_LAUNCH_AREAS, PLACES, TRIANGLE_NEXT_AREAS } from '@fewblocksaway/shared';
 import { ArrowRight, Ban, CalendarDays, Camera, Download, EyeOff, Lock, MapPin, Radar, Smartphone, UsersRound } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -7,7 +7,7 @@ import { Logo } from '../ui/Logo';
 import { Card } from '../ui/primitives';
 
 const placeName = (id: string) => PLACES.find((p) => p.id === id)?.name ?? id;
-const TITLE = 'NearCircle: find your people nearby';
+const TITLE = 'FewBlocksAway: find your people nearby';
 
 const NAV = [
   { href: '#ideas', label: 'What you can do' },
@@ -144,7 +144,7 @@ function CellDiagram() {
           <span aria-hidden className="size-3 rounded-full bg-marigold-400" /> Your exact spot: stays on your phone
         </span>
         <span className="flex items-center gap-2">
-          <span aria-hidden className="size-3 rounded-sm bg-lagoon-400/60 ring-1 ring-lagoon-300" /> All NearCircle receives: which cell you’re in, about 1 × 0.6 km
+          <span aria-hidden className="size-3 rounded-sm bg-lagoon-400/60 ring-1 ring-lagoon-300" /> All FewBlocksAway receives: which cell you’re in, about 1 × 0.6 km
         </span>
       </figcaption>
     </figure>
@@ -201,11 +201,11 @@ const FAQ: Array<{ q: string; a: ReactNode }> = [
   },
   {
     q: 'Is there an app to download?',
-    a: 'No download needed. NearCircle runs in your phone’s browser, and you can add it to your home screen so it opens like an app.',
+    a: 'No download needed. FewBlocksAway runs in your phone’s browser, and you can add it to your home screen so it opens like an app.',
   },
   {
     q: 'Does it cost anything?',
-    a: 'No. NearCircle is free to join and use.',
+    a: 'No. FewBlocksAway is free to join and use.',
   },
 ];
 
@@ -222,7 +222,7 @@ export default function Landing() {
 
       <header className="sticky top-0 z-30 border-b border-line/60 bg-bg/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-5">
-          <Link to="/" aria-label="NearCircle home" className="shrink-0 rounded-xl">
+          <Link to="/" aria-label="FewBlocksAway home" className="shrink-0 rounded-xl">
             <Logo />
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1 whitespace-nowrap">
@@ -266,7 +266,7 @@ export default function Landing() {
                 </span>
               </h1>
               <p className="mt-6 max-w-xl text-lg text-muted sm:text-xl">
-                NearCircle is a local, privacy-first way to meet people near you for the things you already love doing, from a Saturday badminton game to a weekend walk, without sharing your exact location.
+                FewBlocksAway is a local, privacy-first way to meet people near you for the things you already love doing, from a Saturday badminton game to a weekend walk, without sharing your exact location.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <JoinLink />
@@ -392,7 +392,7 @@ export default function Landing() {
                   <Smartphone className="size-3.5" aria-hidden /> Availability
                 </p>
                 <h3 className="mt-3 text-xl font-extrabold">On any phone or computer</h3>
-                <p className="mt-1.5 text-[15px] text-muted">NearCircle is a web app: open it in your browser and add it to your home screen. No app store, no download. Free for adults 18+.</p>
+                <p className="mt-1.5 text-[15px] text-muted">FewBlocksAway is a web app: open it in your browser and add it to your home screen. No app store, no download. Free for adults 18+.</p>
               </Card>
             </div>
           </div>
@@ -433,7 +433,7 @@ export default function Landing() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-[13px] text-subtle">
-          <span>© {new Date().getFullYear()} Persistora Labs · NearCircle</span>
+          <span>© {new Date().getFullYear()} Persistora Labs · FewBlocksAway</span>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-4">
               <li>

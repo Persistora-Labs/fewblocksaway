@@ -1,4 +1,4 @@
-import { ACTIVITY_CATEGORIES, type ActivityView, type CircleView, LIMITS, type PostView, interestById } from '@nearcircle/shared';
+import { ACTIVITY_CATEGORIES, type ActivityView, type CircleView, LIMITS, type PostView, interestById } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, ImagePlus, Lock, Globe2, MapPin, PenSquare, Plus, Trash2, UsersRound, X } from 'lucide-react';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';

@@ -2,7 +2,7 @@
 
 # ----- GitHub Actions OIDC ---------------------------------------------------------------------
 # Each environment's deploy role trusts this provider for exactly
-# repo:<owner>/<repo>:environment:<env> (see modules/nearcircle/iam.tf). AWS validates GitHub's
+# repo:<owner>/<repo>:environment:<env> (see modules/fewblocksaway/iam.tf). AWS validates GitHub's
 # certificate itself, so no thumbprint is pinned.
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -23,7 +23,7 @@ locals {
 }
 
 resource "aws_budgets_budget" "monthly" {
-  name         = "nearcircle-monthly"
+  name         = "fewblocksaway-monthly"
   budget_type  = "COST"
   limit_amount = format("%.1f", var.monthly_budget_usd)
   limit_unit   = "USD"
@@ -46,13 +46,13 @@ resource "aws_budgets_budget" "monthly" {
 resource "aws_ce_anomaly_monitor" "services" {
   count = var.create_anomaly_monitor ? 1 : 0
 
-  name              = "nearcircle-services"
+  name              = "fewblocksaway-services"
   monitor_type      = "DIMENSIONAL"
   monitor_dimension = "SERVICE"
 }
 
 resource "aws_ce_anomaly_subscription" "email" {
-  name      = "nearcircle-cost-anomalies"
+  name      = "fewblocksaway-cost-anomalies"
   frequency = "DAILY" # email subscribers require DAILY or WEEKLY
 
   monitor_arn_list = [var.create_anomaly_monitor ? one(aws_ce_anomaly_monitor.services[*].arn) : var.existing_anomaly_monitor_arn]

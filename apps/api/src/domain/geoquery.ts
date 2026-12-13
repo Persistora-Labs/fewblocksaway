@@ -1,4 +1,4 @@
-import { FINE_INDEX_PRECISION, planRadiusQuery } from '@nearcircle/shared';
+import { FINE_INDEX_PRECISION, planRadiusQuery } from '@fewblocksaway/shared';
 import type { Deps } from '../context';
 import { badRequest } from '../lib/errors';
 import { geoPk } from '../store/keys';

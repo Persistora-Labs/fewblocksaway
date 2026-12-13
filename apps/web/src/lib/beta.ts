@@ -1,4 +1,4 @@
-import type { InviteCheck, SignupStatus, WaitlistJoinInput } from '@nearcircle/shared';
+import type { InviteCheck, SignupStatus, WaitlistJoinInput } from '@fewblocksaway/shared';
 import { useQuery } from '@tanstack/react-query';
 import { get, post } from './api';
 

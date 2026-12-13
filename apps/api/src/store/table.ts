@@ -1,5 +1,5 @@
 /**
- * The storage contract for NearCircle's single DynamoDB table.
+ * The storage contract for FewBlocksAway's single DynamoDB table.
  *
  * Every access pattern in docs/architecture/data-model.md is expressed through this interface.
  * Two implementations exist: MemoryTable (local development and tests) and DynamoTable (AWS).

@@ -1,4 +1,4 @@
-import { ACTIVITY_CATEGORIES, type ActivityView } from '@nearcircle/shared';
+import { ACTIVITY_CATEGORIES, type ActivityView } from '@fewblocksaway/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, MapPin, Users } from 'lucide-react';
 import { useState } from 'react';

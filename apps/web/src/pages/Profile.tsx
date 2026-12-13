@@ -1,4 +1,4 @@
-import { type ActivityView, type NotificationView, type PublicProfile, interestById } from '@nearcircle/shared';
+import { type ActivityView, type NotificationView, type PublicProfile, interestById } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, Bell, CalendarDays, Flag, MapPin, MoreHorizontal, Settings, Share2 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';

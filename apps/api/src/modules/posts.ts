@@ -7,7 +7,7 @@ import {
   feedTypeSchema,
   postInputSchema,
   reactionInputSchema,
-} from '@nearcircle/shared';
+} from '@fewblocksaway/shared';
 import { Hono } from 'hono';
 import { type AppEnv, type Deps, type Viewer, parse } from '../context';
 import { queryAll } from '../domain/accounts';

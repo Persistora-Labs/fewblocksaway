@@ -1,4 +1,4 @@
-import { reportInputSchema, resolveReportSchema } from '@nearcircle/shared';
+import { reportInputSchema, resolveReportSchema } from '@fewblocksaway/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type AppEnv, type Deps, parse } from '../context';

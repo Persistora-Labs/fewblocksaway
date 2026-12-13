@@ -11,7 +11,7 @@ The beta launch itself (local readiness → private alpha → invite-only beta �
 
 ## Phase 1 — Staging (needs owner decisions)
 
-1. Decide the domain: acquire `nearcircle.com` or choose another.
+1. Register the domain: `fewblocksaway.com` was chosen on 2026-12-13 and is not registered yet.
 2. Decide where to run: dedicated AWS accounts per environment (recommended), or an SCP change.
 3. With approval, apply `envs/account`: budget, anomaly detection, GitHub OIDC.
 4. With approval, apply `envs/staging`.

@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * NearCircle design tokens.
+ * FewBlocksAway design tokens.
  * Lagoon (brand teal) for primary actions, Marigold for time-sensitive "happening" accents,
  * Coral for affection/reactions, Ink for warm neutrals. Semantic tokens swap in dark mode.
  */

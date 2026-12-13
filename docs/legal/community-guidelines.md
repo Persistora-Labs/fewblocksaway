@@ -2,7 +2,7 @@
 
 > **Draft for review.** Version 2026-12-draft. These guidelines describe how moderation works in the current software and should be reviewed before launch.
 
-NearCircle exists so people can find each other nearby and actually meet. These guidelines keep it welcoming and safe.
+FewBlocksAway exists so people can find each other nearby and actually meet. These guidelines keep it welcoming and safe.
 
 ## Be real
 
@@ -21,11 +21,11 @@ NearCircle exists so people can find each other nearby and actually meet. These 
 - **Never share someone's address, exact location, schedule or other private information** — including your own in public posts.
 - Activities should meet at public places (parks, cafés, libraries, trailheads), not private homes, unless everyone attending clearly agrees in advance.
 - No content that promotes violence, self-harm, dangerous activities or illegal goods.
-- No sexual content. NearCircle is not a dating or hookup service.
+- No sexual content. FewBlocksAway is not a dating or hookup service.
 
 ## Keep it useful
 
-- No spam, scams, pyramid schemes or repetitive self-promotion. Local businesses may host genuine activities but may not use NearCircle mainly for advertising.
+- No spam, scams, pyramid schemes or repetitive self-promotion. Local businesses may host genuine activities but may not use FewBlocksAway mainly for advertising.
 - Post in the right place: neighborhood questions in Nearby, hobby talk in the relevant circle.
 
 ## Circles
@@ -41,4 +41,4 @@ Circle moderators can approve members, remove members and set circle rules on to
 
 ## In an emergency
 
-NearCircle is not an emergency service. If someone is in danger, contact local emergency services first.
+FewBlocksAway is not an emergency service. If someone is in danger, contact local emergency services first.

@@ -26,13 +26,13 @@ variable "github_oidc_provider_arn" {
 variable "github_repository" {
   description = "Repository allowed to deploy (name-based subject; see github_oidc_subject_prefix)."
   type        = string
-  default     = "Persistora-Labs/nearcircle"
+  default     = "Persistora-Labs/fewblocksaway"
 }
 
 variable "github_oidc_subject_prefix" {
   description = "OIDC subject prefix GitHub uses for the repository (sub_claim_prefix from GET /repos/<owner>/<repo>/actions/oidc/customization/sub). The deploy role trusts <prefix>:environment:staging."
   type        = string
-  default     = "repo:Persistora-Labs@364960938/nearcircle@1492153283"
+  default     = "repo:Persistora-Labs@364960938/fewblocksaway@1492153283"
 }
 
 variable "manage_dns" {
@@ -42,7 +42,7 @@ variable "manage_dns" {
 }
 
 variable "site_domain" {
-  description = "Staging hostname when manage_dns is true (e.g. staging.nearcircle.com)."
+  description = "Staging hostname when manage_dns is true (e.g. staging.fewblocksaway.com)."
   type        = string
   default     = null
 }
@@ -78,7 +78,7 @@ variable "cognito_managed_login_version" {
 }
 
 variable "cognito_domain_prefix" {
-  description = "Cognito prefix domain (globally unique per region). null = nearcircle-staging."
+  description = "Cognito prefix domain (globally unique per region). null = fewblocksaway-staging."
   type        = string
   default     = null
 }

@@ -184,7 +184,7 @@ export function sanitizeImage(
   return { format, contentType: CONTENT_TYPES[format], ...stripped };
 }
 
-/** True if any metadata marker NearCircle strips is still present (used by tests). */
+/** True if any metadata marker FewBlocksAway strips is still present (used by tests). */
 export function hasMetadata(b: Uint8Array): boolean {
   const text = Buffer.from(b).toString('latin1');
   return /Exif\0\0|eXIf|tEXt|iTXt|zTXt|EXIF|XMP |http:\/\/ns\.adobe\.com\/xap/.test(text);

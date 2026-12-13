@@ -9,7 +9,7 @@ data "aws_cloudfront_cache_policy" "caching_optimized" {
 
 resource "aws_cloudfront_origin_access_control" "s3" {
   name                              = "${local.name}-s3"
-  description                       = "NearCircle ${var.environment}: CloudFront to private S3 buckets"
+  description                       = "FewBlocksAway ${var.environment}: CloudFront to private S3 buckets"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
   signing_protocol                  = "sigv4"
@@ -39,7 +39,7 @@ resource "aws_cloudfront_function" "media_viewer_request" {
 
 resource "aws_cloudfront_response_headers_policy" "web" {
   name    = "${local.name}-web"
-  comment = "NearCircle ${var.environment} web app security headers"
+  comment = "FewBlocksAway ${var.environment} web app security headers"
 
   security_headers_config {
     content_security_policy {
@@ -89,7 +89,7 @@ resource "aws_cloudfront_response_headers_policy" "web" {
 
 resource "aws_cloudfront_response_headers_policy" "media" {
   name    = "${local.name}-media"
-  comment = "NearCircle ${var.environment} media headers"
+  comment = "FewBlocksAway ${var.environment} media headers"
 
   security_headers_config {
     content_security_policy {
@@ -139,7 +139,7 @@ resource "aws_cloudfront_response_headers_policy" "media" {
 
 resource "aws_cloudfront_distribution" "this" {
   enabled             = true
-  comment             = "NearCircle ${var.environment}"
+  comment             = "FewBlocksAway ${var.environment}"
   price_class         = var.cloudfront_price_class
   http_version        = "http2and3"
   is_ipv6_enabled     = true

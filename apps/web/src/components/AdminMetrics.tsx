@@ -1,4 +1,4 @@
-import { BETA_METRICS_MIN_COHORT, type BetaMetrics, type MeaningfulAction } from '@nearcircle/shared';
+import { BETA_METRICS_MIN_COHORT, type BetaMetrics, type MeaningfulAction } from '@fewblocksaway/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, ClipboardCopy } from 'lucide-react';
 import { useState } from 'react';

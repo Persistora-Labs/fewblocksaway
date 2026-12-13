@@ -1,5 +1,5 @@
 /*
- * NearCircle service worker.
+ * FewBlocksAway service worker.
  *
  * Deliberately conservative:
  * - Navigations: network first, fall back to the cached app shell when offline.

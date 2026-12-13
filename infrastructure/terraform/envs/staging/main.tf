@@ -1,4 +1,4 @@
-# NearCircle staging: same module as production, protected by edge Basic Auth and noindex.
+# FewBlocksAway staging: same module as production, protected by edge Basic Auth and noindex.
 
 data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
@@ -10,8 +10,8 @@ locals {
   )
 }
 
-module "nearcircle" {
-  source = "../../modules/nearcircle"
+module "fewblocksaway" {
+  source = "../../modules/fewblocksaway"
 
   environment                = "staging"
   github_repository          = var.github_repository

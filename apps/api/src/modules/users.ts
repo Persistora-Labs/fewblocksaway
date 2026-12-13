@@ -6,7 +6,7 @@ import {
   onboardingSchema,
   profileUpdateSchema,
   settingsSchema,
-} from '@nearcircle/shared';
+} from '@fewblocksaway/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type AppEnv, type Deps, parse } from '../context';
@@ -169,12 +169,12 @@ export function usersRoutes(deps: Deps) {
     const input = parse(onboardingSchema, await c.req.json());
     const now = deps.now();
     const priv = (await deps.table.get(keys.userPrivate(v.uid))) as PrivateItem | undefined;
-    if (priv?.ageBlockedAt) throw new ApiError(403, 'age_restricted', 'NearCircle is for adults 18 and older.');
+    if (priv?.ageBlockedAt) throw new ApiError(403, 'age_restricted', 'FewBlocksAway is for adults 18 and older.');
     const age = ageOn(input.birthDate, now);
     if (age < 18 || age > 120) {
       // The birth date itself is never stored; only the outcome of the check.
       await deps.table.update(keys.userPrivate(v.uid), { set: { ageBlockedAt: now.toISOString() } });
-      throw new ApiError(403, 'age_restricted', 'NearCircle is for adults 18 and older.');
+      throw new ApiError(403, 'age_restricted', 'FewBlocksAway is for adults 18 and older.');
     }
     const settings = { ...DEFAULT_SETTINGS, ...input.settings };
     const next = {
@@ -539,10 +539,10 @@ export function usersRoutes(deps: Deps) {
     const p = strip(profile) as Record<string, unknown> | null;
     if (p && typeof p.cell === 'string') p.cell = `${p.cell} (approximate area cell; exact GPS is never stored)`;
     await audit(deps, { actor: v.uid, action: 'account.export', ip: clientIp(c) });
-    c.header('Content-Disposition', 'attachment; filename="nearcircle-export.json"');
+    c.header('Content-Disposition', 'attachment; filename="fewblocksaway-export.json"');
     return c.json({
       exportedAt: deps.now().toISOString(),
-      notice: 'This file contains everything NearCircle stores about your account.',
+      notice: 'This file contains everything FewBlocksAway stores about your account.',
       profile: p,
       account: strip(priv),
       following: own.filter((i) => String(i.sk).startsWith('FOLLOWS#')).map((i) => i.followee),

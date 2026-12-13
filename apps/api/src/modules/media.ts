@@ -1,4 +1,4 @@
-import { LIMITS } from '@nearcircle/shared';
+import { LIMITS } from '@fewblocksaway/shared';
 import { Hono } from 'hono';
 import type { AppEnv, Deps } from '../context';
 import { badRequest } from '../lib/errors';

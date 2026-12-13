@@ -23,7 +23,7 @@ We aim to:
 
 ## Scope
 
-- In scope: this repository's code, and the deployed NearCircle web app and API, once launched.
+- In scope: this repository's code, and the deployed FewBlocksAway web app and API, once launched.
 - Out of scope:
   - denial-of-service testing;
   - social engineering;

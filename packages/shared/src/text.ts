@@ -37,7 +37,7 @@ export function usernameProblem(raw: string): string | null {
   if (u.length > LIMITS.usernameMax) return `Use at most ${LIMITS.usernameMax} characters`;
   if (!USERNAME_PATTERN.test(u)) return 'Use letters, numbers, dots and underscores';
   if (u.includes('..')) return 'Avoid consecutive dots';
-  if (RESERVED_USERNAMES.has(u) || /nearcircle|admin|moderator|official/.test(u)) {
+  if (RESERVED_USERNAMES.has(u) || /fewblocksaway|admin|moderator|official/.test(u)) {
     return 'That username is reserved';
   }
   return null;

@@ -1,4 +1,4 @@
-import { BETA_LAUNCH_AREAS, PLACES, TRIANGLE_NEXT_AREAS, type InviteCheck, type WaitlistArea } from '@nearcircle/shared';
+import { BETA_LAUNCH_AREAS, PLACES, TRIANGLE_NEXT_AREAS, type InviteCheck, type WaitlistArea } from '@fewblocksaway/shared';
 import { CheckCircle2, KeyRound, Mail, PartyPopper, RotateCw } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -194,7 +194,7 @@ function WaitlistForm() {
       <Field label="Email" error={fields?.email}>
         {(p) => <Input {...p} type="email" required autoComplete="email" inputMode="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />}
       </Field>
-      <Field label="Where would you use NearCircle?" error={fields?.area}>
+      <Field label="Where would you use FewBlocksAway?" error={fields?.area}>
         {(p) => <AreaSelect {...p} required value={area} onChange={(e) => setArea(e.target.value)} />}
       </Field>
       <div className="flex gap-2.5">
@@ -281,7 +281,7 @@ const TERMS_NOTE = (
   </p>
 );
 
-/** Signed in with the identity provider, but no NearCircle account could be opened. */
+/** Signed in with the identity provider, but no FewBlocksAway account could be opened. */
 function NeedsInvite({ error }: { error: ApiError }) {
   const { refresh } = useSession();
   const [waitlist, setWaitlist] = useState(false);
@@ -304,7 +304,7 @@ function NeedsInvite({ error }: { error: ApiError }) {
   }
   return (
     <>
-      <CardHeading title="One more step: your invite" subtitle="NearCircle is invite-only during the beta. You’re signed in; add your invite code to finish." />
+      <CardHeading title="One more step: your invite" subtitle="FewBlocksAway is invite-only during the beta. You’re signed in; add your invite code to finish." />
       <Alert tone={error.code === 'invite_invalid' ? 'danger' : 'info'}>{error.message}</Alert>
       <div className="mt-4">
         {waitlist ? (
@@ -407,7 +407,7 @@ export function BetaJoin() {
   if (status.isError) {
     return (
       <>
-        <CardHeading title="Join the local beta" subtitle="We couldn’t reach NearCircle just now." />
+        <CardHeading title="Join the local beta" subtitle="We couldn’t reach FewBlocksAway just now." />
         <Alert>{failureMessage(status.error, 'Signup isn’t available at the moment.')}</Alert>
         <Button className="mt-4" variant="secondary" onClick={() => void status.refetch()} icon={<RotateCw className="size-4" />}>
           Try again
@@ -448,7 +448,7 @@ export function BetaJoin() {
     <>
       {view === 'signin' ? (
         <>
-          <CardHeading title="Welcome back" subtitle="Sign in to your NearCircle account. New here? You’ll need an invite first." />
+          <CardHeading title="Welcome back" subtitle="Sign in to your FewBlocksAway account. New here? You’ll need an invite first." />
           <SignIn />
         </>
       ) : view === 'code' ? (

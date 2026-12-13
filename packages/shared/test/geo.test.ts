@@ -107,7 +107,7 @@ describe('text', () => {
     expect(usernameProblem('maya_runs')).toBeNull();
     expect(usernameProblem('ab')).toMatch(/at least/);
     expect(usernameProblem('admin')).toMatch(/reserved/);
-    expect(usernameProblem('nearcircle_official')).toMatch(/reserved/);
+    expect(usernameProblem('fewblocksaway_official')).toMatch(/reserved/);
     expect(usernameProblem('bad..dots')).toMatch(/consecutive/);
     expect(usernameProblem('_edge')).toMatch(/letters/);
   });

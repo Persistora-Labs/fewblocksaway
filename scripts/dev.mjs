@@ -4,8 +4,8 @@ import { spawn } from 'node:child_process';
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const procs = [
-  ['api', ['run', 'dev', '-w', '@nearcircle/api']],
-  ['web', ['run', 'dev', '-w', '@nearcircle/web']],
+  ['api', ['run', 'dev', '-w', '@fewblocksaway/api']],
+  ['web', ['run', 'dev', '-w', '@fewblocksaway/web']],
 ].map(([name, args]) => {
   const p = spawn(npm, args, { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' });
   const tag = name === 'api' ? '\x1b[36m[api]\x1b[0m' : '\x1b[35m[web]\x1b[0m';

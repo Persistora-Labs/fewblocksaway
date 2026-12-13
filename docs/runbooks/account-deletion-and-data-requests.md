@@ -23,13 +23,13 @@ Settings → Data offers two actions:
 
 ## How deletion runs, and recovering a stuck one
 
-`DELETE /v1/me` first writes a **tombstone** on the profile (`status: deleted`, `purgeRequestedAt`), then sends a purge message to the SQS queue `nearcircle-<env>-account-purge`. The API function processes it. Every purge step can be repeated safely, so a failed attempt is retried automatically (10 attempts, about a minute apart) and continues where it stopped. Details: [data model, account deletion](../architecture/data-model.md#account-deletion).
+`DELETE /v1/me` first writes a **tombstone** on the profile (`status: deleted`, `purgeRequestedAt`), then sends a purge message to the SQS queue `fewblocksaway-<env>-account-purge`. The API function processes it. Every purge step can be repeated safely, so a failed attempt is retried automatically (10 attempts, about a minute apart) and continues where it stopped. Details: [data model, account deletion](../architecture/data-model.md#account-deletion).
 
 While a purge is unfinished, the account is listed under `PURGES#PENDING` in index `gsi3`. The member sees nothing of this: the account is already gone for them and everyone else. Signing up again with the same Google/Apple login answers "still being deleted" until the purge finishes.
 
-**Alarm `nearcircle-<env>-account-purge-dlq`.** After 10 failed attempts, a purge moves to the dead-letter queue. The account stays hidden, but its data is **not fully removed**, so treat this as a privacy incident with a deadline.
+**Alarm `fewblocksaway-<env>-account-purge-dlq`.** After 10 failed attempts, a purge moves to the dead-letter queue. The account stays hidden, but its data is **not fully removed**, so treat this as a privacy incident with a deadline.
 
-1. Find the cause in the function logs: CloudWatch Logs `/aws/lambda/nearcircle-<env>-api`, filter `"account purge failed"`. The log line carries the pseudonymous account id, never an email.
+1. Find the cause in the function logs: CloudWatch Logs `/aws/lambda/fewblocksaway-<env>-api`, filter `"account purge failed"`. The log line carries the pseudonymous account id, never an email.
 2. Fix the cause (deploy a fix if it is a code bug).
 3. Move the messages back to the purge queue. Production needs owner approval.
 
@@ -44,7 +44,7 @@ While a purge is unfinished, the account is listed under `PURGES#PENDING` in ind
 **Pending purges with no message.** This should not happen. It can if sending to SQS failed and undoing the tombstone also failed, if a message expired from the DLQ, or if the purge ran in-process before the queue existed. List what is pending:
 
 ```sh
-aws dynamodb query --table-name nearcircle-<env> --index-name gsi3 \
+aws dynamodb query --table-name fewblocksaway-<env> --index-name gsi3 \
   --key-condition-expression "gsi3pk = :p" \
   --expression-attribute-values '{":p":{"S":"PURGES#PENDING"}}' \
   --projection-expression "id, purgeRequestedAt"

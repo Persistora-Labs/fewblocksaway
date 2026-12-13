@@ -41,7 +41,7 @@ root.route(
 
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: root.fetch, port }, () => {
-  console.log(`NearCircle API (local, ${deps.table.size} items) on http://localhost:${port}`);
+  console.log(`FewBlocksAway API (local, ${deps.table.size} items) on http://localhost:${port}`);
 });
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {

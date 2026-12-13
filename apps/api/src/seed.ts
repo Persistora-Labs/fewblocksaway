@@ -9,7 +9,7 @@
  * Data is created through the real HTTP API (in-process), so it exercises the same validation,
  * privacy and rate-limit paths as real use.
  */
-import { CONTENT_CELL_PRECISION, placeById, snapToCell } from '@nearcircle/shared';
+import { CONTENT_CELL_PRECISION, placeById, snapToCell } from '@fewblocksaway/shared';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createApp } from './app';
@@ -73,7 +73,7 @@ const days = (n: number, hour: number) => {
 };
 
 async function main() {
-  const valid = new Set((await import('@nearcircle/shared')).INTEREST_IDS as string[]);
+  const valid = new Set((await import('@fewblocksaway/shared')).INTEREST_IDS as string[]);
   const users: Record<string, { token: string; id: string }> = {};
   for (const p of PEOPLE) {
     const token = await issueDevToken(config, `${p.username.replace('.', '-')}@example.test`);

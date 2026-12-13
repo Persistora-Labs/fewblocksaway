@@ -1,4 +1,4 @@
-import { LIMITS, usernameProblem } from '@nearcircle/shared';
+import { LIMITS, usernameProblem } from '@fewblocksaway/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
@@ -9,7 +9,7 @@ import { signOutLocal } from '../lib/auth';
 import type { AreaChoice } from '../lib/location';
 import { useDebounced } from '../lib/hooks';
 import { useSetMe } from '../lib/session';
-import type { Me } from '@nearcircle/shared';
+import type { Me } from '@fewblocksaway/shared';
 import { LogoMark } from '../ui/Logo';
 import { Button, Card, Field, Input, Segmented, Switch, TextArea, cx } from '../ui/primitives';
 
@@ -146,7 +146,7 @@ export default function Onboarding() {
                   </div>
                 )}
               </Field>
-              <Field label="Date of birth" hint="NearCircle is for adults 18+. We only store that you passed the check — never your birth date." error={errors.birthDate}>
+              <Field label="Date of birth" hint="FewBlocksAway is for adults 18+. We only store that you passed the check — never your birth date." error={errors.birthDate}>
                 {(p) => <Input {...p} required type="date" max={new Date().toISOString().slice(0, 10)} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />}
               </Field>
               <Field label="Short bio (optional)" error={errors.bio}>
@@ -221,7 +221,7 @@ export default function Onboarding() {
               Sign out
             </button>
             <Button type="submit" size="lg" disabled={!canNext} loading={busy} icon={step === STEPS.length - 1 ? <Check className="size-5" /> : undefined}>
-              {step === STEPS.length - 1 ? 'Join NearCircle' : 'Continue'}
+              {step === STEPS.length - 1 ? 'Join FewBlocksAway' : 'Continue'}
             </Button>
           </div>
         </Card>

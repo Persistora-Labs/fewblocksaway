@@ -1,7 +1,7 @@
 /**
  * Grant or revoke the admin (moderator) role on the LOCAL development store.
  *
- *   npm run grant-admin -w @nearcircle/api -- <username> [--revoke]
+ *   npm run grant-admin -w @fewblocksaway/api -- <username> [--revoke]
  *
  * Stop the local API first (it keeps the store in memory and writes it on exit).
  * For staging/production see docs/runbooks/moderation.md — role changes there are a manual,
@@ -23,7 +23,7 @@ if (config.stage !== 'local') {
 }
 const username = process.argv[2]?.toLowerCase();
 if (!username) {
-  console.error('Usage: npm run grant-admin -w @nearcircle/api -- <username> [--revoke]');
+  console.error('Usage: npm run grant-admin -w @fewblocksaway/api -- <username> [--revoke]');
   process.exit(1);
 }
 const deps = localDeps(config, resolve(process.env.DATA_DIR ?? '../../.data'));

@@ -1,4 +1,4 @@
-import { CONTENT_CELL_PRECISION, placeById, snapToCell } from '@nearcircle/shared';
+import { CONTENT_CELL_PRECISION, placeById, snapToCell } from '@fewblocksaway/shared';
 import { createApp } from '../src/app';
 import { inlinePurgeQueue } from '../src/domain/purge-queue';
 import { loadConfig } from '../src/config';

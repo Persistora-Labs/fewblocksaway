@@ -1,4 +1,4 @@
-import { REPORT_REASONS, type ReportTargetType } from '@nearcircle/shared';
+import { REPORT_REASONS, type ReportTargetType } from '@fewblocksaway/shared';
 import { useState } from 'react';
 import { post } from '../lib/api';
 import { Sheet, useToast } from '../ui/overlays';

@@ -1,4 +1,4 @@
-import { PLACES, inviteCodeSchema, inviteCreateSchema, metricsQuerySchema, waitlistIdSchema, waitlistJoinSchema } from '@nearcircle/shared';
+import { PLACES, inviteCodeSchema, inviteCreateSchema, metricsQuerySchema, waitlistIdSchema, waitlistJoinSchema } from '@fewblocksaway/shared';
 import { Hono } from 'hono';
 import { type AppEnv, type Deps, parse } from '../context';
 import { inviteItem, inviteProblem, newInviteCode, waitlistId } from '../domain/beta';

@@ -5,7 +5,7 @@ resource "random_id" "suffix" {
 }
 
 locals {
-  name       = "nearcircle-${var.environment}"
+  name       = "fewblocksaway-${var.environment}"
   region     = data.aws_region.current.region
   is_staging = var.environment == "staging"
 
@@ -68,7 +68,7 @@ locals {
 
   # ----- Secrets (SSM) ---------------------------------------------------------------------
   # lambda.ts maps the last path segment to an env var: cursor-secret -> CURSOR_SECRET.
-  ssm_prefix = "/nearcircle/${var.environment}"
+  ssm_prefix = "/fewblocksaway/${var.environment}"
 
   # ----- Identity providers ----------------------------------------------------------------
   google_enabled = var.google_client_id != ""

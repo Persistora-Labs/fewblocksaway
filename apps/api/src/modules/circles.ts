@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { LIMITS, PEOPLE_CELL_PRECISION, circleInputSchema, searchTokens, slugify } from '@nearcircle/shared';
+import { LIMITS, PEOPLE_CELL_PRECISION, circleInputSchema, searchTokens, slugify } from '@fewblocksaway/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type AppEnv, type Deps, parse } from '../context';

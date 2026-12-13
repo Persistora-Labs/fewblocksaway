@@ -1,4 +1,4 @@
-import { CONTENT_CELL_PRECISION, PLACES, type Place, haversineKm, snapToCell } from '@nearcircle/shared';
+import { CONTENT_CELL_PRECISION, PLACES, type Place, haversineKm, snapToCell } from '@fewblocksaway/shared';
 
 export interface AreaChoice {
   cell: string;

@@ -1,4 +1,4 @@
-import { BETA_METRICS_MIN_COHORT, type BetaMetrics, type MeaningfulAction } from '@nearcircle/shared';
+import { BETA_METRICS_MIN_COHORT, type BetaMetrics, type MeaningfulAction } from '@fewblocksaway/shared';
 import type { Deps } from '../context';
 import { keys, listPk, MEMBERS_PK } from '../store/keys';
 import type { Item, Key, QuerySpec } from '../store/table';

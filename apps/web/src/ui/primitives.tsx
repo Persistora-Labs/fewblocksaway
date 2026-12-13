@@ -1,4 +1,4 @@
-import type { UserSummary } from '@nearcircle/shared';
+import type { UserSummary } from '@fewblocksaway/shared';
 import { Loader2 } from 'lucide-react';
 import {
   type ButtonHTMLAttributes,
