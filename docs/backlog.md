@@ -65,5 +65,5 @@ every read path) are fixed and covered by `apps/api/test/purge.test.ts` and
 | 36 | Clean up search tokens on cancel/remove paths | `area:api` `type:bug` `priority:p2` | Account purge and moderation removal delete `TOK#` items for activities and circles, as cancel does. |
 | 37 | Write profile token changes and the user update atomically | `area:api` `type:bug` `priority:p2` | `PATCH /me` and `PUT /me/settings` commit token diffs and the user item in one transaction (or repair on read). |
 | 38 | Geo and following queries must follow `lastKey` | `area:api` `type:bug` `priority:p2` | A short page with `lastKey` set is continued, not treated as the end (DynamoDB 1 MB page cap); test with a forced short page. |
-| 39 | Remove the unused `radiusParamSchema` | `area:api` `type:chore` `priority:p3` | Deleted from `packages/shared`, or used by the server with matching defaults. |
+| 39 | Remove the unused `radiusParamSchema` | `area:api` `type:chore` `priority:p3` | ✅ Done 2026-12-13: deleted from `packages/shared`. Don't file. |
 

@@ -9,11 +9,11 @@ Built by [Persistora Labs](https://github.com/Persistora-Labs).
 | | Address | State (2026-12-13) |
 | --- | --- | --- |
 | Project website (GitHub Pages) | [persistora-labs.github.io/fewblocksaway](https://persistora-labs.github.io/fewblocksaway/) | ✅ Live since 2026-12-13. Built from [`site/`](site) by the [Pages workflow](.github/workflows/pages.yml) on each push to `main` that changes it. |
-| App domain (interim) | `fewblocksaway.persistoralab.com`, with `api.` and `auth.` in front for the API and sign-in; staging at `staging.fewblocksaway.persistoralab.com` | Decided 2026-12-13. The DNS zone is ready, but **not pointed at the app yet**: that takes a Terraform apply with `manage_dns`, with the owner's approval. Until then the app runs on AWS default hostnames. |
+| App domain (interim) | `fewblocksaway.persistoralab.com`, with `api.` and `auth.` in front for the API and sign-in; staging at `staging.fewblocksaway.persistoralab.com` | Decided 2026-12-13. ✅ **Staging is live** at [staging.fewblocksaway.persistoralab.com](https://staging.fewblocksaway.persistoralab.com) since 2026-12-13, behind the staging login (ask the owner). Production is not applied yet, so `fewblocksaway.persistoralab.com` itself does not resolve. |
 | Planned domain | `fewblocksaway.com` | Available, but Route 53 rejected its registration twice on 2026-12-13; it waits on AWS Support or another registrar. |
 | Source code | [github.com/Persistora-Labs/fewblocksaway](https://github.com/Persistora-Labs/fewblocksaway) | Public, [Apache-2.0](LICENSE) |
 
-> **Status: pre-launch, Phase 1 (staging).** The full product runs locally and is covered by tests. A staging environment exists; production does not. See [what's verified](#whats-verified) and the [next phases](#next-phases).
+> **Status: pre-launch, Phase 1 (staging).** The full product runs locally and is covered by tests. Staging runs on its own domain behind a login; production does not exist yet. See [what's verified](#whats-verified) and the [next phases](#next-phases).
 
 ## Features
 
@@ -107,14 +107,14 @@ tests/load        Load test script
 | Web app | ✅ Type-check and production build; flows checked by hand in a browser (desktop and mobile, light and dark) |
 | Landing page and invite-only signup | ✅ Integration tests (`apps/api/test/beta.test.ts`); checked by hand in a browser against the local API in invite mode (desktop and 375 px) |
 | Local load | ✅ ~1.6–1.8k req/s on one process, p95 8 ms at concurrency 10 (application layer only) |
-| DynamoDB adapter, Cognito sign-in, Lambda in AWS | ⬜ Not yet run; first job in staging |
-| Terraform | 🟡 `envs/account` and `envs/staging` applied (state dated 2026-12-11); `envs/production` planned read-only (51 creates), not applied |
-| Staging deploy from `main` | ❌ Fails at AWS sign-in since the rename (2026-12-13): the deploy role does not trust the renamed repository yet. Fixed by the staging rebuild in [Phase 1](#up-next-phase-1). |
+| DynamoDB adapter, Cognito sign-in, Lambda in AWS | 🟡 On staging (2026-12-13), the Lambda answers `/v1/health` on `api.staging.…` with the right CORS origin, and the hosted sign-in page on `auth.staging.…` loads and returns to the app's callback. A real sign-in and the DynamoDB adapter are not verified yet. |
+| Terraform | 🟡 `envs/staging` rebuilt under the new name with `manage_dns` on (2026-12-13: 67 added, 46 destroyed). `envs/account` applied 2026-12-11; its budget and cost-anomaly resources still carry the pre-rename names. `envs/production` planned read-only (51 creates), not applied. |
+| Staging deploy | ✅ A manual deploy to the rebuilt staging passed on 2026-12-13, API smoke test included. Pushes to `main` deploy to staging after CI passes. |
 | Project website | ✅ Published to GitHub Pages; home and architecture pages load with no console errors |
 
 ## Next phases
 
-Each phase starts when the previous one's exit criteria are met; the [roadmap](ROADMAP.md) has the details. The proposed timing comes from the draft [launch plan v1.1](docs/launch/launch-plan-v1.md), which the owner has not approved, so no date is promised.
+Each phase starts when the previous one's exit criteria are met; the [roadmap](ROADMAP.md) has the details. The proposed timing comes from the draft [launch plan v1.2](docs/launch/launch-plan-v1.md), which the owner has not approved, so no date is promised.
 
 | Phase | State | Proposed timing | Scope |
 | --- | --- | --- | --- |
@@ -130,12 +130,14 @@ Steps marked **owner** change GitHub settings, DNS or AWS and need the owner's e
 
 1. ✅ **Turn on GitHub Pages** (done 2026-12-13): source GitHub Actions; the repository's website link points to the site.
 2. ✅ **Decide the domain** (done 2026-12-13): `fewblocksaway.persistoralab.com` for now, in the `persistoralab.com` zone the account already has. `fewblocksaway.com` follows once AWS Support or another registrar lets it be registered. The [cutover steps](docs/launch/aws-and-domain.md#cutover-once-the-domain-is-controlled) point the app, API and sign-in at a domain.
-3. **Rebuild staging** (owner): its AWS resources still carry the pre-rename names. Plan and apply `envs/staging` so they take the new name, the deploy role trusts the renamed repository, the API gets `SIGNUP_MODE=invite`, and staging moves to `staging.fewblocksaway.persistoralab.com` (`manage_dns = true`). Then re-run the deploy workflow.
-4. **Configure Google and Apple sign-in** in Cognito (owner).
-5. **Verify in staging:** Cognito sign-in, the DynamoDB adapter, media upload through CloudFront, CSP and security headers, alarms, the load test (p95 < 300 ms at 100 req/s) and a point-in-time restore drill. Record the evidence in the repository.
-6. **Review** the [launch plan](docs/launch/launch-plan-v1.md) and the [draft messages](docs/launch/messages-draft.md) (owner).
+3. ✅ **Rebuild staging** (done 2026-12-13, with the owner's approval): `envs/staging` re-created under the new name with `manage_dns = true` and `SIGNUP_MODE=invite`. Staging is at `https://staging.fewblocksaway.persistoralab.com`, the API at `api.staging.…` and sign-in at `auth.staging.…`. The deploy role trusts the renamed repository, the GitHub `staging` environment variables point at the new resources, and a deploy passed. Staging data started empty (it held no accounts).
+4. **Confirm the staging alarm email** (owner): the rebuild created a new SNS email subscription; accept it from the inbox, or alarms send nothing.
+5. **Rename the account-wide resources** (owner): plan and apply `envs/account` so the budget, cost-anomaly monitor and its subscription take the new name. Also move the Terraform state to a bucket and keys with the new name (`terraform init -migrate-state`). Until then, `backend.hcl` must use the existing pre-rename state keys (ask the owner), not the keys in `backend.hcl.example`: a fresh key starts from empty state and would plan to create everything twice.
+6. **Configure Google and Apple sign-in** in Cognito (owner). Use the `auth.staging.…` redirect URL.
+7. **Verify in staging:** Cognito sign-in, the DynamoDB adapter, media upload through CloudFront, CSP and security headers, alarms, the load test (p95 < 300 ms at 100 req/s) and a point-in-time restore drill. Record the evidence in the repository.
+8. **Review** the [launch plan](docs/launch/launch-plan-v1.md) and the [draft messages](docs/launch/messages-draft.md) (owner).
 
-Phase 1 is done when step 5 is verified. The matching issues are drafted, not filed, in the [backlog](docs/backlog.md) under "Milestone: Staging".
+Phase 1 is done when step 7 is verified. The matching issues are drafted, not filed, in the [backlog](docs/backlog.md) under "Milestone: Staging".
 
 ## Security
 

@@ -237,7 +237,3 @@ export function distanceBucket(km: number, unit: 'mi' | 'km'): string {
   for (const b of buckets) if (value <= b) return `Within ${b} ${unit}`;
   return `${buckets[buckets.length - 1]}+ ${unit}`;
 }
-
-export function bucketBetweenCells(a: string, b: string, unit: 'mi' | 'km'): string {
-  return distanceBucket(haversineKm(cellCenter(a), cellCenter(b)), unit);
-}

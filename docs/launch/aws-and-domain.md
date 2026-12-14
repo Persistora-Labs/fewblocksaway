@@ -39,7 +39,7 @@ so a subdomain costs nothing extra and needs no registration.
 | Check (2026-12-13) | Finding |
 | --- | --- |
 | `persistoralab.com` delegation | The registrar's four `awsdns` name servers match the hosted zone's, and public DNS returns them |
-| `persistoralab.com` zone | Only the NS and SOA records; nothing at `fewblocksaway` yet |
+| `persistoralab.com` zone | Since the staging rebuild (later on 2026-12-13): A/AAAA for `staging.fewblocksaway`, A for `api.staging.fewblocksaway` and `auth.staging.fewblocksaway`, certificate validation and SES DKIM records. Nothing for production yet. |
 | `fewblocksaway.com` availability | Unregistered. Route 53 lists `.com` at $16/year to register and to renew. |
 | `fewblocksaway.com` registration | Two Route 53 `register-domain` requests (10:52 and 11:58 ET) were rejected within seconds: "We can't finish registering your domain. Contact AWS Support". Nothing was charged and no hosted zone was created. |
 

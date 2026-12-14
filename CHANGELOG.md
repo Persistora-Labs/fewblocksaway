@@ -50,6 +50,13 @@ history is in the git log.
 
 ### Changed
 
+- **Staging rebuilt on its domain** (2026-12-13, approved by the owner): `envs/staging` was
+  re-created under the new name with `manage_dns = true`, so staging now runs at
+  `staging.fewblocksaway.persistoralab.com` (API `api.staging.…`, sign-in `auth.staging.…`) and
+  deploys from `main` work again. The README, roadmap, Terraform README, architecture docs and
+  project website describe the new state and the remaining Phase 1 steps, including renaming the
+  `envs/account` resources and moving the Terraform state to keys with the new name.
+
 - **Interim domain `fewblocksaway.persistoralab.com`** (staging: `staging.fewblocksaway.persistoralab.com`),
   decided 2026-12-13 because Route 53 rejected `fewblocksaway.com` twice. It sits in the
   `persistoralab.com` hosted zone that is already in the account, so it costs nothing extra. The
@@ -73,6 +80,12 @@ history is in the git log.
   `rollupOptions.output.manualChunks` to `rolldownOptions.output.codeSplitting` groups.
 - **CI and deploy actions updated:** `actions/checkout` 7, `actions/setup-node` 7,
   `hashicorp/setup-terraform` 4 and `aws-actions/configure-aws-credentials` 6.
+
+### Removed
+
+- **Unused shared code:** `radiusParamSchema` (backlog item 39; the API never used it, and its
+  default disagreed with the real per-endpoint radii) and the `bucketBetweenCells` geo helper,
+  which nothing called.
 
 ### Fixed
 

@@ -250,9 +250,6 @@ Query **origin** for nearby lists (`domain/access.ts:70-78`):
 | `GET /v1/circles/nearby` | 25 mi / 40 km | yes (all circles, newest first) |
 | `GET /v1/discover/people` | 10 mi / 16 km | treated as the 41 km cap |
 
-Note: `packages/shared/src/schemas.ts:157-159` defines a `radiusParamSchema` (default 16, max 161)
-that the API does not use; the table above is what the server does.
-
 ### 1.10 Privacy properties visible in the API
 
 | Property | How it shows up | Source |

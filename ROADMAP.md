@@ -13,10 +13,10 @@ The beta launch itself (local readiness → private alpha → invite-only beta �
 
 1. ✅ Decide the domain: `fewblocksaway.persistoralab.com` for now (2026-12-13). `fewblocksaway.com` was chosen, but Route 53 rejected its registration twice; it follows once AWS Support or another registrar lets it be registered (see [AWS, domain and costs](docs/launch/aws-and-domain.md#domain-and-dns)).
 2. ✅ Decide where to run: a dedicated FewBlocksAway member account in the AWS Organization holds both environments ([AWS architecture](docs/architecture/aws.md)).
-3. ✅ With approval, apply `envs/account`: budget, anomaly detection, GitHub OIDC.
-4. ✅ With approval, apply `envs/staging` (state dated 2026-12-11). Since the rename it needs a rebuild, with approval: the deploy role does not trust the renamed repository, so deploys from `main` fail. The rebuild also moves staging to `staging.fewblocksaway.persistoralab.com`.
+3. ✅ With approval, apply `envs/account`: budget, anomaly detection, GitHub OIDC (2026-12-11). Still to do, with approval: re-apply it so the budget and cost-anomaly resources take the new name, and move the Terraform state to a bucket and keys with the new name.
+4. ✅ With approval, rebuild `envs/staging` under the new name on `staging.fewblocksaway.persistoralab.com` (2026-12-13: 67 added, 46 destroyed). The deploy role trusts the renamed repository again.
 5. Configure the Google and Apple identity providers.
-6. Run the deploy workflow to staging.
+6. ✅ Run the deploy workflow to staging (2026-12-13, smoke test passed).
 7. ✅ With approval, turn on GitHub Pages (Source: GitHub Actions): the [project website](https://persistora-labs.github.io/fewblocksaway/) publishes from `site/` (live since 2026-12-13).
 8. Verify in staging:
    - Cognito sign-in (Google / Apple / email);

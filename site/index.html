@@ -294,7 +294,7 @@
           <div class="section-title">
             <p class="eyebrow">Status</p>
             <h2 id="status-title">Pre-launch, and honest about it</h2>
-            <p>The full product runs locally and is covered by tests. Staging exists; production does not yet.</p>
+            <p>The full product runs locally and is covered by tests. Staging runs on its own domain behind a login; production does not exist yet.</p>
           </div>
 
           <div class="table-wrap">
@@ -307,7 +307,7 @@
                 <tr><th scope="row">Web app</th><td>Verified: type-check, production build, and flows checked by hand on desktop and mobile, light and dark</td></tr>
                 <tr><th scope="row">Local load</th><td>Verified: about 1.6–1.8k requests/s on one process, p95 8 ms at concurrency 10 (application layer only)</td></tr>
                 <tr><th scope="row">Terraform</th><td>Account and staging roots applied; production planned, not applied</td></tr>
-                <tr><th scope="row">DynamoDB, Cognito and Lambda in AWS</th><td>Not yet verified end to end; the first job in staging</td></tr>
+                <tr><th scope="row">DynamoDB, Cognito and Lambda in AWS</th><td>Partly verified in staging: the API health check and the sign-in page work. A real sign-in and DynamoDB are not verified yet.</td></tr>
               </tbody>
             </table>
           </div>
@@ -324,7 +324,7 @@
               <span class="num" aria-hidden="true">1</span>
               <div>
                 <h3>Staging <span class="pill warn">In progress</span></h3>
-                <p>Account and staging infrastructure applied. Next: register the domain and verify sign-in, DynamoDB, media, headers, alarms, load and a restore drill in staging.</p>
+                <p>Account and staging infrastructure applied; staging runs on its interim domain and deploys from <code>main</code>. Next: Google and Apple sign-in, then verify sign-in, DynamoDB, media, headers, alarms, load and a restore drill in staging.</p>
               </div>
             </li>
             <li>
