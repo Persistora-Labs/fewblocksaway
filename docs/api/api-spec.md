@@ -380,19 +380,22 @@ Notes
 - **`PUT /me/settings`** — all five fields required. Setting `profileVisibility: "private"`
   removes the account from people search; `discoverable` controls the people-discovery index.
 - **`GET /users/:username`** — `404` if the username is unknown, held, deleted, or the account is
-  not onboarded. "Full" visibility when: self, or not blocked (either direction) and
-  `profileVisibility` is `public`, or `members` with any signed-in viewer. Limited profiles have
-  empty `bio`/`interests`, `areaLabel: null` and zero counts. `areaLabel` additionally requires
-  `settings.showArea`. `isBlocked` is true if **either** party blocked the other. `canFollow`
+  not onboarded, and `404` to a viewer the account has blocked (unless that viewer has blocked
+  it too), so a block is never revealed to the person blocked. "Full" visibility when: self, or
+  not blocked (either direction) and `profileVisibility` is `public`, or `members` with any
+  signed-in viewer. Limited profiles have empty `bio`/`interests`, `areaLabel: null` and zero
+  counts. `areaLabel` additionally requires `settings.showArea`. `isBlocked` is true only if
+  the **viewer** blocked the account (so the client can offer "Unblock"). `canFollow`
   requires a viewer, not self, not blocked, `allowFollows`. A suspended account's profile, posts
   and activities return `404` to everyone except the account itself and admins.
 - **`GET /users/:username/posts`** — newest first, 20 per page, only `published` posts with
-  `visibility: "public"` (posts in private circles are excluded). Returns an empty page if
-  blocked, if the profile is `private`, or `members` and the caller is anonymous (self always
+  `visibility: "public"` (posts in private circles are excluded). `404` under the same block rule
+  as the profile. Returns an empty page if the viewer blocked the account, if the profile is `private`, or `members` and the caller is anonymous (self always
   sees their own).
 - **`GET /users/:username/activities`** — up to 20 activities organized by the user with start
   time ≥ now − 2 h, ascending; only `scheduled` + `public`. Empty under the same rules as
-  `/posts` (blocked, `private`, or `members` with an anonymous caller). `cursor` is always `null`.
+  `/posts` (`404` to a viewer the account blocked; empty if the viewer blocked it, `private`, or
+  `members` with an anonymous caller). `cursor` is always `null`.
 - **`POST /users/:id/follow`** — `:id` is a user id. `404` if the target is not active or not
   onboarded; `400` for self; `403` if blocked either way or the target has `allowFollows: false`;
   `429` (`follow`). Already following → `200` with no change. Side effects: both counters,

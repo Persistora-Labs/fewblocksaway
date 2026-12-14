@@ -25,6 +25,50 @@ describe('blocking', () => {
     expect(alice.body.profile.followerCount).toBe(0);
     expect((await t.call('GET', '/v1/me/blocks', { token: a.token })).body.items[0].id).toBe(b.id);
   });
+
+  it('hides the blocker’s profile from the person they blocked, without revealing the block', async () => {
+    const t = setup();
+    const blocker = await t.user('dana', { visibility: 'public' });
+    const blocked = await t.user('eli', { visibility: 'public' });
+    const bystander = await t.user('fay');
+    await t.call('POST', '/v1/activities', { token: blocker.token, body: activityBody(t.nowIso()) });
+    await t.call('POST', '/v1/posts', { token: blocker.token, body: { body: 'dana posting in public' } });
+    expect((await t.call('POST', `/v1/users/${blocked.id}/block`, { token: blocker.token })).status).toBe(200);
+
+    // The blocked person: "Profile not found", as for the blocker's posts and activities.
+    for (const path of ['/v1/users/dana', '/v1/users/dana/posts', '/v1/users/dana/activities']) {
+      const res = await t.call('GET', path, { token: blocked.token });
+      expect(res.status, path).toBe(404);
+      expect(JSON.stringify(res.body), path).not.toContain('isBlocked');
+    }
+
+    // The blocker still sees the basics, marked as their own block so they can unblock.
+    const fromBlocker = await t.call('GET', '/v1/users/eli', { token: blocker.token });
+    expect(fromBlocker.status).toBe(200);
+    expect(fromBlocker.body.profile.isBlocked).toBe(true);
+    expect(fromBlocker.body.profile.visibility).toBe('limited');
+    expect(fromBlocker.body.canFollow).toBe(false);
+    expect((await t.call('GET', '/v1/users/eli/posts', { token: blocker.token })).body.items).toEqual([]);
+
+    // Others are unaffected.
+    const fromBystander = await t.call('GET', '/v1/users/dana', { token: bystander.token });
+    expect(fromBystander.body.profile.isBlocked).toBe(false);
+    expect(fromBystander.body.profile.visibility).toBe('full');
+    expect((await t.call('GET', '/v1/users/dana/posts', { token: bystander.token })).body.items).toHaveLength(1);
+
+    // Mutual blocks: each sees their own block, so each can still unblock.
+    expect((await t.call('POST', `/v1/users/${blocker.id}/block`, { token: blocked.token })).status).toBe(200);
+    const mutual = await t.call('GET', '/v1/users/dana', { token: blocked.token });
+    expect(mutual.status).toBe(200);
+    expect(mutual.body.profile.isBlocked).toBe(true);
+
+    // Unblocking restores the profile.
+    await t.call('DELETE', `/v1/users/${blocker.id}/block`, { token: blocked.token });
+    await t.call('DELETE', `/v1/users/${blocked.id}/block`, { token: blocker.token });
+    const after = await t.call('GET', '/v1/users/dana', { token: blocked.token });
+    expect(after.status).toBe(200);
+    expect(after.body.profile.visibility).toBe('full');
+  });
 });
 
 describe('reports and moderation', () => {

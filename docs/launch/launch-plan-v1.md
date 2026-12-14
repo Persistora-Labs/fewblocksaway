@@ -1,11 +1,11 @@
-# FewBlocksAway launch plan, v1.2
+# FewBlocksAway launch plan, v1.3
 
 | | |
 | --- | --- |
-| Version | 1.2, 2026-12-13. Change it in a PR, bump the version, and keep a line in the history below. |
+| Version | 1.3, 2026-12-14. Change it in a PR, bump the version, and keep a line in the history below. |
 | Status | Draft for the owner's review. Nothing in it has been approved yet. |
 | Market | Morrisville and Cary, NC first, then the rest of the Research Triangle, one area at a time. |
-| Related | [AWS, domain and costs](aws-and-domain.md) · [Beta release runbook](../runbooks/beta-release.md) · [Beta access runbook](../runbooks/beta-access.md) · [Draft messages](messages-draft.md) · [Growth principles](../growth/launch-plan.md) · [Roadmap](../../ROADMAP.md) |
+| Related | [Launch readiness checklist](readiness-checklist.md) · [AWS, domain and costs](aws-and-domain.md) · [Beta release runbook](../runbooks/beta-release.md) · [Beta access runbook](../runbooks/beta-access.md) · [Draft messages](messages-draft.md) · [Growth principles](../growth/launch-plan.md) · [Roadmap](../../ROADMAP.md) |
 
 **Every numerical target in this plan is an initial hypothesis.** The targets are guesses for
 a small local community app, not benchmarks. Revisit them at the end of each phase using what
@@ -122,7 +122,7 @@ All figures cover production plus staging. The domain itself is not included. Th
 | Browser checks of landing, waitlist, invite signup, onboarding, creating and joining an activity, admin tools | Engineer | Done locally against the dev API in invite mode |
 | Decide the domain (see [AWS, domain and costs](aws-and-domain.md#domain-and-dns)) | Owner | Decided 2026-12-13: `fewblocksaway.persistoralab.com` for now. Route 53 rejected `fewblocksaway.com` twice; registering it waits on AWS Support or another registrar. |
 | Review this plan and the [draft messages](messages-draft.md) | Owner | Open |
-| Confirm staging's state and that its Lambda picks up `SIGNUP_MODE=invite` | Owner + Engineer | State checked read-only on 2026-12-12: staging is up, and its plan adds `SIGNUP_MODE` plus earlier unapplied infrastructure ([release runbook](../runbooks/beta-release.md#0-what-this-release-changes)). The apply needs the owner's approval. |
+| Confirm staging's state and signup mode | Owner + Engineer | Superseded. Staging was rebuilt on 2026-12-13 and, with the owner's approval, switched to open signup with Google for testers ([Google signup runbook](../runbooks/google-event-signup.md)); the live alias reports `SIGNUP_MODE=open` (read-only check, 2026-12-14). Production keeps the `invite` default. |
 
 **Exit criteria**
 
@@ -279,3 +279,4 @@ reported as counts only.
 | 1.0 | 2026-12-12 | First version: five phases, definitions, measurement approach, draft messages. |
 | 1.1 | 2026-12-12 | The metrics endpoint and `/admin` card replace hand tallies, with a weekly [metrics log](metrics-log.md). Defined team accounts and tightened the first-response definition to match what is computed. Recorded the read-only staging and production plan results. |
 | 1.2 | 2026-12-13 | Domain decided for now: `fewblocksaway.persistoralab.com`, until `fewblocksaway.com` can be registered. |
+| 1.3 | 2026-12-14 | Recorded staging's open signup for testers and linked the [launch readiness checklist](readiness-checklist.md). No phase, target or approval changed. |
