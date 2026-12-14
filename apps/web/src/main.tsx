@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Navigate, Outlet, RouterProvider, createBrowserRouter, useLocation } from 'react-router';
+import { Navigate, Outlet, RouterProvider, createBrowserRouter, useLocation, useSearchParams } from 'react-router';
+import { onboardingPath, safeNext, signInPath } from './lib/navigation';
 import { AppShell } from './layout/AppShell';
 import { captureInviteFromUrl } from './lib/beta';
 import { useSession, SessionProvider } from './lib/session';
@@ -44,8 +45,12 @@ function Gate() {
   const { me, loading, signedIn } = useSession();
   const loc = useLocation();
   if (loading) return <Loading />;
-  if (!signedIn) return loc.pathname === '/' ? <Landing /> : <Navigate to={`/?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
-  if (me && !me.onboarded) return <Navigate to="/welcome" replace />;
+  if (!signedIn) return loc.pathname === '/' ? <Landing /> : <Navigate to={signInPath(loc.pathname + loc.search)} replace />;
+  // `/?next=…` is where sign-in returns to (sign-in links and the auth callback); elsewhere, here.
+  const atRoot = loc.pathname === '/';
+  const next = atRoot ? safeNext(new URLSearchParams(loc.search).get('next')) : loc.pathname + loc.search;
+  if (me && !me.onboarded) return <Navigate to={onboardingPath(next)} replace />;
+  if (atRoot && next && next !== '/') return <Navigate to={next} replace />;
   return <Outlet />;
 }
 
@@ -104,9 +109,11 @@ function NotFound() {
 
 function OnboardingGate() {
   const { me, loading, signedIn } = useSession();
+  const [params] = useSearchParams();
+  const next = safeNext(params.get('next'));
   if (loading) return <Loading />;
-  if (!signedIn) return <Navigate to="/" replace />;
-  if (me?.onboarded) return <Navigate to="/" replace />;
+  if (!signedIn) return <Navigate to={next ? signInPath(next) : '/'} replace />;
+  if (me?.onboarded) return <Navigate to={next ?? '/'} replace />;
   return <Onboarding />;
 }
 

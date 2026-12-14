@@ -101,6 +101,9 @@ export async function completeCognitoSignIn(search: string): Promise<void> {
   const params = new URLSearchParams(search);
   const saved = JSON.parse(sessionStorage.getItem('nc.pkce') ?? 'null') as { verifier: string; state: string } | null;
   sessionStorage.removeItem('nc.pkce');
+  // Cancelled at the provider (e.g. Google's consent screen) or refused by Cognito. The provider's
+  // own error text is not shown: it comes from the URL.
+  if (params.has('error')) throw new Error('Sign-in was cancelled or did not finish. Nothing was changed.');
   if (!saved || params.get('state') !== saved.state || !params.get('code')) throw new Error('Sign-in could not be verified');
   const res = await fetch(`https://${cognito.domain}/oauth2/token`, {
     method: 'POST',

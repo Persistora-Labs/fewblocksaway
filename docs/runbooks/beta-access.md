@@ -101,6 +101,8 @@ To remove admin access, run the same `update-item` with `{"S":"user"}`. See
 
 Open signup only with the owner's written approval, once the
 [Phase 4 entry gate](../launch/launch-plan-v1.md#phase-4-public-triangle-launch) is met.
+This section is for production. Staging's open signup with Google sign-in is in
+[google-event-signup.md](google-event-signup.md).
 
 1. In `envs/production/terraform.tfvars`, set `signup_mode = "open"`.
 2. Run `terraform plan -out tfplan`. Expect exactly one in-place change, to

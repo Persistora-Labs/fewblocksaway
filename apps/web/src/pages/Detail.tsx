@@ -11,6 +11,7 @@ import { Page } from '../layout/AppShell';
 import { ApiError, get, post } from '../lib/api';
 import { shareLink } from '../lib/hooks';
 import { useSession } from '../lib/session';
+import { signInPath } from '../lib/navigation';
 import { Menu, MenuItem, useToast } from '../ui/overlays';
 import { Avatar, Button, ButtonLink, Card, EmptyState, ErrorState, IconButton, Skeleton, UserLink, cx } from '../ui/primitives';
 
@@ -188,7 +189,7 @@ function SignInPrompt({ what, next }: { what: string; next: string }) {
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
       <p className="text-muted">Join FewBlocksAway to {what}.</p>
-      <ButtonLink to={`/?next=${encodeURIComponent(next)}`} size="sm">
+      <ButtonLink to={signInPath(next)} size="sm">
         Join free
       </ButtonLink>
     </Card>

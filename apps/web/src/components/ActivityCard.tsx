@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { del, post } from '../lib/api';
 import { dayBadge, whenLabel } from '../lib/format';
 import { useSession } from '../lib/session';
+import { onboardingPath, signInPath } from '../lib/navigation';
 import { useToast } from '../ui/overlays';
 import { Avatar, Button, Card, Skeleton, cx } from '../ui/primitives';
 
@@ -18,11 +19,15 @@ export function useJoin(a: ActivityView) {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const qc = useQueryClient();
-  const { signedIn } = useSession();
+  const { signedIn, me } = useSession();
   const nav = useNavigate();
   const toggle = async () => {
     if (!signedIn) {
-      nav(`/?next=/a/${a.id}`);
+      nav(signInPath(`/a/${a.id}`));
+      return;
+    }
+    if (!me?.onboarded) {
+      nav(onboardingPath(`/a/${a.id}`));
       return;
     }
     const next = !joined;

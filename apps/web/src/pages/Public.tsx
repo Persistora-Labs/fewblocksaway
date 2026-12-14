@@ -1,7 +1,7 @@
 import { type ActivityView, type CircleView, INTERESTS, type Page as PageOf, interestById, placeById } from '@fewblocksaway/shared';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import guidelines from '../../../../docs/legal/community-guidelines.md?raw';
 import privacy from '../../../../docs/legal/privacy-policy.md?raw';
@@ -13,6 +13,7 @@ import { Page } from '../layout/AppShell';
 import { get, qs } from '../lib/api';
 import { completeCognitoSignIn } from '../lib/auth';
 import { placeLabel } from '../lib/location';
+import { landingPath, safeNext, signInPath } from '../lib/navigation';
 import { useSession } from '../lib/session';
 import { LogoMark } from '../ui/Logo';
 import { Markdown } from '../ui/Markdown';
@@ -260,28 +261,33 @@ export function InterestPage() {
 
 export function AuthCallback() {
   const nav = useNavigate();
+  const exchange = useRef<Promise<void> | null>(null);
+  // Where the visitor was headed before the identity provider (an activity, /create, ...).
+  const [next] = useState(() => safeNext(sessionStorage.getItem('nc.next')));
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
-    completeCognitoSignIn(location.search)
+    // StrictMode runs effects twice in development; an authorization code can be exchanged only once.
+    exchange.current ??= completeCognitoSignIn(location.search);
+    exchange.current
       .then(() => {
         if (cancelled) return;
-        const next = sessionStorage.getItem('nc.next');
         sessionStorage.removeItem('nc.next');
-        nav(next && next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true });
+        // Through the member gate: it waits for the account and sends new accounts to onboarding first.
+        nav(landingPath(next), { replace: true });
       })
       .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : 'Sign-in failed'));
     return () => {
       cancelled = true;
     };
-  }, [nav]);
+  }, [nav, next]);
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
       <LogoMark size={56} className={error ? '' : 'animate-pulse'} />
       {error ? (
         <>
           <p className="font-semibold">{error}</p>
-          <ButtonLink to="/">Back to FewBlocksAway</ButtonLink>
+          <ButtonLink to={signInPath(next ?? '/')}>Back to sign-in</ButtonLink>
         </>
       ) : (
         <p className="text-muted">Signing you in…</p>

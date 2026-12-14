@@ -3,6 +3,7 @@ import { Bell, Compass, Home, Plus, Shield, User, UsersRound } from 'lucide-reac
 import { type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { get } from '../lib/api';
+import { landingPath } from '../lib/navigation';
 import { useSession } from '../lib/session';
 import { Logo, LogoMark } from '../ui/Logo';
 import { Avatar, cx } from '../ui/primitives';
@@ -108,7 +109,7 @@ export function AppShell() {
           {signedIn ? (
             <BellLink />
           ) : (
-            <Link to="/" className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-on-brand">
+            <Link to={landingPath(loc.pathname + loc.search)} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-on-brand">
               Join free
             </Link>
           )}

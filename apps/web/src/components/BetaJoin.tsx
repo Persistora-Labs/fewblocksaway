@@ -1,18 +1,15 @@
 import { BETA_LAUNCH_AREAS, PLACES, TRIANGLE_NEXT_AREAS, type InviteCheck, type WaitlistArea } from '@fewblocksaway/shared';
 import { CheckCircle2, KeyRound, Mail, PartyPopper, RotateCw } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ApiError, get, post } from '../lib/api';
 import { AUTH_MODE, COGNITO_PROVIDERS, setSession, signOutLocal, startCognitoSignIn } from '../lib/auth';
 import { INVITE_REASONS, clearInvite, getInvite, joinWaitlist, normalizeInvite, setInvite, useInviteCheck, useSignupStatus } from '../lib/beta';
 import { useSession } from '../lib/session';
+import { safeNext } from '../lib/navigation';
 import { Button, Field, Input, Select, Skeleton, cx } from '../ui/primitives';
 
 const placeName = (id: string) => PLACES.find((p) => p.id === id)?.name ?? id;
-
-function safeNext(next: string | null): string | null {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : null;
-}
 
 /** Turns an API failure into a sentence that says plainly that nothing was saved, and why. */
 function failureMessage(err: unknown, what: string): string {
@@ -40,7 +37,6 @@ function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [params] = useSearchParams();
-  const nav = useNavigate();
   const next = safeNext(params.get('next'));
 
   const devLogin = async (e: FormEvent) => {
@@ -49,8 +45,9 @@ function SignIn() {
     setError(null);
     try {
       const { token } = await post<{ token: string }>('/auth/dev/login', { email });
+      // This card is on `/?next=…`: the member gate takes over once the account loads and sends a
+      // new account through onboarding before `next`.
       setSession({ accessToken: token, expiresAt: Date.now() + 6.5 * 24 * 3600_000 });
-      if (next) nav(next, { replace: true });
     } catch (err) {
       setError(failureMessage(err, 'Sign-in failed.'));
     } finally {
@@ -63,6 +60,7 @@ function SignIn() {
     setError(null);
     try {
       if (next) sessionStorage.setItem('nc.next', next);
+      else sessionStorage.removeItem('nc.next');
       await startCognitoSignIn(provider);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in is not available right now');
@@ -74,8 +72,18 @@ function SignIn() {
     return (
       <div className="space-y-3">
         {COGNITO_PROVIDERS.has('Google') && (
-          <Button block size="lg" variant="secondary" loading={busy} onClick={() => cognito('Google')}>
-            <span aria-hidden className="text-lg font-black text-[#4285F4]">G</span> Continue with Google
+          <Button
+            block
+            size="lg"
+            loading={busy}
+            onClick={() => cognito('Google')}
+            icon={
+              <span aria-hidden className="flex size-6 items-center justify-center rounded-full bg-white text-[15px] font-black text-[#4285F4]">
+                G
+              </span>
+            }
+          >
+            Continue with Google
           </Button>
         )}
         {COGNITO_PROVIDERS.has('SignInWithApple') && (
@@ -83,7 +91,7 @@ function SignIn() {
             Continue with Apple
           </Button>
         )}
-        <Button block size="lg" loading={busy} onClick={() => cognito()} icon={<Mail className="size-5" />}>
+        <Button block size="lg" variant={COGNITO_PROVIDERS.has('Google') ? 'secondary' : 'primary'} loading={busy} onClick={() => cognito()} icon={<Mail className="size-5" />}>
           Continue with email
         </Button>
         {error && <Alert>{error}</Alert>}
