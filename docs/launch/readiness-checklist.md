@@ -86,8 +86,8 @@ Approved by the owner in the conversation on 2026-12-14. Each changed staging on
 | Alarm action | ✅ `set-alarm-state` put `fewblocksaway-staging-api-errors` in `ALARM` at 14:15:38; CloudWatch recorded "Successfully executed action" on the staging alarm topic at 14:15:39; the alarm returned to `OK` by itself at 14:17:08. **Email delivery is not verified**: the only subscription is still `PendingConfirmation`. |
 | API rollback drill | ✅ `live` moved 8 → 7 → 8. Each alias update took about 1.3 s; `GET /v1/health` answered `200` on both versions (first request after each move about 1.7 s, a cold start; then 0.13–0.30 s). About 5 s end to end. `live` is back on 8 and `GET /v1/signup` still returns `open`. |
 | Load within the staging throttle | ✅ 8 req/s for 60 s on signed-out reads (global feed, signup mode, health): 481 requests, all `200`, p50 124 ms, **p95 221 ms**, p99 302 ms (global feed alone: p95 257 ms). Staging has no public posts, so the feed query returned no items; signed-in feeds were not exercised (no test-account tokens). |
-| PITR restore drill | ✅ Restored `fewblocksaway-staging` as of 14:11:31 into `fewblocksaway-staging-restore-202612141416`: requested 14:16:31, `ACTIVE` by 14:20:49 (**about 4 minutes**). Same 18 items with the same breakdown by item type, all 5 GSIs present, on-demand billing. TTL and PITR were **not** carried over (both `DISABLED`), as the [runbook](../runbooks/data-restore.md) warns. Only item types were compared, not personal fields. The restored table still exists: deleting it is permanent and needs its own approval. |
-| Alarms detect real trouble | ✅ the 100 req/s run below put `api-5xx` and `api-throttles` into `ALARM` within about a minute. Nobody was notified (unconfirmed subscription). |
+| PITR restore drill | ✅ Restored `fewblocksaway-staging` as of 14:11:31 into `fewblocksaway-staging-restore-202612141416`: requested 14:16:31, `ACTIVE` by 14:20:49 (**about 4 minutes**). Same 18 items with the same breakdown by item type, all 5 GSIs present, on-demand billing. TTL and PITR were **not** carried over (both `DISABLED`), as the [runbook](../runbooks/data-restore.md) warns. Only item types were compared, not personal fields. With the owner's separate approval, the restored table was deleted at 14:28:03; the live table was untouched. |
+| Alarms detect real trouble | ✅ the 100 req/s run below put `api-5xx` and `api-throttles` into `ALARM` within about a minute, and both returned to `OK` by 14:28. Nobody was notified (unconfirmed subscription). |
 
 ## 2. Failed (and fixed)
 
@@ -148,9 +148,8 @@ Plans 2–4 were approved and run on 2026-12-14 (plan 1 in part: the alarm actio
    `aws cloudwatch set-alarm-state --alarm-name fewblocksaway-staging-api-errors --state-value ALARM --state-reason "test"`,
    check the email arrives, and let the alarm return to `OK` by itself.
 2. **API rollback drill.** Done (about 5 seconds end to end). Still to drill: the web rollback.
-3. **PITR restore drill.** Done (about 4 minutes to `ACTIVE`). Remaining: delete
-   `fewblocksaway-staging-restore-202612141416` (approval needed; deletion is permanent).
-   Repeat quarterly.
+3. **PITR restore drill.** Done (about 4 minutes to `ACTIVE`); the restored table was deleted
+   afterwards with approval. Repeat quarterly.
 4. **Staging load test.** Done: 100 req/s hit the throttle and the concurrency quota (2b);
    8 req/s passed. Repeat with signed-in tokens after plan 7.
 5. **Staging end-to-end with test accounts.** Two consenting Google accounts and one test
