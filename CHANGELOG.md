@@ -12,7 +12,10 @@ history is in the git log.
 - **Launch readiness checklist** ([`docs/launch/readiness-checklist.md`](docs/launch/readiness-checklist.md)),
   2026-12-14: what passed, what failed and was fixed, what is untested, and the owner gates,
   with evidence for each, a launch/no-launch recommendation (no launch yet) and approval-ready
-  plans for the alarm, rollback, restore and load checks. Staging was inspected read-only.
+  plans for the alarm, rollback, restore and load checks. Staging was inspected read-only, then
+  the owner approved the alarm test, an API rollback drill (about 5 s), a PITR restore drill
+  (about 4 minutes, contents matched) and a load test. The load test found that the account's
+  Lambda concurrency quota (10) and staging's API throttle (10 req/s) stop the 100 req/s target.
 
 - **Project website** in `site/` (plain HTML and CSS, no build step, no scripts): what
   FewBlocksAway is, the privacy model, how it is built, AWS at a glance, status and roadmap, plus

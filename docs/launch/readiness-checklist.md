@@ -7,8 +7,10 @@ check or a read-only inspection; everything else is listed as untested or as an 
 **Recommendation: no launch yet.** Staging is a working open beta for testers, and the code is
 in good shape. Production does not exist, though, the legal texts are unreviewed drafts that
 say they are "not yet in effect", the contact mailboxes they name are on a domain nobody controls,
-and alarms notify nobody. Keep staging as a tester beta; do not invite the public, and do not
-create production, until the owner gates in [section 4](#4-owner-gates) are closed.
+alarms notify nobody, and the AWS account can run only **10 API invocations at once** (its
+Lambda concurrency quota), shared by staging and the future production. Keep staging as a tester
+beta; do not invite the public, and do not create production, until the owner gates in
+[section 4](#4-owner-gates) are closed.
 
 ## Environments and signup mode
 
@@ -75,11 +77,30 @@ A scripted probe through HTTP plus browser checks in the built-in browser, deskt
 | Rollback readiness | ✅ the Lambda keeps published versions (5–8 present) behind the `live` alias; the deploy workflow rolls the alias back on a failed smoke test |
 | Alarms | ✅ six alarms exist and are `OK`: API 5xx, errors, p95 duration, throttles, DynamoDB throttles/errors, purge DLQ |
 
+### Staging, owner-approved checks (2026-12-14, UTC)
+
+Approved by the owner in the conversation on 2026-12-14. Each changed staging only, and each was put back.
+
+| Check | Result |
+| --- | --- |
+| Alarm action | ✅ `set-alarm-state` put `fewblocksaway-staging-api-errors` in `ALARM` at 14:15:38; CloudWatch recorded "Successfully executed action" on the staging alarm topic at 14:15:39; the alarm returned to `OK` by itself at 14:17:08. **Email delivery is not verified**: the only subscription is still `PendingConfirmation`. |
+| API rollback drill | ✅ `live` moved 8 → 7 → 8. Each alias update took about 1.3 s; `GET /v1/health` answered `200` on both versions (first request after each move about 1.7 s, a cold start; then 0.13–0.30 s). About 5 s end to end. `live` is back on 8 and `GET /v1/signup` still returns `open`. |
+| Load within the staging throttle | ✅ 8 req/s for 60 s on signed-out reads (global feed, signup mode, health): 481 requests, all `200`, p50 124 ms, **p95 221 ms**, p99 302 ms (global feed alone: p95 257 ms). Staging has no public posts, so the feed query returned no items; signed-in feeds were not exercised (no test-account tokens). |
+| PITR restore drill | ✅ Restored `fewblocksaway-staging` as of 14:11:31 into `fewblocksaway-staging-restore-202612141416`: requested 14:16:31, `ACTIVE` by 14:20:49 (**about 4 minutes**). Same 18 items with the same breakdown by item type, all 5 GSIs present, on-demand billing. TTL and PITR were **not** carried over (both `DISABLED`), as the [runbook](../runbooks/data-restore.md) warns. Only item types were compared, not personal fields. The restored table still exists: deleting it is permanent and needs its own approval. |
+| Alarms detect real trouble | ✅ the 100 req/s run below put `api-5xx` and `api-throttles` into `ALARM` within about a minute. Nobody was notified (unconfirmed subscription). |
+
 ## 2. Failed (and fixed)
 
 | Defect | Evidence | Fix |
 | --- | --- | --- |
 | **A blocked person could open the blocker's profile and was told "You blocked this account", with an Unblock option.** This revealed the block, put it on the wrong person, and broke "two-way blocks hide each party everywhere" ([threat model](../security/threat-model.md)). `GET /v1/users/:username` returned `200` with `isBlocked: true` to the blocked side. | Local probe and browser screenshot, 2026-12-14 | The person who was blocked now gets `404 Profile not found` on the profile and its posts and activities. `isBlocked` means only "you blocked them", so a mutual block still lets each side unblock. Test: `apps/api/test/safety.test.ts` ("hides the blocker's profile…"), which fails without the fix. |
+
+## 2b. Failed, not fixed (owner decisions)
+
+| Finding | Evidence | What it needs |
+| --- | --- | --- |
+| **The roadmap target, p95 < 300 ms at 100 req/s, cannot be met as configured.** At 100 req/s for 60 s (6,001 requests from one client), only 602 got `200`; 5,369 got `429` and 30 got `503`. | Load run 14:16:49–14:17:49 UTC. The `429`s are API Gateway's default-route throttle, **10 req/s steady, burst 20** on staging (`api_throttling_*` in `envs/staging`); production's defaults are 50 req/s, burst 100. The `503`s match 30 Lambda throttles at 14:16 while concurrency peaked at exactly 10. | Owner: decide the launch throughput target and set the throttles to match. |
+| **Lambda concurrency quota is 10 for the whole account** (`ConcurrentExecutions: 10`, quota `L-B99A9384` = 10, adjustable; no increase requested). Staging and production share it. | `aws lambda get-account-settings`, `service-quotas get-service-quota` (read-only) | Owner: request an increase in Service Quotas (for example to 1,000) before production. See [plan 7](#5-plans-ready-for-approval). |
 
 ## 3. Untested
 
@@ -95,10 +116,9 @@ These were not verified in this audit. Do not describe them as working.
 | Media upload and serving **through CloudFront** | As above | As above |
 | Admin moderation (resolve, restore, suspend, emergency takedown) in a browser | Covered by integration tests only | Click through `/admin` with an admin test account |
 | PWA install and offline shell on a real phone (iOS Safari, Android Chrome) | No device | Install from staging on one iPhone and one Android phone |
-| Load on staging (p95 < 300 ms at 100 req/s) | Sends sustained traffic to AWS; may trigger alarms and costs | Owner approval, then `npm run load` against staging |
-| **PITR restore drill** | Restores create a table (AWS write) | Owner approval; follow [data restore](../runbooks/data-restore.md) on staging and record timings |
-| **API rollback drill** | Moves the `live` alias (AWS write) | Owner approval; follow [deploy and rollback](../runbooks/deploy-and-rollback.md#roll-back-the-api-about-1-minute) on staging |
-| Alarm delivery | The subscription is unconfirmed (below) | Confirm it, then trigger a test alarm with `aws cloudwatch set-alarm-state` (approval) |
+| Signed-in load (nearby feed, activities rail, interest feed) on staging | Needs Cognito tokens of test accounts | With test accounts: `BASE=… TOKENS=… npm run load`, after the quota and throttle decisions |
+| Alarm **email delivery** | The subscription is unconfirmed (below); the alarm action itself works | Confirm it, then repeat the alarm test |
+| Web rollback (re-running the deploy workflow on an older commit) | Not drilled; the API rollback was | Re-run *Deploy* for the previous good commit once, on staging |
 | Dark mode and keyboard/screen-reader pass in this audit | Not repeated here | A short manual pass before inviting people |
 
 ## 4. Owner gates
@@ -110,7 +130,9 @@ Only the owner can close these. None of them may be marked done by changing text
 | **Legal review** of the [privacy policy](../legal/privacy-policy.md), [terms](../legal/terms-of-service.md) and [community guidelines](../legal/community-guidelines.md) | Drafts. The privacy policy and terms say "not yet in effect"; governing law, dispute resolution, liability limits and the operating entity are open. Meanwhile signup asks people to "agree to the Terms". | Any launch beyond testers |
 | **Approved policy text** published in the app (version, effective date) | Not done; `/privacy` and `/terms` show the drafts | Any launch beyond testers |
 | **Working support, privacy and safety mailboxes** | Not set up. The drafts name `privacy@fewblocksaway.com` and `legal@fewblocksaway.com`, but `fewblocksaway.com` is not registered, so those addresses cannot receive mail. Choose addresses on a domain you control (for example under `persistoralab.com`), set them up, test them, then update the texts. | Any launch beyond testers; data-rights requests |
-| **Alarm email** | The staging SNS email subscription is `PendingConfirmation`, so alarms notify nobody | Relying on staging alarms; repeat for production |
+| **Alarm email** | The staging SNS email subscription is `PendingConfirmation`, so alarms notify nobody (the alarm action itself was verified 2026-12-14) | Relying on staging alarms; repeat for production |
+| **Lambda concurrency quota** | 10 for the account, shared by staging and production | Production, and any real load |
+| **API throttle settings** | Staging 10 req/s (burst 20); production default 50 req/s (burst 100); the roadmap's load target is 100 req/s | Choosing the throughput the launch must carry |
 | **Production** apply and first deploy | Not applied. Needs: tfvars (alarm email, `cognito_email_from` with SES, Google client), GitHub `production` environment with required reviewers (it does not exist yet), plan → approve → apply → deploy | Launch |
 | **Production signup mode** | `invite` by default. Opening it is an owner decision ([beta access](../runbooks/beta-access.md#opening-signup-phase-4)) | Public launch |
 | **Domain**: keep `fewblocksaway.persistoralab.com` or register `fewblocksaway.com` | Interim domain in use; `fewblocksaway.com` registration was rejected twice | Mailbox addresses, long-term URLs |
@@ -120,27 +142,31 @@ Only the owner can close these. None of them may be marked done by changing text
 
 ## 5. Plans ready for approval
 
-None of these has been run. Each needs the owner's explicit "yes" in the conversation.
+Plans 2–4 were approved and run on 2026-12-14 (plan 1 in part: the alarm action works, delivery waits on the email confirmation) (results in [section 1](#staging-owner-approved-checks-2026-12-14-utc) and [2b](#2b-failed-not-fixed-owner-decisions)). The others have not been run; each needs the owner's explicit "yes" in the conversation.
 
 1. **Confirm the staging alarm email.** Owner action in the inbox. Then, with approval:
    `aws cloudwatch set-alarm-state --alarm-name fewblocksaway-staging-api-errors --state-value ALARM --state-reason "test"`,
    check the email arrives, and let the alarm return to `OK` by itself.
-2. **API rollback drill (staging, about 5 minutes).** Note the version on `live` (8 on
-   2026-12-14). Point `live` at the previous version, check `GET /v1/health`, point it back,
-   check again. Record times in this file.
-3. **PITR restore drill (staging, about 30 minutes).** Restore `fewblocksaway-staging` to
-   `fewblocksaway-staging-restore-<yyyymmddhhmm>`, wait for `ACTIVE`, compare item counts, then
-   delete the restored table (a second approval, since deletion is permanent). Record times.
-4. **Staging load test.** `npm run load` against the staging API at 100 req/s for 60 seconds,
-   outside tester hours. Expected cost: cents. Watch the p95 alarm.
+2. **API rollback drill.** Done (about 5 seconds end to end). Still to drill: the web rollback.
+3. **PITR restore drill.** Done (about 4 minutes to `ACTIVE`). Remaining: delete
+   `fewblocksaway-staging-restore-202612141416` (approval needed; deletion is permanent).
+   Repeat quarterly.
+4. **Staging load test.** Done: 100 req/s hit the throttle and the concurrency quota (2b);
+   8 req/s passed. Repeat with signed-in tokens after plan 7.
 5. **Staging end-to-end with test accounts.** Two consenting Google accounts and one test
    inbox for email/password and password reset. Run section 1's flow list on staging, then delete
    the test accounts from Settings.
-6. **Production.** Only after section 4's legal and mailbox gates: fill
+6. **Production.** Only after section 4's legal and mailbox gates and plan 7: fill
    `envs/production/terraform.tfvars` (never committed), create the GitHub `production`
    environment with required reviewers and a `main`-only branch rule, `terraform plan` (expect
    about 51 creates), review, apply, confirm the alarm email, deploy with the manual workflow, and
    repeat the staging checks.
+7. **Lambda concurrency and throttles (owner, in the AWS console or CLI).** Request a Lambda
+   concurrent-executions increase in Service Quotas for `us-east-1` (quota `L-B99A9384`, for
+   example to 1,000). Then choose the throttle values
+   for the launch target, set `api_throttling_rate_limit`/`api_throttling_burst_limit` in the
+   tfvars, plan (expect only the API stage to change), approve and apply. Consider
+   `lambda_reserved_concurrency` for production so staging can never starve it.
 
 ## How this was checked
 
@@ -148,5 +174,7 @@ None of these has been run. Each needs the owner's explicit "yes" in the convers
   `http://localhost:8787` with dev-only `@example.test` accounts; the built-in browser at 1024 px
   and 375 px.
 - Staging: `curl` against public endpoints, and read-only AWS CLI calls (`describe-*`, `list-*`,
-  `get-*`). No writes, no deploys, no new accounts, no content published.
+  `get-*`). Writes only for the owner-approved checks above (alarm state, alias moves, a PITR
+  restore into a separate table, load traffic). No deploys, no new accounts, no content
+  published.
 - GitHub: `gh` read-only API calls for rulesets, environments and alerts.

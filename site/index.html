@@ -307,7 +307,8 @@
                 <tr><th scope="row">Web app</th><td>Verified: type-check, production build, and flows checked by hand on desktop and mobile, light and dark</td></tr>
                 <tr><th scope="row">Local load</th><td>Verified: about 1.6–1.8k requests/s on one process, p95 8 ms at concurrency 10 (application layer only)</td></tr>
                 <tr><th scope="row">Terraform</th><td>Account and staging roots applied; production planned, not applied</td></tr>
-                <tr><th scope="row">DynamoDB, Cognito and Lambda in AWS</th><td>Partly verified in staging: Google sign-in with an existing account, Home, Explore and activity pages work. New accounts, email sign-in, password reset, writes, media, load, alarm delivery and restore drills are not verified yet.</td></tr>
+                <tr><th scope="row">DynamoDB, Cognito and Lambda in AWS</th><td>Partly verified in staging: Google sign-in with an existing account, Home, Explore and activity pages work. New accounts, email sign-in, password reset, writes, media, signed-in load and alarm email delivery are not verified yet.</td></tr>
+                <tr><th scope="row">Operations drills</th><td>Verified in staging: alarm action, API rollback (about 5 s), point-in-time restore (about 4 minutes). Load at 100 requests/s is throttled until the Lambda concurrency quota is raised.</td></tr>
                 <tr><th scope="row">Security headers</th><td>Verified in staging: CSP, HSTS, CORS and noindex</td></tr>
                 <tr><th scope="row">Legal texts</th><td>Drafts, not yet in effect; legal review pending</td></tr>
               </tbody>
@@ -326,7 +327,7 @@
               <span class="num" aria-hidden="true">1</span>
               <div>
                 <h3>Staging <span class="pill warn">In progress</span></h3>
-                <p>Account and staging infrastructure applied; staging runs on its interim domain as an open beta for testers, with Google sign-in, and deploys from <code>main</code>. Next: verify new-account and email sign-in, writes, media, alarms, load, and rollback and restore drills in staging.</p>
+                <p>Account and staging infrastructure applied; staging runs on its interim domain as an open beta for testers, with Google sign-in, and deploys from <code>main</code>. Next: verify new-account and email sign-in, writes, media, alarm email and signed-in load in staging, after raising the Lambda concurrency quota.</p>
               </div>
             </li>
             <li>

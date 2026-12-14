@@ -23,9 +23,9 @@ The beta launch itself (local readiness → private alpha → invite-only beta �
    - DynamoDB adapter: 🟡 reads work; writes not verified;
    - media upload through CloudFront: not verified;
    - ✅ CSP and security headers, CORS and `noindex` (2026-12-14);
-   - alarms: 🟡 six alarms exist; the email subscription is unconfirmed, so none is delivered;
-   - the load test (p95 < 300 ms at 100 req/s): not run;
-   - a PITR restore drill and an API rollback drill: not run (PITR is on).
+   - alarms: 🟡 six alarms exist and the alarm action works (tested 2026-12-14); the email subscription is unconfirmed, so none is delivered;
+   - the load test (p95 < 300 ms at 100 req/s): ❌ throttled at 10 req/s by the staging API limit and the account's Lambda concurrency quota of 10; 8 req/s passed (p95 221 ms). Needs a quota increase and throttle decision (owner);
+   - ✅ PITR restore drill (about 4 minutes) and API rollback drill (about 5 s), 2026-12-14.
 
 Exit: everything above verified, with the evidence recorded in the repo.
 
