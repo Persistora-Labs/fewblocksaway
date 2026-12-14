@@ -10,6 +10,7 @@ import { Page, PageTitle } from '../layout/AppShell';
 import { ApiError, del, get, post } from '../lib/api';
 import { compact, timeAgo } from '../lib/format';
 import { shareLink } from '../lib/hooks';
+import { landingPath } from '../lib/navigation';
 import { useSession } from '../lib/session';
 import { Menu, MenuItem, useToast } from '../ui/overlays';
 import { Avatar, Button, ButtonLink, Card, EmptyState, ErrorState, IconButton, Segmented, Skeleton, cx } from '../ui/primitives';
@@ -137,7 +138,7 @@ export function ProfilePage() {
                 {isFollowing ? 'Following' : 'Follow'}
               </Button>
             )}
-            {!me && <ButtonLink to={`/?next=/u/${profile.username}`}>Follow</ButtonLink>}
+            {!me && <ButtonLink to={landingPath(`/u/${profile.username}`)}>Follow</ButtonLink>}
             <IconButton label="Share profile" onClick={async () => toast((await shareLink(`/u/${profile.username}`, profile.displayName, me?.username)) === 'copied' ? 'Link copied' : 'Shared')}>
               <Share2 className="size-5" />
             </IconButton>

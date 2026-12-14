@@ -20,11 +20,16 @@ export function LogoMark({ size = 32, className }: { size?: number; className?: 
   );
 }
 
-export function Logo({ className, size = 30 }: { className?: string; size?: number }) {
+/**
+ * Mark and wordmark. `compact`: for a header that must also fit controls on the narrowest phones.
+ * The wordmark is slightly smaller on phones and left out below 360px; the surrounding link keeps
+ * the name for assistive technology through its own label.
+ */
+export function Logo({ className, size = 30, compact = false }: { className?: string; size?: number; compact?: boolean }) {
   return (
     <span className={cx('inline-flex items-center gap-2', className)}>
       <LogoMark size={size} />
-      <span className="text-[19px] font-extrabold tracking-tight">
+      <span className={cx('font-extrabold tracking-tight', compact ? 'hidden text-[17px] min-[360px]:inline sm:text-[19px]' : 'text-[19px]')}>
         FewBlocks<span className="text-brand">Away</span>
       </span>
     </span>

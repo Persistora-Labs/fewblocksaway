@@ -95,6 +95,26 @@ history is in the git log.
 
 ### Fixed
 
+- **Staging QA, landing page and Home feed (2026-12-14).**
+  - The signed-out landing header overflowed narrow phones (about 367px of content at 320px)
+    and overflowed again from 768px, where the section shortcuts appeared. The wordmark now
+    steps aside below 360px, the shortcuts appear from 1024px, and the row may wrap instead of
+    overflowing.
+  - On the landing page's sign-in card, clicking the header's Sign in again after switching the
+    card to the waitlist now switches it back.
+  - The landing header's **Sign in** dropped the page's `next` destination; it now keeps it,
+    query included, through the same same-site validation as other sign-in links.
+  - Signed-out **Join** links on interest pages dropped the chosen `?city=`; the desktop
+    sidebar's Join link dropped the destination entirely. All join links now go through
+    `lib/navigation.ts`, and a test fails on hand-built `/?next=` links.
+  - With open signup the landing page still promised an invite-only waitlist and an area
+    choice that the join card did not offer. Its copy now follows `GET /v1/signup`: invite mode
+    is unchanged; open mode drops the waitlist; before the mode loads it promises neither.
+  - Home's empty Global feed offered "Show global", which only changed the separate distance
+    filter. Empty states now offer a wider distance only on tabs the distance filters (Nearby,
+    and Trending with an area); the no-limit distance is labeled "Any distance", and the
+    activity rail no longer says "near you" without a distance limit. Explore no longer
+    suggests a wider distance when there is no limit.
 - **Terraform: the first plan with `manage_dns = true` failed** with "Invalid for_each argument".
   The certificate-validation records were keyed by the certificate's validation options, which
   are unknown until the certificate exists. They are now keyed by the three hostnames

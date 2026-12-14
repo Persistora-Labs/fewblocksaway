@@ -1,8 +1,11 @@
 import { BETA_LAUNCH_AREAS, PLACES, TRIANGLE_NEXT_AREAS } from '@fewblocksaway/shared';
 import { ArrowRight, Ban, CalendarDays, Camera, Download, EyeOff, Lock, MapPin, Radar, Smartphone, UsersRound } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { BetaJoin } from '../components/BetaJoin';
+import { useSignupStatus } from '../lib/beta';
+import { SIGN_IN_REQUEST, landingSignInPath } from '../lib/navigation';
+import { signupCopy } from '../lib/signupCopy';
 import { Logo } from '../ui/Logo';
 import { Card } from '../ui/primitives';
 
@@ -184,32 +187,10 @@ const PRIVACY: Array<{ icon: typeof Lock; title: string; body: string }> = [
   },
 ];
 
-// ---- FAQ ------------------------------------------------------------------------------------
-
-const FAQ: Array<{ q: string; a: ReactNode }> = [
-  {
-    q: 'Why is it invite-only?',
-    a: 'We’re starting small in Morrisville and Cary so that the first people who join find real activity close by, and so we can fix problems quickly. We open more spots as local groups join.',
-  },
-  {
-    q: 'Who can join?',
-    a: 'Adults 18 and older. The beta is focused on Morrisville and Cary. If you live elsewhere in the Triangle, join the waitlist and choose your area; that tells us where to open next.',
-  },
-  {
-    q: 'What do you do with my email?',
-    a: 'We use it to send your invite and occasional beta updates, and nothing else. We don’t sell it or share it. Every email lets you leave the list, and waitlist requests are deleted automatically after a year.',
-  },
-  {
-    q: 'Is there an app to download?',
-    a: 'No download needed. FewBlocksAway runs in your phone’s browser, and you can add it to your home screen so it opens like an app.',
-  },
-  {
-    q: 'Does it cost anything?',
-    a: 'No. FewBlocksAway is free to join and use.',
-  },
-];
-
 export default function Landing() {
+  const { search } = useLocation();
+  // Same query as the join card, so one request. Copy must match what the card offers.
+  const copy = signupCopy(useSignupStatus().data?.mode);
   useEffect(() => {
     document.title = TITLE;
   }, []);
@@ -221,12 +202,15 @@ export default function Landing() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-line/60 bg-bg/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-5">
+        {/* Fits on one row from 320px up (the wordmark steps aside below 360px). If it still can't,
+            say with a larger default font, the controls wrap to a second row rather than overflow. */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-5">
           <Link to="/" aria-label="FewBlocksAway home" className="shrink-0 rounded-xl">
-            <Logo />
+            <Logo compact />
           </Link>
-          <nav aria-label="Main" className="flex items-center gap-1 whitespace-nowrap">
-            <ul className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Main" className="ml-auto flex items-center gap-1 whitespace-nowrap">
+            {/* Section shortcuts only once they fit beside the logo (about 880px). */}
+            <ul className="hidden items-center gap-1 lg:flex">
               {NAV.map((n) => (
                 <li key={n.href}>
                   <a href={n.href} className="rounded-full px-3 py-2 text-[14px] font-semibold text-muted hover:bg-sunken hover:text-fg">
@@ -235,10 +219,10 @@ export default function Landing() {
                 </li>
               ))}
             </ul>
-            <Link to="/?signin=1" className="rounded-full px-2.5 py-2 text-[14px] font-semibold text-muted hover:bg-sunken hover:text-fg sm:px-3">
+            <Link to={landingSignInPath(search)} state={SIGN_IN_REQUEST} className="rounded-full px-2 py-2 text-[14px] font-semibold text-muted hover:bg-sunken hover:text-fg sm:px-3">
               Sign in
             </Link>
-            <a href="#join" className="ml-1 rounded-full bg-fg px-4 py-2 text-[14px] font-semibold text-bg hover:opacity-90">
+            <a href="#join" className="rounded-full bg-fg px-3 py-2 text-[14px] font-semibold text-bg hover:opacity-90 sm:ml-1 sm:px-4">
               <span className="sm:hidden">Join beta</span>
               <span className="hidden sm:inline">Join the beta</span>
             </a>
@@ -254,7 +238,7 @@ export default function Landing() {
           <div className="relative mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-start lg:pt-20">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-bold text-brand-strong dark:text-lagoon-300">
-                <MapPin className="size-4" aria-hidden /> Invite-only beta · Morrisville &amp; Cary, NC
+                <MapPin className="size-4" aria-hidden /> {copy.heroBadge}
               </p>
               <h1 id="hero-title" className="mt-5 text-[44px] font-black leading-[1.02] tracking-tight sm:text-[64px]">
                 Find your people{' '}
@@ -316,10 +300,10 @@ export default function Landing() {
         {/* How it works */}
         <section aria-labelledby="how-title" className="border-t border-line">
           <div className="mx-auto max-w-6xl px-5 py-16">
-            <SectionTitle id="how-title" eyebrow="How it works" title="From invite to first game in minutes" />
+            <SectionTitle id="how-title" eyebrow="How it works" title={copy.howTitle} />
             <ol className="mt-8 grid gap-4 md:grid-cols-3">
               {[
-                { t: 'Get an invite', b: 'Use the link from your group’s organizer, or join the waitlist and we’ll email you when there’s a spot.' },
+                { t: copy.firstStep.title, b: copy.firstStep.body },
                 { t: 'Set up in about two minutes', b: 'A name, a few interests and your general area. We ask your birth date only to confirm you’re 18+, and we don’t store it.' },
                 { t: 'Join or host', b: 'Join an activity, start a circle, or post a plan. Share its link with your existing group chat to bring friends along.' },
               ].map((s, i) => (
@@ -369,7 +353,7 @@ export default function Landing() {
             <div className="mt-8 grid gap-4 lg:grid-cols-3">
               <Card className="p-6">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-bold text-brand-strong dark:text-lagoon-300">
-                  <span aria-hidden className="size-1.5 rounded-full bg-brand" /> Beta: invite-only
+                  <span aria-hidden className="size-1.5 rounded-full bg-brand" /> {copy.areaBadge}
                 </p>
                 <h3 className="mt-3 text-xl font-extrabold">{BETA_LAUNCH_AREAS.map(placeName).join(' and ')}, NC</h3>
                 <p className="mt-1.5 text-[15px] text-muted">See what members have posted so far. These pages show only real activity, so they may be quiet at first.</p>
@@ -385,7 +369,7 @@ export default function Landing() {
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1 text-[12px] font-bold text-muted">Next, as local activity grows</p>
                 <h3 className="mt-3 text-xl font-extrabold">The rest of the Research Triangle</h3>
                 <p className="mt-1.5 text-[15px] text-muted">{TRIANGLE_NEXT_AREAS.map(placeName).join(', ')}.</p>
-                <p className="mt-3 text-[14px] text-subtle">Join the waitlist and pick your area; it helps decide where we open next.</p>
+                {copy.nextAreasNote && <p className="mt-3 text-[14px] text-subtle">{copy.nextAreasNote}</p>}
               </Card>
               <Card className="p-6">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1 text-[12px] font-bold text-muted">
@@ -403,7 +387,7 @@ export default function Landing() {
           <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 lg:grid-cols-[0.8fr_1.2fr]">
             <SectionTitle id="faq-title" eyebrow="Questions" title="Good to know" />
             <div className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
-              {FAQ.map((f) => (
+              {copy.faq.map((f) => (
                 <details key={f.q} className="group px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg text-[16px] font-bold">
                     {f.q}

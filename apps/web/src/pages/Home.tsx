@@ -9,12 +9,11 @@ import { PostFeed, RadiusPicker, type Radius } from '../components/Feed';
 import { LocationSheet } from '../components/LocationSheet';
 import { Page } from '../layout/AppShell';
 import { get, qs } from '../lib/api';
+import { type FeedTab, emptyFeed, radiusLabel } from '../lib/feedScope';
 import { greeting } from '../lib/format';
 import { useLocalState } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { Button, ButtonLink, Card, EmptyState, ErrorState, Segmented, SectionHeader } from '../ui/primitives';
-
-type FeedTab = 'nearby' | 'following' | 'interest' | 'trending' | 'global';
 
 function radiusParams(radius: Radius, unit: 'mi' | 'km') {
   return radius === 'global' ? { radius: 'global' } : { radius, unit };
@@ -42,7 +41,7 @@ function NearbyActivities({ radius, unit }: { radius: Radius; unit: 'mi' | 'km' 
           🗓️
         </span>
         <div className="flex-1">
-          <p className="font-bold">Nothing scheduled nearby yet</p>
+          <p className="font-bold">{radius === 'global' ? 'Nothing scheduled yet' : 'Nothing scheduled nearby yet'}</p>
           <p className="text-[14px] text-muted">Be the first — a coffee walk or a pickup game is all it takes.</p>
         </div>
         <ButtonLink to="/create?type=activity" size="sm" variant="accent">
@@ -51,7 +50,7 @@ function NearbyActivities({ radius, unit }: { radius: Radius; unit: 'mi' | 'km' 
       </Card>
     );
   return (
-    <div className="scrollbar-none -mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 sm:-mx-5 sm:px-5" role="list" aria-label="Activities near you">
+    <div className="scrollbar-none -mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 sm:-mx-5 sm:px-5" role="list" aria-label={radius === 'global' ? 'Upcoming activities' : 'Activities near you'}>
       {items.map((a) => (
         <div role="listitem" key={a.id} className="flex">
           <ActivityCard activity={a} compact />
@@ -114,6 +113,9 @@ export default function Home() {
   const needsArea = !me.hasLocation && radius !== 'global';
   const feedParams =
     tab === 'nearby' ? radiusParams(radius, unit) : tab === 'trending' ? (me.hasLocation ? radiusParams(radius, unit) : { radius: 'global' }) : {};
+  // Only offers a distance change on tabs the distance actually filters (lib/feedScope.ts).
+  const empty = emptyFeed(tab, radius, unit, me.hasLocation);
+  const widen = empty.widen;
 
   return (
     <Page aside={<CirclesAside unit={unit} />}>
@@ -140,7 +142,7 @@ export default function Home() {
         </Card>
       ) : (
         <section className="mb-8">
-          <SectionHeader title="Happening near you" subtitle="Activities you can join this week" />
+          <SectionHeader title={radius === 'global' ? 'Happening anywhere' : 'Happening near you'} subtitle="Activities you can join this week" />
           <NearbyActivities radius={radius} unit={unit} />
         </section>
       )}
@@ -172,26 +174,20 @@ export default function Home() {
             empty={
               <EmptyState
                 icon={tab === 'following' ? '👋' : <Sparkles className="size-7" />}
-                title={
-                  tab === 'following'
-                    ? 'Follow people to fill this feed'
-                    : tab === 'interest'
-                      ? 'No posts in your interests yet'
-                      : 'It’s quiet around here'
-                }
-                body={
-                  tab === 'following'
-                    ? 'Find neighbors in Explore, or follow organizers of activities you join.'
-                    : 'Try a wider distance, or be the first to post.'
-                }
+                title={empty.title}
+                body={empty.body}
                 action={
-                  tab === 'following' ? (
+                  empty.explore ? (
                     <ButtonLink to="/explore" variant="secondary">
                       Explore
                     </ButtonLink>
-                  ) : radius !== 'global' && tab !== 'interest' ? (
-                    <Button variant="secondary" onClick={() => setRadius('global')}>
-                      Show global
+                  ) : empty.editInterests ? (
+                    <ButtonLink to="/settings" variant="secondary">
+                      Edit interests
+                    </ButtonLink>
+                  ) : widen !== undefined ? (
+                    <Button variant="secondary" onClick={() => setRadius(widen)}>
+                      {widen === 'global' ? 'Show any distance' : `Widen to ${radiusLabel(widen, unit)}`}
                     </Button>
                   ) : undefined
                 }

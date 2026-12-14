@@ -4,6 +4,7 @@ import { Send } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { RADIUS_CHOICES_KM, RADIUS_CHOICES_MI } from '@fewblocksaway/shared';
 import { get, post, qs } from '../lib/api';
+import { type Radius, radiusLabel } from '../lib/feedScope';
 import { timeAgo } from '../lib/format';
 import { useInView } from '../lib/hooks';
 import { useSession } from '../lib/session';
@@ -11,7 +12,7 @@ import { useToast } from '../ui/overlays';
 import { Avatar, Button, Chip, ErrorState, TextArea, UserLink } from '../ui/primitives';
 import { PostCard, PostCardSkeleton } from './PostCard';
 
-export type Radius = number | 'global';
+export type { Radius };
 
 export function RadiusPicker({ value, onChange, unit }: { value: Radius; onChange: (r: Radius) => void; unit: 'mi' | 'km' }) {
   const choices = unit === 'mi' ? RADIUS_CHOICES_MI : RADIUS_CHOICES_KM;
@@ -22,8 +23,9 @@ export function RadiusPicker({ value, onChange, unit }: { value: Radius; onChang
           {r} {unit}
         </Chip>
       ))}
+      {/* "Any distance", not "Global": Home's Global feed tab is a different control. */}
       <Chip selected={value === 'global'} onClick={() => onChange('global')}>
-        🌍 Global
+        <span aria-hidden>🌍</span> {radiusLabel('global', unit)}
       </Chip>
     </div>
   );
