@@ -359,8 +359,11 @@ Notes
   | `settings` | optional partial `Settings`, merged over the defaults |
   | `acceptTerms` | must be `true` |
 
-  Errors: `409 conflict` if already onboarded; `403 age_restricted` if age < 18 or > 120 (the
-  outcome is recorded as `ageBlockedAt` and every later attempt is refused); `409 username_taken`.
+  Errors: `409 conflict` if already onboarded; `400 bad_request` with `fields.birthDate` if the
+  date is in the future or more than 120 years ago (`birthDateProblem`, e.g. a year typed one
+  digit short arrives as `0199`; nothing is recorded and the person can correct it);
+  `403 age_restricted` if age < 18 (the outcome is recorded as `ageBlockedAt` and every later
+  attempt is refused); `409 username_taken`.
   Side effects: username reservation, search tokens, people-discovery index entry (if
   discoverable), `ageVerified`, `termsAcceptedAt`, `termsVersion = "2026-12-draft"`.
 - **`GET /usernames/:name/available`** — always `200`. Invalid names return
