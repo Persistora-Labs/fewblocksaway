@@ -157,10 +157,6 @@ export const resolveReportSchema = z.object({
   note: multiLine(1000).optional(),
 });
 
-export const radiusParamSchema = z
-  .union([z.literal('global'), z.coerce.number().positive().max(161)])
-  .default(16);
-
 export const feedTypeSchema = z.enum(['nearby', 'following', 'trending', 'global', 'interest']);
 export type FeedType = z.infer<typeof feedTypeSchema>;
 

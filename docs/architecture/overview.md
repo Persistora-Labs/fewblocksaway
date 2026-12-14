@@ -104,7 +104,7 @@ The Cognito path is implemented but **has not been exercised against a real user
 
 ## Environments
 
-| Env | Hostnames (planned; interim domain until `fewblocksaway.com` is registered) | Data | Access |
+| Env | Hostnames (interim domain until `fewblocksaway.com` is registered; staging live, production planned) | Data | Access |
 | --- | --- | --- | --- |
 | local | `localhost:5173` / `:8787` | `.data/db.json`, seeded "[Dev sample]" accounts | Developer only |
 | staging | `staging.fewblocksaway.persistoralab.com`, API `api.staging.fewblocksaway.persistoralab.com` | Test accounts only; no production data, ever | Basic-auth at the CloudFront edge + `noindex` |

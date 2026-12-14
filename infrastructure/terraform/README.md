@@ -9,11 +9,17 @@ KMS key, and nothing runs when there is no traffic.
 ## Current status (December 2026)
 
 - **`envs/account` and `envs/staging` are applied** in a dedicated FewBlocksAway member account in
-  AWS Organizations. Their state is in that account's state bucket under `fewblocksaway/account/`
-  and `fewblocksaway/staging/`.
+  AWS Organizations. Staging was rebuilt under the new name on 2026-12-13, with
+  `manage_dns = true` on `staging.fewblocksaway.persistoralab.com`.
+- **Their state is still under the pre-rename bucket and keys**, not the
+  `fewblocksaway/<env>/` keys in `backend.hcl.example`. Ask the owner for the real ones: a fresh
+  key starts from empty state, and its plan would create a second copy of everything. Moving the
+  state to new keys (`terraform init -migrate-state`) is a planned step.
+- **`envs/account` resources still carry the pre-rename names** (budget, cost-anomaly monitor and
+  subscription) until it is re-applied, with approval.
 - **Staging is deployed.** The deploy workflow has published the API (alias `live`) and the web
-  build to it.
-- **`envs/production` has not been planned or applied.**
+  build to the rebuilt staging (2026-12-13).
+- **`envs/production` has been planned read-only (51 creates) but not applied.**
 
 The account ID and the state bucket name are not in this repository (see below). Ask the owner
 for them and for credentials.
