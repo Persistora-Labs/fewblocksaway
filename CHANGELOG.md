@@ -97,8 +97,11 @@ history is in the git log.
 
 - **Staging QA, landing page and Home feed (2026-12-14).**
   - The signed-out landing header overflowed narrow phones (about 367px of content at 320px)
-    and two-row-wrapped or overflowed at 768px. The wordmark now steps aside below 360px, the
-    section shortcuts appear from 1024px, and the row may wrap instead of overflowing.
+    and overflowed again from 768px, where the section shortcuts appeared. The wordmark now
+    steps aside below 360px, the shortcuts appear from 1024px, and the row may wrap instead of
+    overflowing.
+  - On the landing page's sign-in card, clicking the header's Sign in again after switching the
+    card to the waitlist now switches it back.
   - The landing header's **Sign in** dropped the page's `next` destination; it now keeps it,
     query included, through the same same-site validation as other sign-in links.
   - Signed-out **Join** links on interest pages dropped the chosen `?city=`; the desktop
