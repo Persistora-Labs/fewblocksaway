@@ -1,10 +1,11 @@
 # Copy to terraform.tfvars (git-ignored) and fill in. Never commit real values.
 # Values marked SECRET must only ever live in terraform.tfvars (or TF_VAR_* env vars).
 
-# SECRET (required). base64 of "user:password" for the staging Basic Auth gate:
+# SECRET (optional). Leave unset and staging is reachable like production: signup stays
+# invite-only and every response carries noindex. To put a login in front of every page instead,
+# set base64 of "user:password":
 #   printf '%s' 'fewblocksaway:<long random password>' | base64
-# The placeholder below is intentionally invalid so a copied example fails validation.
-staging_basic_auth_b64 = "REPLACE_ME"
+# staging_basic_auth_b64 = "..."
 
 # Where alarm emails go (confirm the SNS subscription from the inbox).
 alarm_email = "alerts@example.com"

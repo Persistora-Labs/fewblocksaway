@@ -50,6 +50,12 @@ history is in the git log.
 
 ### Changed
 
+- **Staging is reachable like production** (2026-12-13, at the owner's request), so a few invited
+  testers can use it. `staging_basic_auth_b64` is now optional and unset, so CloudFront no
+  longer asks for a login. Signup stays invite-only, and responses still carry
+  `X-Robots-Tag: noindex, nofollow`. Setting the variable brings the login back. The applied
+  plan was 2 in-place changes to the CloudFront functions.
+
 - **Staging rebuilt on its domain** (2026-12-13, approved by the owner): `envs/staging` was
   re-created under the new name with `manage_dns = true`, so staging now runs at
   `staging.fewblocksaway.persistoralab.com` (API `api.staging.…`, sign-in `auth.staging.…`) and

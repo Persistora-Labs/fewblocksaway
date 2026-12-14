@@ -33,7 +33,7 @@ All three use the same code. Staging and production use the same Terraform modul
 | Environment | Where | State | Access |
 | --- | --- | --- | --- |
 | local | Developer machine; data in `.data/` | Runs with `npm run dev`, no AWS needed | Developer only |
-| staging | Member account, `us-east-1` | **Applied** (rebuilt with `manage_dns` on 2026-12-13); `staging.fewblocksaway.persistoralab.com` | Basic Auth at the CloudFront edge, `noindex`; test accounts only |
+| staging | Member account, `us-east-1` | **Applied** (rebuilt with `manage_dns` on 2026-12-13); `staging.fewblocksaway.persistoralab.com` | Reachable like production (no edge login since 2026-12-13), invite-only signup, `noindex`; test accounts and a few invited testers; data can be wiped by a rebuild |
 | production | Member account, `us-east-1` | **Planned, not applied** (read-only plan: 51 creates) | Public once launched; deploys need a reviewer's approval in GitHub |
 
 Until an environment is applied with `manage_dns = true`, it uses AWS hostnames: the CloudFront

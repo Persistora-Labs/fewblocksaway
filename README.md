@@ -9,11 +9,11 @@ Built by [Persistora Labs](https://github.com/Persistora-Labs).
 | | Address | State (2026-12-13) |
 | --- | --- | --- |
 | Project website (GitHub Pages) | [persistora-labs.github.io/fewblocksaway](https://persistora-labs.github.io/fewblocksaway/) | ✅ Live since 2026-12-13. Built from [`site/`](site) by the [Pages workflow](.github/workflows/pages.yml) on each push to `main` that changes it. |
-| App domain (interim) | `fewblocksaway.persistoralab.com`, with `api.` and `auth.` in front for the API and sign-in; staging at `staging.fewblocksaway.persistoralab.com` | Decided 2026-12-13. ✅ **Staging is live** at [staging.fewblocksaway.persistoralab.com](https://staging.fewblocksaway.persistoralab.com) since 2026-12-13, behind the staging login (ask the owner). Production is not applied yet, so `fewblocksaway.persistoralab.com` itself does not resolve. |
+| App domain (interim) | `fewblocksaway.persistoralab.com`, with `api.` and `auth.` in front for the API and sign-in; staging at `staging.fewblocksaway.persistoralab.com` | Decided 2026-12-13. ✅ **Staging is live** at [staging.fewblocksaway.persistoralab.com](https://staging.fewblocksaway.persistoralab.com) since 2026-12-13. Like production it has no site-wide login: joining needs an invite, and search engines are told not to index it. Its data can be wiped by a rebuild. Production is not applied yet, so `fewblocksaway.persistoralab.com` itself does not resolve. |
 | Planned domain | `fewblocksaway.com` | Available, but Route 53 rejected its registration twice on 2026-12-13; it waits on AWS Support or another registrar. |
 | Source code | [github.com/Persistora-Labs/fewblocksaway](https://github.com/Persistora-Labs/fewblocksaway) | Public, [Apache-2.0](LICENSE) |
 
-> **Status: pre-launch, Phase 1 (staging).** The full product runs locally and is covered by tests. Staging runs on its own domain behind a login; production does not exist yet. See [what's verified](#whats-verified) and the [next phases](#next-phases).
+> **Status: pre-launch, Phase 1 (staging).** The full product runs locally and is covered by tests. Staging runs on its own domain for a few invited testers; production does not exist yet. See [what's verified](#whats-verified) and the [next phases](#next-phases).
 
 ## Features
 

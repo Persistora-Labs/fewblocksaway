@@ -101,7 +101,7 @@ checksums with `terraform providers lock -platform=linux_amd64 -platform=darwin_
    - If creating the anomaly monitor fails with a limit error, the account already has AWS's
      default SERVICE monitor. Set `create_anomaly_monitor = false` and
      `existing_anomaly_monitor_arn = "<its ARN>"`.
-3. **`envs/staging`**: same steps. `staging_basic_auth_b64` is required. Afterwards:
+3. **`envs/staging`**: same steps. `staging_basic_auth_b64` is optional (see "Staging access"). Afterwards:
    - confirm the alarm email subscription;
    - copy the outputs into the GitHub `staging` environment (see "Wiring CI");
    - run the deploy workflow. Until the first deploy, the API returns `503 not_deployed` from a
@@ -123,7 +123,7 @@ The environment roots derive the OIDC provider ARN from the current account. Set
 | --- | --- |
 | Data | DynamoDB table `fewblocksaway-<env>`: on-demand, `pk`/`sk` (S), GSIs `gsi1`..`gsi5` keyed `gsiNpk`/`gsiNsk` (S, projection ALL), TTL on `ttl`, PITR on, AWS owned encryption, deletion protection (on in production) |
 | Storage | Private S3 buckets `fewblocksaway-<env>-web-<rand>` and `fewblocksaway-<env>-media-<rand>`: Block Public Access, BucketOwnerEnforced, SSE-S3, TLS-only policy, read only by this distribution via OAC, abort incomplete multipart uploads after 1 day. No versioning, so deleted media is really gone. |
-| Edge | CloudFront (PriceClass_100, HTTP/2+3, IPv6). Default behavior -> web bucket with a viewer-request function: SPA fallback, plus Basic Auth on staging. `/media/*` -> media bucket with a function that validates the key and strips `/media`. Response headers policies (below). |
+| Edge | CloudFront (PriceClass_100, HTTP/2+3, IPv6). Default behavior -> web bucket with a viewer-request function: SPA fallback, plus Basic Auth when `basic_auth_b64` is set. `/media/*` -> media bucket with a function that validates the key and strips `/media`. Response headers policies (below). |
 | API | HTTP API with CORS for the site origin(s), `$default` route -> Lambda proxy (payload 2.0) on alias `live`, `$default` stage with throttling and JSON access logs |
 | Compute | Lambda `fewblocksaway-<env>-api`: nodejs22.x, arm64, 512 MB, 10 s, no VPC, X-Ray off. Created from a placeholder zip; alias `live`; log group (30 days production / 14 days staging) |
 | Queue | SQS `fewblocksaway-<env>-account-purge` (SSE-SQS, visibility 6x the function timeout, 4-day retention) with dead-letter queue `-account-purge-dlq` (14 days, 10 attempts, redrive limited to the purge queue). Lambda SQS trigger on alias `live`: batch 1, at most 2 concurrent, partial batch failures. See `queue.tf` and the [deletion runbook](../../docs/runbooks/account-deletion-and-data-requests.md). |
@@ -178,13 +178,13 @@ From `apps/api/src/config.ts` and `lambda.ts`: `STAGE`, `AUTH_MODE=cognito`,
 
 | Value | Root | Kind | How it is supplied |
 | --- | --- | --- | --- |
-| `staging_basic_auth_b64` | staging | sensitive variable, **required** | uncommitted `terraform.tfvars` or `TF_VAR_staging_basic_auth_b64`; `printf '%s' 'user:<long random password>' \| base64` |
+| `staging_basic_auth_b64` | staging | sensitive variable, optional (unset since 2026-12-13) | uncommitted `terraform.tfvars` or `TF_VAR_staging_basic_auth_b64`; `printf '%s' 'user:<long random password>' \| base64` |
 | `google_client_secret` | staging, production | sensitive variable, optional | uncommitted `terraform.tfvars` / `TF_VAR_google_client_secret` |
 | `apple_private_key` | staging, production | sensitive variable, optional | `TF_VAR_apple_private_key="$(cat AuthKey_<id>.p8)"` (recommended), or a heredoc in the uncommitted `terraform.tfvars` |
 | `CURSOR_SECRET`, `IP_HASH_SALT` | staging, production | **generated** with `random_password` | written to SSM SecureString parameters, which the Lambda reads at cold start; nobody has to handle them |
 
 - **The state file holds secrets.** Every value above is stored in plain text in the Terraform
-  state: the generated secrets, the Basic Auth value and the IdP secrets. That state sits in
+  state: the generated secrets, the Basic Auth value (when set) and the IdP secrets. That state sits in
   the encrypted, private state bucket. Treat access to that bucket as access to the secrets.
 - **Non-secret inputs** (`google_client_id`, `apple_services_id`, `apple_team_id`,
   `apple_key_id`, `alarm_email` and the domain settings) also belong in `terraform.tfvars`.
@@ -199,19 +199,25 @@ From `apps/api/src/config.ts` and `lambda.ts`: `STAGE`, `AUTH_MODE=cognito`,
   Rotating the cursor secret only invalidates open pagination cursors. Rotating the IP salt
   breaks correlation with older IP hashes.
 
-## Staging protection
+## Staging access
 
-- **Edge Basic Auth.** On staging, every CloudFront request (web and `/media/*`) must carry
-  `Authorization: Basic <staging_basic_auth_b64>`. A viewer-request CloudFront Function checks
-  it before the cache, so cached content is protected too. Production gets the same function
-  with the check disabled.
+- **Reachable like production (since 2026-12-13).** At the owner's request, staging has no edge
+  login, so a small group of invited testers can use it the way they would use production.
+  What still keeps it limited: signup is invite-only (`signup_mode = "invite"`), and every
+  response carries `X-Robots-Tag: noindex, nofollow`, so search engines leave it out.
+- **Staging data is disposable.** A rebuild (like the one on 2026-12-13) starts from empty
+  tables and an empty user pool, and staging has no deletion protection. Tell testers that, and
+  never copy production data into staging.
+- **Optional edge Basic Auth.** Set `staging_basic_auth_b64` to put a login in front of every
+  CloudFront request (web and `/media/*`). A viewer-request CloudFront Function checks
+  `Authorization: Basic <value>` before the cache, so cached content is protected too.
+  Production gets the same function with the check disabled.
 - **The Basic Auth value is not a strong secret.** It is embedded in the function code, so
   anyone in the AWS account with CloudFront read access can see it. It keeps the public and
   search engines out; it is not user authentication. Rotate it by changing the variable and
   applying.
-- **No indexing.** Staging responses carry `X-Robots-Tag: noindex, nofollow`.
-- **The staging API is not behind Basic Auth.** It is cross-origin and guarded by Cognito
-  tokens like production. Its public endpoints (`/health`, signed-out reads) are reachable.
+- **The staging API never had Basic Auth.** It is cross-origin and guarded by Cognito tokens
+  like production. Its public endpoints (`/health`, signed-out reads) are reachable.
 - **Local development against staging.** Staging also allows `http://localhost:5173` for CORS
   and the Cognito callback/logout URLs, so a local dev server can sign in against staging. Set
   `local_dev_origins = []` to turn this off. Production never allows localhost.

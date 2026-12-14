@@ -11,7 +11,7 @@ Labels: `area:*`, `type:*` (feature, chore, security, docs, bug), `priority:p0`â
 | 1 | Decide and secure the production domain | `type:chore` `priority:p0` | Domain owned by Persistora Labs; registrar lock and auto-renew on; Route 53 zone id recorded in tfvars (not committed). |
 | 2 | Provision dedicated AWS accounts (or approve SCP change) | `area:infra` `priority:p0` | Owner decision recorded; Terraform `plan` runs without access-denied errors. |
 | 3 | Bootstrap Terraform state bucket and apply `envs/account` | `area:infra` `priority:p0` | Budget alerts arrive at the alert email (tested); anomaly monitor active; GitHub OIDC provider exists. |
-| 4 | Apply `envs/staging` | `area:infra` `priority:p0` | All outputs populated; staging site returns 401 without basic auth and 200 with it. |
+| 4 | Apply `envs/staging` | `area:infra` `priority:p0` | All outputs populated; staging site returns 200 with `X-Robots-Tag: noindex` (and 401 without the login whenever `staging_basic_auth_b64` is set). |
 | 5 | Configure Google and Apple identity providers | `area:auth` `priority:p0` | Sign-in works for both on staging; Apple private relay email handled; the `COGNITO_PROVIDERS` repository variable lists them so the buttons appear. |
 | 6 | Enable the staging deploy pipeline | `area:ci` `priority:p0` | `DEPLOY_ENABLED=true` in the `staging` environment and `STAGING_AUTO_DEPLOY=true` on the repository; a push to `main` deploys; the smoke test passes; a rollback was exercised once. |
 | 7 | Verify `DynamoTable` against real DynamoDB | `area:api` `type:test` `priority:p0` | Integration suite runs against a staging table (opt-in job); conditions, transactions, GSIs and TTL behave like `MemoryTable`. |
