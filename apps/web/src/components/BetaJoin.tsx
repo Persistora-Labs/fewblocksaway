@@ -1,12 +1,12 @@
 import { BETA_LAUNCH_AREAS, PLACES, TRIANGLE_NEXT_AREAS, type InviteCheck, type WaitlistArea } from '@fewblocksaway/shared';
 import { CheckCircle2, KeyRound, Mail, PartyPopper, RotateCw } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { ApiError, get, post } from '../lib/api';
 import { AUTH_MODE, COGNITO_PROVIDERS, setSession, signOutLocal, startCognitoSignIn } from '../lib/auth';
 import { INVITE_REASONS, clearInvite, getInvite, joinWaitlist, normalizeInvite, setInvite, useInviteCheck, useSignupStatus } from '../lib/beta';
 import { useSession } from '../lib/session';
-import { safeNext } from '../lib/navigation';
+import { isSignInRequest, safeNext } from '../lib/navigation';
 import { Button, Field, Input, Select, Skeleton, cx } from '../ui/primitives';
 
 const placeName = (id: string) => PLACES.find((p) => p.id === id)?.name ?? id;
@@ -390,15 +390,24 @@ export function BetaJoin() {
   const { error: sessionError } = useSession();
   const status = useSignupStatus();
   const [params] = useSearchParams();
+  const location = useLocation();
+  const askedToSignIn = isSignInRequest(location.state);
   const [code, setCode] = useState<string | null>(() => getInvite());
   const [view, setView] = useState<View>(() => (params.has('signin') ? 'signin' : 'waitlist'));
 
-  // The header's "Sign in" link (/?signin=1) switches the card even when the page is already open.
+  // The header's "Sign in" link (/?signin=1…) switches the card even when the page is already open.
   useEffect(() => {
     if (!params.has('signin')) return;
     setView('signin');
     document.getElementById('join')?.focus();
   }, [params]);
+  // Clicked again after picking another view here, the URL is unchanged but the location is new.
+  // (Other same-URL changes, such as the #join anchor, carry no marker and keep the chosen view.)
+  useEffect(() => {
+    if (!askedToSignIn) return;
+    setView('signin');
+    document.getElementById('join')?.focus();
+  }, [askedToSignIn, location.key]);
 
   if (sessionError) return <NeedsInvite error={sessionError} />;
 

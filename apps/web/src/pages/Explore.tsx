@@ -179,7 +179,7 @@ export default function Explore() {
                     <ActivityCardSkeleton />
                   </>
                 }
-                empty={<EmptyState icon="🗓️" title="No upcoming activities here" body="Try a wider distance or another category — or host the first one." />}
+                empty={<EmptyState icon="🗓️" title="No upcoming activities here" body={radius === 'global' ? 'Try another category, or host the first one.' : 'Try a wider distance or another category, or host the first one.'} />}
               />
             </>
           )}

@@ -2,7 +2,7 @@ import { type ActivityView, type CircleView, INTERESTS, type Page as PageOf, int
 import { useQuery } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import guidelines from '../../../../docs/legal/community-guidelines.md?raw';
 import privacy from '../../../../docs/legal/privacy-policy.md?raw';
 import terms from '../../../../docs/legal/terms-of-service.md?raw';
@@ -41,6 +41,8 @@ export function CityPage() {
   const { placeId = '' } = useParams();
   const place = placeById.get(placeId);
   const { signedIn } = useSession();
+  // Come back to this exact page (and its query) after joining.
+  const here = useLocation();
   useEffect(() => {
     if (place) document.title = `Things to do and people to meet in ${place.name} · FewBlocksAway`;
   }, [place]);
@@ -59,7 +61,7 @@ export function CityPage() {
         <h1 className="mt-2 text-3xl font-black leading-tight tracking-tight sm:text-4xl">Find your people in {place.name}</h1>
         <p className="mt-2 max-w-lg text-white/85">Activities, circles and neighbors near {place.name} — free, private by design, 18+.</p>
         {!signedIn && (
-          <ButtonLink to={`/?next=${encodeURIComponent(`/city/${place.id}`)}`} variant="accent" size="lg" className="mt-5">
+          <ButtonLink to={landingPath(here.pathname + here.search)} variant="accent" size="lg" className="mt-5">
             Join FewBlocksAway
           </ButtonLink>
         )}
@@ -134,6 +136,8 @@ export function InterestPage() {
   const interest = interestById.get(interestId);
   const [params, setParams] = useSearchParams();
   const { me, signedIn } = useSession();
+  // Come back to this exact page after joining, including the chosen city (`?city=`).
+  const here = useLocation();
   const hasArea = Boolean(me?.areaLabel);
   const city = params.get('city');
   // Where to look: an explicit city, else the member's own area, else worldwide.
@@ -175,7 +179,7 @@ export function InterestPage() {
         </h1>
         <p className="mt-2 max-w-lg text-white/85">Find people who are into {interest.label.toLowerCase()} close by — join an activity this week or a circle that meets regularly. Free, private by design, 18+.</p>
         {!signedIn && (
-          <ButtonLink to={`/?next=${encodeURIComponent(`/i/${interest.id}`)}`} variant="accent" size="lg" className="mt-5">
+          <ButtonLink to={landingPath(here.pathname + here.search)} variant="accent" size="lg" className="mt-5">
             Join FewBlocksAway
           </ButtonLink>
         )}

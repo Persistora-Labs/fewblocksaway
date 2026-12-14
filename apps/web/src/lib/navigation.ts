@@ -27,6 +27,19 @@ export const signInPath = (next: string) => {
   return target && target !== '/' ? `/?signin=1&next=${encodeURIComponent(target)}` : '/?signin=1';
 };
 
+/**
+ * The landing page's own "Sign in" link. The page may already carry a destination (`/?next=…`,
+ * from a signed-out "Join" link); switching to the sign-in card must keep it.
+ */
+export const landingSignInPath = (search: string) => signInPath(new URLSearchParams(search).get('next') ?? '/');
+
+/**
+ * Navigation state the landing header's "Sign in" sends. Clicking it while the URL already is that
+ * link changes nothing in the URL, so the join card also switches on this marker.
+ */
+export const SIGN_IN_REQUEST = { signIn: true } as const;
+export const isSignInRequest = (state: unknown) => typeof state === 'object' && state !== null && (state as { signIn?: unknown }).signIn === true;
+
 /** First-time profile setup, returning to `next` afterwards. */
 export const onboardingPath = (next: string | null) => {
   const target = safeNext(next);

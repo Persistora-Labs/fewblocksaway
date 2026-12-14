@@ -11,6 +11,7 @@ import { Page, PageTitle } from '../layout/AppShell';
 import { ApiError, del, get, patch, post, put } from '../lib/api';
 import { compact } from '../lib/format';
 import { shareLink } from '../lib/hooks';
+import { landingPath } from '../lib/navigation';
 import { useSession } from '../lib/session';
 import { Menu, MenuItem, Sheet, useToast } from '../ui/overlays';
 import { Avatar, Button, ButtonLink, Card, EmptyState, ErrorState, IconButton, Input, Segmented, Skeleton, TextArea, UserLink } from '../ui/primitives';
@@ -234,7 +235,7 @@ function CircleHeader({ circle, owner }: { circle: CircleView; owner: UserSummar
                 {membership === 'none' ? (circle.visibility === 'private' ? 'Request to join' : 'Join circle') : membership === 'pending' ? 'Requested' : 'Joined'}
               </Button>
             ) : (
-              <ButtonLink to={`/?next=/c/${circle.slug}`}>Join circle</ButtonLink>
+              <ButtonLink to={landingPath(`/c/${circle.slug}`)}>Join circle</ButtonLink>
             )}
             <IconButton label="Share circle" onClick={async () => toast((await shareLink(circle.shareUrl, circle.name, me?.username)) === 'copied' ? 'Link copied' : 'Shared')}>
               <Share2 className="size-5" />

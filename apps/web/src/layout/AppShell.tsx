@@ -82,7 +82,7 @@ export function AppShell() {
           )}
         </nav>
         {!signedIn && (
-          <Link to="/" className="mt-4 rounded-2xl bg-brand px-4 py-3 text-center font-semibold text-on-brand hover:bg-brand-strong">
+          <Link to={landingPath(loc.pathname + loc.search)} className="mt-4 rounded-2xl bg-brand px-4 py-3 text-center font-semibold text-on-brand hover:bg-brand-strong">
             Join FewBlocksAway — it’s free
           </Link>
         )}
