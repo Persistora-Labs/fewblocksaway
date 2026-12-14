@@ -1,4 +1,5 @@
-# FewBlocksAway staging: same module as production, protected by edge Basic Auth and noindex.
+# FewBlocksAway staging: same module as production. Reachable like production (invite-only signup,
+# noindex); set staging_basic_auth_b64 to put an edge Basic Auth login in front of it.
 
 data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}

@@ -18,7 +18,7 @@ resource "aws_cloudfront_origin_access_control" "s3" {
 resource "aws_cloudfront_function" "web_viewer_request" {
   name    = "${local.name}-web-viewer-request"
   runtime = "cloudfront-js-2.0"
-  comment = "SPA routing${local.is_staging ? " and staging Basic Auth" : ""}"
+  comment = "SPA routing, plus Basic Auth when basic_auth_b64 is set"
   publish = true
   code = templatefile("${path.module}/functions/web-viewer-request.js.tftpl", {
     basic_auth_b64 = local.basic_auth_b64

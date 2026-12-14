@@ -73,8 +73,9 @@ audit, gitleaks, terraform validate). Merge only after review.
    gh workflow run deploy.yml -f environment=staging
    gh run watch
    ```
-3. Smoke-test as in [step 5](#5-smoke-checks) with the staging URLs. The site is behind Basic
-   Auth: use `curl -u 'fewblocksaway:<password>'` for site URLs. API URLs need no Basic Auth.
+3. Smoke-test as in [step 5](#5-smoke-checks) with the staging URLs. Since 2026-12-13 staging
+   has no edge login. If `staging_basic_auth_b64` is set again, use
+   `curl -u '<user>:<password>'` for site URLs; API URLs never need it.
 
 ## 3. Production infrastructure
 

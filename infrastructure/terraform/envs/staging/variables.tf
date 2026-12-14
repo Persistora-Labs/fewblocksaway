@@ -1,13 +1,14 @@
 # Staging inputs. Secrets (marked sensitive) go in an uncommitted terraform.tfvars only.
 
 variable "staging_basic_auth_b64" {
-  description = "SECRET. base64 of \"user:password\" required by CloudFront on every staging request, e.g. printf '%s' 'user:long-random-password' | base64. Required: staging is never public."
+  description = "SECRET, optional. base64 of \"user:password\". When set, CloudFront asks for this login on every staging request, e.g. printf '%s' 'user:long-random-password' | base64. Leave null (the default) for a staging that is reachable like production: still invite-only and noindex."
   type        = string
+  default     = null
   sensitive   = true
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9+/]{8,}={0,2}$", var.staging_basic_auth_b64)) && strcontains(try(base64decode(var.staging_basic_auth_b64), ""), ":")
-    error_message = "staging_basic_auth_b64 must be the base64 encoding of \"user:password\"."
+    condition     = var.staging_basic_auth_b64 == null || (can(regex("^[A-Za-z0-9+/]{8,}={0,2}$", var.staging_basic_auth_b64)) && strcontains(try(base64decode(var.staging_basic_auth_b64), ""), ":"))
+    error_message = "staging_basic_auth_b64 must be null or the base64 encoding of \"user:password\"."
   }
 }
 

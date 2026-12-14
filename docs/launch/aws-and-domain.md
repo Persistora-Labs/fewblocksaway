@@ -102,7 +102,7 @@ added for the beta.
 
 | Area | Setup |
 | --- | --- |
-| Hosting/CDN | Private S3 bucket behind CloudFront: Origin Access Control, PriceClass_100, HTTP/2 and HTTP/3, IPv6. A viewer-request function provides the SPA fallback (and Basic Auth on staging). Security headers come from a response headers policy (CSP, HSTS and others). The landing page is part of the SPA, so it needs no extra infrastructure. |
+| Hosting/CDN | Private S3 bucket behind CloudFront: Origin Access Control, PriceClass_100, HTTP/2 and HTTP/3, IPv6. A viewer-request function provides the SPA fallback (and Basic Auth on staging when `staging_basic_auth_b64` is set; it is off since 2026-12-13). Security headers come from a response headers policy (CSP, HSTS and others). The landing page is part of the SPA, so it needs no extra infrastructure. |
 | API routing | The web app calls the API on its own hostname (`VITE_API_URL`; `api.<domain>` once DNS is managed). HTTP API `$default` route → Lambda proxy on alias `live`. CORS allows only the site origin, plus `localhost:5173` on staging. Stage throttling is set by `api_throttling_burst_limit` and `api_throttling_rate_limit`. |
 | Signup gating | New Lambda environment variable `SIGNUP_MODE`, set from the Terraform variable `signup_mode` (default `"invite"`). A deployed API with no value also defaults to invite-only, so a deploy can never open signup by accident. |
 | New endpoints | `GET /v1/signup`, `GET /v1/invites/:code`, `POST /v1/waitlist` (public, rate-limited per hashed IP), and admin-only `/v1/admin/invites*` and `/v1/admin/waitlist*`. They use the existing table and its `gsi4` index. No schema migration. |
