@@ -2,11 +2,18 @@
 # Route 53 hosted zone. Everything is in us-east-1, which CloudFront and Cognito custom
 # domains require for ACM certificates.
 
+locals {
+  # The certificate's names, known at plan time. The validation records are keyed by these
+  # names, not by the certificate's domain_validation_options: those are unknown until the
+  # certificate exists, and for_each keys must be known when planning.
+  cert_domains = var.manage_dns ? [var.site_domain, "api.${var.site_domain}", "auth.${var.site_domain}"] : []
+}
+
 resource "aws_acm_certificate" "this" {
   count = var.manage_dns ? 1 : 0
 
-  domain_name               = var.site_domain
-  subject_alternative_names = ["api.${var.site_domain}", "auth.${var.site_domain}"]
+  domain_name               = local.cert_domains[0]
+  subject_alternative_names = slice(local.cert_domains, 1, length(local.cert_domains))
   validation_method         = "DNS"
 
   lifecycle {
@@ -15,18 +22,12 @@ resource "aws_acm_certificate" "this" {
 }
 
 resource "aws_route53_record" "cert_validation" {
-  for_each = {
-    for dvo in flatten(aws_acm_certificate.this[*].domain_validation_options) : dvo.domain_name => {
-      name   = dvo.resource_record_name
-      type   = dvo.resource_record_type
-      record = dvo.resource_record_value
-    }
-  }
+  for_each = toset(local.cert_domains)
 
   zone_id         = var.hosted_zone_id
-  name            = each.value.name
-  type            = each.value.type
-  records         = [each.value.record]
+  name            = one([for dvo in aws_acm_certificate.this[0].domain_validation_options : dvo.resource_record_name if dvo.domain_name == each.key])
+  type            = one([for dvo in aws_acm_certificate.this[0].domain_validation_options : dvo.resource_record_type if dvo.domain_name == each.key])
+  records         = [one([for dvo in aws_acm_certificate.this[0].domain_validation_options : dvo.resource_record_value if dvo.domain_name == each.key])]
   ttl             = 300
   allow_overwrite = true
 }

@@ -73,3 +73,11 @@ history is in the git log.
   `rollupOptions.output.manualChunks` to `rolldownOptions.output.codeSplitting` groups.
 - **CI and deploy actions updated:** `actions/checkout` 7, `actions/setup-node` 7,
   `hashicorp/setup-terraform` 4 and `aws-actions/configure-aws-credentials` 6.
+
+### Fixed
+
+- **Terraform: the first plan with `manage_dns = true` failed** with "Invalid for_each argument".
+  The certificate-validation records were keyed by the certificate's validation options, which
+  are unknown until the certificate exists. They are now keyed by the three hostnames
+  (`<site_domain>`, `api.` and `auth.`), which are known when planning. Found by a read-only
+  staging plan on 2026-12-13; it affects production's first DNS apply too.
