@@ -10,6 +10,7 @@ import {
   planRadiusQuery,
   snapToCell,
 } from '../src/geo';
+import { ageOn, birthDateProblem } from '../src/schemas';
 import { cleanText, extractHashtags, searchTokens, slugify, usernameProblem } from '../src/text';
 
 const CARY = { lat: 35.7915, lng: -78.7811 };
@@ -116,5 +117,24 @@ describe('text', () => {
     expect(slugify('Raleigh Badminton Players!')).toBe('raleigh-badminton-players');
     expect(slugify('Café Crème')).toBe('cafe-creme');
     expect(searchTokens('The Triangle Software Engineers')).toEqual(['triangle', 'software', 'engineers']);
+  });
+});
+
+describe('birth dates', () => {
+  const now = new Date('2026-12-13T12:00:00Z');
+
+  it('counts whole years by calendar date', () => {
+    expect(ageOn('1991-06-06', now)).toBe(35);
+    expect(ageOn('2008-12-13', now)).toBe(18);
+    expect(ageOn('2008-12-14', now)).toBe(17);
+  });
+
+  it('flags dates nobody could have, and nothing about the 18+ rule', () => {
+    expect(birthDateProblem('0199-06-06', now)).toMatch(/year/);
+    expect(birthDateProblem('1905-12-13', now)).toMatch(/year/);
+    expect(birthDateProblem('2026-12-14', now)).toMatch(/future/);
+    expect(birthDateProblem('1905-12-14', now)).toBeNull();
+    expect(birthDateProblem('1991-06-06', now)).toBeNull();
+    expect(birthDateProblem('2015-03-01', now)).toBeNull();
   });
 });

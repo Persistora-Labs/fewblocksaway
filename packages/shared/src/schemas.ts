@@ -69,6 +69,29 @@ export const locationInputSchema = z.object({
 });
 export type LocationInput = z.infer<typeof locationInputSchema>;
 
+/** Oldest age the sign-up form accepts; anything older is a typing slip, not a birth date. */
+export const MAX_AGE = 120;
+
+/** Whole years from an ISO `YYYY-MM-DD` birth date to `now`, by UTC calendar date. */
+export function ageOn(birthDate: string, now: Date): number {
+  const [y, m, d] = birthDate.split('-').map(Number) as [number, number, number];
+  let age = now.getUTCFullYear() - y;
+  if ((now.getUTCMonth() + 1) * 100 + now.getUTCDate() < m * 100 + d) age--;
+  return age;
+}
+
+/**
+ * Why a birth date cannot be anyone's real one, or null. A date input turns a year typed one
+ * digit short into 0199, and that must be corrected, not taken as an age. Nothing here
+ * says whether the person is 18 or older.
+ */
+export function birthDateProblem(birthDate: string, now: Date): string | null {
+  const age = ageOn(birthDate, now);
+  if (age < 0) return 'That date is in the future';
+  if (age > MAX_AGE) return 'Check the year: it needs all four digits';
+  return null;
+}
+
 export const onboardingSchema = z.object({
   username: usernameSchema,
   displayName: singleLine(LIMITS.displayNameMax),

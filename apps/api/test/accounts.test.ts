@@ -49,6 +49,22 @@ describe('sign-in and onboarding', () => {
     expect(dump).not.toContain('2012-01-01');
   });
 
+  it('asks to correct an impossible birth date instead of blocking the account', async () => {
+    // The clock is 2026-12-10. A date input turns 06/06/199 (a digit short) into 0199-06-06.
+    const t = setup();
+    const token = await issueDevToken(t.config, 'slip@example.test');
+    await t.call('POST', '/v1/session', { token });
+    const body = { username: 'slip_user', displayName: 'Slip', interests: ['tech'], location: { cell: CARY, areaLabel: 'Cary, NC' }, acceptTerms: true };
+    for (const birthDate of ['0199-06-06', '1899-06-06', '2026-12-11']) {
+      const res = await t.call('POST', '/v1/me/onboarding', { token, body: { ...body, birthDate } });
+      expect(res.status).toBe(400);
+      expect(res.body.error.fields.birthDate).toBeTruthy();
+    }
+    const fixed = await t.call('POST', '/v1/me/onboarding', { token, body: { ...body, birthDate: '1991-06-06' } });
+    expect(fixed.status).toBe(200);
+    expect(fixed.body.me.onboarded).toBe(true);
+  });
+
   it('keeps usernames unique and reserved names unavailable', async () => {
     const t = setup();
     await t.user('maya');

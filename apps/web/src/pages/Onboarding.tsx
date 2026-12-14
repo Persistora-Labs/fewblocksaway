@@ -1,4 +1,4 @@
-import { LIMITS, usernameProblem } from '@fewblocksaway/shared';
+import { LIMITS, MAX_AGE, birthDateProblem, usernameProblem } from '@fewblocksaway/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
@@ -41,6 +41,7 @@ export default function Onboarding() {
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [birthDateLeft, setBirthDateLeft] = useState(false);
   const [bio, setBio] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
   const [area, setArea] = useState<AreaChoice | null>(null);
@@ -51,8 +52,13 @@ export default function Onboarding() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [fatal, setFatal] = useState<string | null>(null);
 
+  const today = new Date();
+  const birthDateComplete = /^\d{4}-\d{2}-\d{2}$/.test(birthDate);
+  // A year typed one digit short arrives as 0199: catch it here, before it reaches the 18+ check.
+  const birthDateSlip = birthDateComplete ? birthDateProblem(birthDate, today) : null;
+
   const canNext = [
-    displayName.trim().length > 0 && !usernameProblem(username.trim().toLowerCase()) && /^\d{4}-\d{2}-\d{2}$/.test(birthDate),
+    displayName.trim().length > 0 && !usernameProblem(username.trim().toLowerCase()) && birthDateComplete && !birthDateSlip,
     interests.length >= 1,
     Boolean(area),
     accept,
@@ -148,8 +154,23 @@ export default function Onboarding() {
                   </div>
                 )}
               </Field>
-              <Field label="Date of birth" hint="FewBlocksAway is for adults 18+. We only store that you passed the check — never your birth date." error={errors.birthDate}>
-                {(p) => <Input {...p} required type="date" max={new Date().toISOString().slice(0, 10)} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />}
+              <Field
+                label="Date of birth"
+                hint="FewBlocksAway is for adults 18+. We only store that you passed the check — never your birth date."
+                error={errors.birthDate ?? (birthDateLeft && birthDateSlip ? birthDateSlip : undefined)}
+              >
+                {(p) => (
+                  <Input
+                    {...p}
+                    required
+                    type="date"
+                    min={`${today.getUTCFullYear() - MAX_AGE}-01-01`}
+                    max={today.toISOString().slice(0, 10)}
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                    onBlur={() => setBirthDateLeft(true)}
+                  />
+                )}
               </Field>
               <Field label="Short bio (optional)" error={errors.bio}>
                 {(p) => <TextArea {...p} className="min-h-20" maxLength={LIMITS.bioMax} placeholder="New to Cary, love trail runs and board games." value={bio} onChange={(e) => setBio(e.target.value)} />}

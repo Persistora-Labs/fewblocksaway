@@ -1,5 +1,7 @@
 import {
   DEFAULT_SETTINGS,
+  ageOn,
+  birthDateProblem,
   type PublicProfile,
   inviteCodeSchema,
   locationInputSchema,
@@ -32,13 +34,6 @@ import { keys, listPk, MEMBERS_PK } from '../store/keys';
 import { isConditionFailed } from '../store/table';
 
 const TERMS_VERSION = '2026-12-draft';
-
-export function ageOn(birthDate: string, now: Date): number {
-  const [y, m, d] = birthDate.split('-').map(Number) as [number, number, number];
-  let age = now.getUTCFullYear() - y;
-  if ((now.getUTCMonth() + 1) * 100 + now.getUTCDate() < m * 100 + d) age--;
-  return age;
-}
 
 export async function getUserByUsername(deps: Deps, username: string): Promise<UserItem | undefined> {
   const mapping = await deps.table.get(keys.username(username.toLowerCase()));
@@ -170,8 +165,10 @@ export function usersRoutes(deps: Deps) {
     const now = deps.now();
     const priv = (await deps.table.get(keys.userPrivate(v.uid))) as PrivateItem | undefined;
     if (priv?.ageBlockedAt) throw new ApiError(403, 'age_restricted', 'FewBlocksAway is for adults 18 and older.');
-    const age = ageOn(input.birthDate, now);
-    if (age < 18 || age > 120) {
+    // An impossible date (in the future, or a year typed short) is a slip to correct, not an age.
+    const problem = birthDateProblem(input.birthDate, now);
+    if (problem) throw badRequest('Please check the highlighted fields', { birthDate: problem });
+    if (ageOn(input.birthDate, now) < 18) {
       // The birth date itself is never stored; only the outcome of the check.
       await deps.table.update(keys.userPrivate(v.uid), { set: { ageBlockedAt: now.toISOString() } });
       throw new ApiError(403, 'age_restricted', 'FewBlocksAway is for adults 18 and older.');
