@@ -2,7 +2,8 @@ import { LIMITS, usernameProblem } from '@fewblocksaway/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { safeNext } from '../lib/navigation';
 import { AreaPicker, InterestPicker } from '../components/Pickers';
 import { ApiError, get, post } from '../lib/api';
 import { signOutLocal } from '../lib/auth';
@@ -34,6 +35,7 @@ function UsernameStatus({ name }: { name: string }) {
 
 export default function Onboarding() {
   const nav = useNavigate();
+  const [params] = useSearchParams();
   const setMe = useSetMe();
   const [step, setStep] = useState(0);
   const [displayName, setDisplayName] = useState('');
@@ -78,7 +80,7 @@ export default function Onboarding() {
       });
       sessionStorage.removeItem('nc.ref');
       setMe(res.me);
-      nav('/', { replace: true });
+      nav(safeNext(params.get('next')) ?? '/', { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'age_restricted') {
         setFatal(err.message);
