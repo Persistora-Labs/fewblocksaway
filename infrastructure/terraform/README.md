@@ -202,9 +202,13 @@ From `apps/api/src/config.ts` and `lambda.ts`: `STAGE`, `AUTH_MODE=cognito`,
 ## Staging access
 
 - **Reachable like production (since 2026-12-13).** At the owner's request, staging has no edge
-  login, so a small group of invited testers can use it the way they would use production.
-  What still keeps it limited: signup is invite-only (`signup_mode = "invite"`), and every
-  response carries `X-Robots-Tag: noindex, nofollow`, so search engines leave it out.
+  login, so testers can use it the way they would use production.
+- **Open signup with Google (checked 2026-12-14).** Staging runs with `signup_mode = "open"`
+  and the Google identity provider, applied by the owner per the
+  [Google signup runbook](../../docs/runbooks/google-event-signup.md): anyone can create an
+  account, with no invite. What still keeps it out of view: every web response carries
+  `X-Robots-Tag: noindex, nofollow`, so search engines leave it out. Production keeps the
+  `invite` default until the owner approves opening it.
 - **Staging data is disposable.** A rebuild (like the one on 2026-12-13) starts from empty
   tables and an empty user pool, and staging has no deletion protection. Tell testers that, and
   never copy production data into staging.

@@ -13,8 +13,10 @@ alarm_email = "alerts@example.com"
 # Local dev servers that may sign in against staging Cognito and call the staging API.
 local_dev_origins = ["http://localhost:5173"]
 
-# Signup stays invite-only ("invite") until the owner approves opening it ("open").
-# Changing it needs an apply AND an API deploy (configuration reaches traffic with a new version).
+# "invite" (the default) needs an invite for new accounts; "open" lets anyone sign up.
+# Applied staging runs "open" with Google for testers (owner-approved; see
+# docs/runbooks/google-event-signup.md). Changing it needs an apply AND an API deploy
+# (configuration reaches traffic with a new version).
 signup_mode = "invite"
 
 # Optional: only once you control the domain and its Route 53 hosted zone exists in this account.

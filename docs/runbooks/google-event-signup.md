@@ -8,7 +8,13 @@ RSVPs by itself. New staging accounts need no invite and no waitlist approval.
 **Every step that writes to Google Cloud, AWS or GitHub needs the owner's explicit approval
 first** ([AGENTS.md](../../AGENTS.md)). Production is not touched by anything here.
 
-## Why staging did not do this (checked 2026-12-13, read-only)
+**State on 2026-12-14 (read-only check):** applied on staging. The user pool has the Google
+provider, the app client allows `COGNITO` and `Google`, the `live` alias runs with
+`SIGNUP_MODE=open`, and `GET /v1/signup` returns `{"mode":"open"}`. Google sign-in with an
+existing account works. The two-account verification below has not been recorded yet; see the
+[launch readiness checklist](../launch/readiness-checklist.md#3-untested).
+
+## Why staging did not do this before (checked 2026-12-13, read-only)
 
 | Check | Staging state | Effect |
 | --- | --- | --- |

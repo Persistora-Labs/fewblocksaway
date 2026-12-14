@@ -9,6 +9,11 @@ history is in the git log.
 
 ### Added
 
+- **Launch readiness checklist** ([`docs/launch/readiness-checklist.md`](docs/launch/readiness-checklist.md)),
+  2026-12-14: what passed, what failed and was fixed, what is untested, and the owner gates,
+  with evidence for each, a launch/no-launch recommendation (no launch yet) and approval-ready
+  plans for the alarm, rollback, restore and load checks. Staging was inspected read-only.
+
 - **Project website** in `site/` (plain HTML and CSS, no build step, no scripts): what
   FewBlocksAway is, the privacy model, how it is built, AWS at a glance, status and roadmap, plus
   an architecture page. `.github/workflows/pages.yml` publishes it to GitHub Pages at
@@ -49,6 +54,13 @@ history is in the git log.
   runbooks.
 
 ### Changed
+
+- **Docs match staging's real state** (2026-12-14). The README, roadmap, project website,
+  Terraform README, staging `terraform.tfvars.example`, launch plan (v1.3) and Google signup
+  runbook now say that staging is an open beta for testers with Google sign-in, that production
+  will start invite-only, and exactly which staging checks are still unverified. They also name
+  the unreviewed legal drafts and the missing mailboxes as owner gates. Nothing about signup
+  access changed.
 
 - **Staging is reachable like production** (2026-12-13, at the owner's request), so a few invited
   testers can use it. `staging_basic_auth_b64` is now optional and unset, so CloudFront no
@@ -94,6 +106,13 @@ history is in the git log.
   which nothing called.
 
 ### Fixed
+
+- **A blocked person no longer sees the blocker's profile.** Before, `GET /v1/users/:username`
+  answered the blocked side with the basics and `isBlocked: true`, so the web app told them
+  "You blocked this account" and offered to unblock. That revealed the block and blamed the
+  wrong person. They now get "Profile not found", like the blocker's posts and activities, and
+  `isBlocked` only reports a block the viewer made. Integration test in
+  `apps/api/test/safety.test.ts`.
 
 - **Staging QA, landing page and Home feed (2026-12-14).**
   - The signed-out landing header overflowed narrow phones (about 367px of content at 320px)

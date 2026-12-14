@@ -67,7 +67,7 @@
               <li>Free</li>
               <li>Adults 18+</li>
               <li>Works in your phone’s browser</li>
-              <li>Invite-only beta first, in Morrisville &amp; Cary, NC</li>
+              <li>Starting in Morrisville &amp; Cary, NC</li>
             </ul>
           </div>
 
@@ -294,7 +294,7 @@
           <div class="section-title">
             <p class="eyebrow">Status</p>
             <h2 id="status-title">Pre-launch, and honest about it</h2>
-            <p>The full product runs locally and is covered by tests. Staging runs on its own domain for a few invited testers; production does not exist yet.</p>
+            <p>The full product runs locally and is covered by tests. Staging runs on its own domain as an open beta for testers: anyone can sign up, and its data can be wiped. Production does not exist yet, and the privacy policy and terms are drafts awaiting legal review.</p>
           </div>
 
           <div class="table-wrap">
@@ -307,7 +307,9 @@
                 <tr><th scope="row">Web app</th><td>Verified: type-check, production build, and flows checked by hand on desktop and mobile, light and dark</td></tr>
                 <tr><th scope="row">Local load</th><td>Verified: about 1.6–1.8k requests/s on one process, p95 8 ms at concurrency 10 (application layer only)</td></tr>
                 <tr><th scope="row">Terraform</th><td>Account and staging roots applied; production planned, not applied</td></tr>
-                <tr><th scope="row">DynamoDB, Cognito and Lambda in AWS</th><td>Partly verified in staging: the API health check and the sign-in page work. A real sign-in and DynamoDB are not verified yet.</td></tr>
+                <tr><th scope="row">DynamoDB, Cognito and Lambda in AWS</th><td>Partly verified in staging: Google sign-in with an existing account, Home, Explore and activity pages work. New accounts, email sign-in, password reset, writes, media, load, alarm delivery and restore drills are not verified yet.</td></tr>
+                <tr><th scope="row">Security headers</th><td>Verified in staging: CSP, HSTS, CORS and noindex</td></tr>
+                <tr><th scope="row">Legal texts</th><td>Drafts, not yet in effect; legal review pending</td></tr>
               </tbody>
             </table>
           </div>
@@ -324,7 +326,7 @@
               <span class="num" aria-hidden="true">1</span>
               <div>
                 <h3>Staging <span class="pill warn">In progress</span></h3>
-                <p>Account and staging infrastructure applied; staging runs on its interim domain and deploys from <code>main</code>. Next: Google and Apple sign-in, then verify sign-in, DynamoDB, media, headers, alarms, load and a restore drill in staging.</p>
+                <p>Account and staging infrastructure applied; staging runs on its interim domain as an open beta for testers, with Google sign-in, and deploys from <code>main</code>. Next: verify new-account and email sign-in, writes, media, alarms, load, and rollback and restore drills in staging.</p>
               </div>
             </li>
             <li>

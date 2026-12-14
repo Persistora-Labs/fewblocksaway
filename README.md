@@ -6,14 +6,14 @@ FewBlocksAway is a free, location-aware community for meeting people close by: p
 
 Built by [Persistora Labs](https://github.com/Persistora-Labs).
 
-| | Address | State (2026-12-13) |
+| | Address | State (2026-12-14) |
 | --- | --- | --- |
 | Project website (GitHub Pages) | [persistora-labs.github.io/fewblocksaway](https://persistora-labs.github.io/fewblocksaway/) | ✅ Live since 2026-12-13. Built from [`site/`](site) by the [Pages workflow](.github/workflows/pages.yml) on each push to `main` that changes it. |
-| App domain (interim) | `fewblocksaway.persistoralab.com`, with `api.` and `auth.` in front for the API and sign-in; staging at `staging.fewblocksaway.persistoralab.com` | Decided 2026-12-13. ✅ **Staging is live** at [staging.fewblocksaway.persistoralab.com](https://staging.fewblocksaway.persistoralab.com) since 2026-12-13. Like production it has no site-wide login: joining needs an invite, and search engines are told not to index it. Its data can be wiped by a rebuild. Production is not applied yet, so `fewblocksaway.persistoralab.com` itself does not resolve. |
+| App domain (interim) | `fewblocksaway.persistoralab.com`, with `api.` and `auth.` in front for the API and sign-in; staging at `staging.fewblocksaway.persistoralab.com` | Decided 2026-12-13. ✅ **Staging is live** at [staging.fewblocksaway.persistoralab.com](https://staging.fewblocksaway.persistoralab.com) since 2026-12-13, as an **open beta for testers**: anyone can sign up with Google or email, no invite needed (signup mode `open`, checked 2026-12-14). Search engines are told not to index it, and its data can be wiped by a rebuild. Production is not applied yet, so `fewblocksaway.persistoralab.com` itself does not resolve; when it is created, its signup starts invite-only. |
 | Planned domain | `fewblocksaway.com` | Available, but Route 53 rejected its registration twice on 2026-12-13; it waits on AWS Support or another registrar. |
 | Source code | [github.com/Persistora-Labs/fewblocksaway](https://github.com/Persistora-Labs/fewblocksaway) | Public, [Apache-2.0](LICENSE) |
 
-> **Status: pre-launch, Phase 1 (staging).** The full product runs locally and is covered by tests. Staging runs on its own domain for a few invited testers; production does not exist yet. See [what's verified](#whats-verified) and the [next phases](#next-phases).
+> **Status: pre-launch, Phase 1 (staging). Not ready for a public launch.** The full product runs locally and is covered by tests. Staging runs on its own domain as an open beta for testers; production does not exist yet, and the legal texts are unreviewed drafts. See the [launch readiness checklist](docs/launch/readiness-checklist.md), [what's verified](#whats-verified) and the [next phases](#next-phases).
 
 ## Features
 
@@ -25,7 +25,7 @@ Built by [Persistora Labs](https://github.com/Persistora-Labs).
   - Search across activities, circles, people and #tags.
   - People near you (mutual opt-in, ≤ 25 mi).
   - City landing pages.
-- **Invite-only beta:** invite links with use limits and expiry, a privacy-minimal waitlist, and admin tools to issue and revoke invites.
+- **Signup modes:** `invite` (the default for every deployed environment) needs an invite link with use limits and expiry, offers a privacy-minimal waitlist, and gives admins tools to issue and revoke invites. `open` lets anyone sign up; staging runs in `open` mode for testers. The landing page follows the mode the API reports.
 - **Safety:** 18+, block, report, auto-hide after 3 reports, moderation queue, emergency takedown, audit log, rate limits.
 - **Privacy:**
   - Location is snapped to ~1 km on the device, and distances are buckets ("Within 5 mi").
@@ -94,7 +94,7 @@ tests/load        Load test script
 
 | Topic | Documents |
 | --- | --- |
-| Product | [PRD](docs/product/prd.md) · [Competitive analysis](docs/product/competitive-analysis.md) · [MVP prioritization](docs/product/mvp-prioritization.md) · [Launch plan v1](docs/launch/launch-plan-v1.md) · [Launch & growth](docs/growth/launch-plan.md) · [Roadmap](ROADMAP.md) · [Backlog](docs/backlog.md) |
+| Product | [PRD](docs/product/prd.md) · [Competitive analysis](docs/product/competitive-analysis.md) · [MVP prioritization](docs/product/mvp-prioritization.md) · [Launch readiness checklist](docs/launch/readiness-checklist.md) · [Launch plan v1](docs/launch/launch-plan-v1.md) · [Launch & growth](docs/growth/launch-plan.md) · [Roadmap](ROADMAP.md) · [Backlog](docs/backlog.md) |
 | Architecture | [Overview](docs/architecture/overview.md) · [AWS architecture](docs/architecture/aws.md) · [Data model](docs/architecture/data-model.md) · [API spec](docs/api/api-spec.md) · [Scaling plan](docs/architecture/scaling-plan.md) · [Infrastructure assessment](docs/architecture/infrastructure-assessment.md) · [ADRs](docs/adr) |
 | Security & ops | [Threat model](docs/security/threat-model.md) · [Cost estimate](docs/operations/cost-estimate.md) · [AWS, domain and costs](docs/launch/aws-and-domain.md) · [Runbooks](docs/runbooks) · [Terraform](infrastructure/terraform/README.md) |
 | Legal (drafts, not in effect) | [Privacy](docs/legal/privacy-policy.md) · [Terms](docs/legal/terms-of-service.md) · [Community guidelines](docs/legal/community-guidelines.md) |
@@ -105,9 +105,11 @@ tests/load        Load test script
 | --- | --- |
 | API behavior | ✅ Integration tests through HTTP with the in-memory table |
 | Web app | ✅ Type-check and production build; flows checked by hand in a browser (desktop and mobile, light and dark) |
-| Landing page and invite-only signup | ✅ Integration tests (`apps/api/test/beta.test.ts`); checked by hand in a browser against the local API in invite mode (desktop and 375 px) |
+| Landing page and signup modes | ✅ Integration tests (`apps/api/test/beta.test.ts`, `event-signup.test.ts`); checked in a browser against the local API in invite and open mode (desktop and 375 px). Staging shows the open-mode page. |
+| Local end-to-end flows | ✅ 2026-12-14: onboarding and age gate, return to a shared activity after sign-up, activities, posts with images (metadata stripped), private circles, blocks, reports, export and deletion, against the local API (dev sign-in). See the [checklist](docs/launch/readiness-checklist.md#1-passed). |
 | Local load | ✅ ~1.6–1.8k req/s on one process, p95 8 ms at concurrency 10 (application layer only) |
-| DynamoDB adapter, Cognito sign-in, Lambda in AWS | 🟡 On staging (2026-12-13), the Lambda answers `/v1/health` on `api.staging.…` with the right CORS origin, and the hosted sign-in page on `auth.staging.…` loads and returns to the app's callback. A real sign-in and the DynamoDB adapter are not verified yet. |
+| DynamoDB adapter, Cognito sign-in, Lambda in AWS | 🟡 On staging (2026-12-14), Google sign-in with an existing account, the signed-in Home, Explore and activity details worked, so the DynamoDB adapter serves reads. **Not verified yet:** a brand-new account, email/password sign-up and password reset, writes (activities, posts, circles, media through CloudFront), the load test, alarm delivery, and rollback and restore drills. |
+| Security headers, CORS, `noindex` on staging | ✅ Checked 2026-12-14 ([checklist](docs/launch/readiness-checklist.md#staging-read-only-2026-12-14)) |
 | Terraform | 🟡 `envs/staging` rebuilt under the new name with `manage_dns` on (2026-12-13: 67 added, 46 destroyed). `envs/account` applied 2026-12-11; its budget and cost-anomaly resources still carry the pre-rename names. `envs/production` planned read-only (51 creates), not applied. |
 | Staging deploy | ✅ A manual deploy to the rebuilt staging passed on 2026-12-13, API smoke test included. Pushes to `main` deploy to staging after CI passes. |
 | Project website | ✅ Published to GitHub Pages; home and architecture pages load with no console errors |
@@ -131,11 +133,12 @@ Steps marked **owner** change GitHub settings, DNS or AWS and need the owner's e
 1. ✅ **Turn on GitHub Pages** (done 2026-12-13): source GitHub Actions; the repository's website link points to the site.
 2. ✅ **Decide the domain** (done 2026-12-13): `fewblocksaway.persistoralab.com` for now, in the `persistoralab.com` zone the account already has. `fewblocksaway.com` follows once AWS Support or another registrar lets it be registered. The [cutover steps](docs/launch/aws-and-domain.md#cutover-once-the-domain-is-controlled) point the app, API and sign-in at a domain.
 3. ✅ **Rebuild staging** (done 2026-12-13, with the owner's approval): `envs/staging` re-created under the new name with `manage_dns = true` and `SIGNUP_MODE=invite`. Staging is at `https://staging.fewblocksaway.persistoralab.com`, the API at `api.staging.…` and sign-in at `auth.staging.…`. The deploy role trusts the renamed repository, the GitHub `staging` environment variables point at the new resources, and a deploy passed. Staging data started empty (it held no accounts).
-4. **Confirm the staging alarm email** (owner): the rebuild created a new SNS email subscription; accept it from the inbox, or alarms send nothing.
+4. **Confirm the staging alarm email** (owner): the rebuild created a new SNS email subscription, still `PendingConfirmation` on 2026-12-14; accept it from the inbox, or alarms send nothing.
 5. **Rename the account-wide resources** (owner): plan and apply `envs/account` so the budget, cost-anomaly monitor and its subscription take the new name. Also move the Terraform state to a bucket and keys with the new name (`terraform init -migrate-state`). Until then, `backend.hcl` must use the existing pre-rename state keys (ask the owner), not the keys in `backend.hcl.example`: a fresh key starts from empty state and would plan to create everything twice.
-6. **Configure Google and Apple sign-in** in Cognito (owner). Use the `auth.staging.…` redirect URL.
-7. **Verify in staging:** Cognito sign-in, the DynamoDB adapter, media upload through CloudFront, CSP and security headers, alarms, the load test (p95 < 300 ms at 100 req/s) and a point-in-time restore drill. Record the evidence in the repository.
+6. 🟡 **Google and Apple sign-in** (owner). Google is configured on staging, with open signup ([runbook](docs/runbooks/google-event-signup.md)); sign-in with an existing account worked on 2026-12-14. Apple is not configured.
+7. **Verify in staging:** new-account and email sign-in, password reset, writes through the DynamoDB adapter, media upload through CloudFront, alarm delivery, the load test (p95 < 300 ms at 100 req/s), and rollback and point-in-time restore drills. Headers, CORS and `noindex` are done. Evidence and the approval-ready plans are in the [launch readiness checklist](docs/launch/readiness-checklist.md).
 8. **Review** the [launch plan](docs/launch/launch-plan-v1.md) and the [draft messages](docs/launch/messages-draft.md) (owner).
+9. **Legal and mailboxes** (owner, before anyone beyond testers): legal review of the privacy policy, terms and guidelines, and working support, privacy and safety mailboxes. The drafts name addresses on `fewblocksaway.com`, which is not registered, so they cannot receive mail yet.
 
 Phase 1 is done when step 7 is verified. The matching issues are drafted, not filed, in the [backlog](docs/backlog.md) under "Milestone: Staging".
 

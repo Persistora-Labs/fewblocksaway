@@ -281,14 +281,26 @@ export function usersRoutes(deps: Deps) {
 
   // ---- Profiles ----------------------------------------------------------------------------
 
+  /**
+   * Which way a block runs between the viewer and a profile's owner. A person someone has blocked
+   * gets "Profile not found", like that person's posts and activities, so the block is neither
+   * revealed nor mistaken for one of their own. The blocker still sees the basics, to unblock.
+   */
+  async function blockState(viewerUid: string | undefined, ownerId: string) {
+    if (!viewerUid || viewerUid === ownerId) return { iBlocked: false, blockedMe: false };
+    const [mine, theirs] = await Promise.all([deps.table.get(keys.block(viewerUid, ownerId)), deps.table.get(keys.block(ownerId, viewerUid))]);
+    if (theirs && !mine) throw notFound('Profile not found');
+    return { iBlocked: Boolean(mine), blockedMe: Boolean(theirs) };
+  }
+
   r.get('/users/:username', async (c) => {
     const viewer = c.get('viewer');
     const u = await getUserByUsername(deps, c.req.param('username'));
     if (!u || !u.onboarded) throw notFound('Profile not found');
     if (u.status !== 'active' && viewer?.uid !== u.id && viewer?.role !== 'admin') throw notFound('Profile not found');
-    const blocks = await loadBlockSet(deps, viewer?.uid);
+    const { iBlocked, blockedMe } = await blockState(viewer?.uid, u.id);
     const isSelf = viewer?.uid === u.id;
-    const blocked = blocks.has(u.id);
+    const blocked = iBlocked || blockedMe;
     const vis = u.settings.profileVisibility;
     const full = isSelf || (!blocked && (vis === 'public' || (vis === 'members' && Boolean(viewer))));
     const following = viewer && !isSelf ? await deps.table.get(keys.follow(viewer.uid, u.id)) : undefined;
@@ -302,7 +314,8 @@ export function usersRoutes(deps: Deps) {
       followingCount: full ? u.followingCount : 0,
       isFollowing: Boolean(following),
       isSelf,
-      isBlocked: blocked,
+      // Only a block the viewer made: the web app offers "Unblock" for it.
+      isBlocked: iBlocked,
       visibility: full ? 'full' : 'limited',
     };
     return c.json({ profile, canFollow: !isSelf && !blocked && u.settings.allowFollows && Boolean(viewer) });
@@ -313,10 +326,10 @@ export function usersRoutes(deps: Deps) {
     const u = await getUserByUsername(deps, c.req.param('username'));
     if (!u) throw notFound('Profile not found');
     if (u.status !== 'active' && viewer?.uid !== u.id && viewer?.role !== 'admin') throw notFound('Profile not found');
-    const blocks = await loadBlockSet(deps, viewer?.uid);
+    const { iBlocked, blockedMe } = await blockState(viewer?.uid, u.id);
     const vis = u.settings.profileVisibility;
     const isSelf = viewer?.uid === u.id;
-    if (!isSelf && (blocks.has(u.id) || vis === 'private' || (vis === 'members' && !viewer))) {
+    if (!isSelf && (iBlocked || blockedMe || vis === 'private' || (vis === 'members' && !viewer))) {
       return c.json({ items: [], cursor: null });
     }
     const after = deps.cursors.decode<string>('user-posts', c.req.query('cursor'));
@@ -340,9 +353,9 @@ export function usersRoutes(deps: Deps) {
     const u = await getUserByUsername(deps, c.req.param('username'));
     if (!u) throw notFound('Profile not found');
     if (u.status !== 'active' && viewer?.uid !== u.id && viewer?.role !== 'admin') throw notFound('Profile not found');
-    const blocks = await loadBlockSet(deps, viewer?.uid);
+    const { iBlocked, blockedMe } = await blockState(viewer?.uid, u.id);
     const vis = u.settings.profileVisibility;
-    if (viewer?.uid !== u.id && (blocks.has(u.id) || vis === 'private' || (vis === 'members' && !viewer))) {
+    if (viewer?.uid !== u.id && (iBlocked || blockedMe || vis === 'private' || (vis === 'members' && !viewer))) {
       return c.json({ items: [], cursor: null });
     }
     const floor = new Date(deps.now().getTime() - 2 * 3600_000).toISOString();
