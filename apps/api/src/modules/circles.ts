@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { LIMITS, PEOPLE_CELL_PRECISION, circleInputSchema, searchTokens, slugify } from '@fewblocksaway/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -345,7 +345,8 @@ export function circlesRoutes(deps: Deps) {
   // ---- Invite links: a moderator shares a link; whoever opens it can join without approval ----
 
   const INVITE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
-  const newCircleInviteCode = () => [...randomBytes(16)].map((b) => INVITE_ALPHABET[b % INVITE_ALPHABET.length]).join('');
+  // randomInt is uniform (rejection sampling); `byte % 31` would favour some letters.
+  const newCircleInviteCode = () => Array.from({ length: 16 }, () => INVITE_ALPHABET[randomInt(INVITE_ALPHABET.length)]).join('');
   const circleInviteSchema = z.object({ maxUses: z.number().int().min(1).max(200), expiresInDays: z.number().int().min(1).max(30) });
   const inviteState = (inv: Record<string, unknown> | undefined, now: string): 'ok' | 'not_found' | 'expired' | 'used_up' | 'revoked' => {
     if (!inv) return 'not_found';
