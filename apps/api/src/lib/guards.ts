@@ -14,6 +14,8 @@ export const LIMITS = {
   post: { limit: 10, windowSec: 3600 },
   comment: { limit: 60, windowSec: 3600 },
   activity: { limit: 10, windowSec: 86400 },
+  /** Organizer edits notify everyone going, so they are capped like other notifying actions. */
+  activityEdit: { limit: 20, windowSec: 86400 },
   circle: { limit: 5, windowSec: 86400 },
   follow: { limit: 100, windowSec: 86400 },
   report: { limit: 20, windowSec: 86400 },
@@ -35,12 +37,13 @@ export const LIMITS = {
 
 export type LimitName = keyof typeof LIMITS;
 
-export async function rateLimit(deps: Deps, name: LimitName, subject: string, factor = 1): Promise<void> {
+/** `cost` lets one request spend several units (a recurring series counts more than one activity). */
+export async function rateLimit(deps: Deps, name: LimitName, subject: string, factor = 1, cost = 1): Promise<void> {
   const { limit, windowSec } = LIMITS[name];
   const nowSec = Math.floor(deps.now().getTime() / 1000);
   const window = Math.floor(nowSec / windowSec);
   const item = await deps.table.update(keys.rate(name, subject, String(window)), {
-    add: { count: 1 },
+    add: { count: cost },
     set: { ttl: (window + 1) * windowSec + 300 },
   });
   if ((item.count as number) > Math.max(1, Math.floor(limit * factor))) throw tooMany();

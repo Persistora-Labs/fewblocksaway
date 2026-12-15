@@ -15,8 +15,16 @@ import type { Key } from '../store/table';
 import { isConditionFailed } from '../store/table';
 import { removePost } from './posts';
 
-/** Distinct reporters needed before content is hidden pending review. */
+/** Distinct established reporters needed before content is hidden pending review. */
 export const AUTO_HIDE_THRESHOLD = 3;
+
+/**
+ * Coordinated false reporting: a burst of throwaway accounts must not be able to hide someone's
+ * post. Reports from accounts younger than this still reach the moderation queue, but do not
+ * count toward the automatic hide. Content a moderator has cleared (restored, or a report
+ * dismissed while it was visible) is never auto-hidden again; new reports only queue it.
+ */
+export const AUTO_HIDE_MIN_REPORTER_AGE_MS = 24 * 3600_000;
 
 type TargetType = ReportItem['targetType'];
 
@@ -88,10 +96,11 @@ export function safetyRoutes(deps: Deps) {
     if (target.ownerId === v.uid) throw badRequest('You cannot report your own content');
     const now = deps.now().toISOString();
     const id = newId();
+    const established = deps.now().getTime() - Date.parse(v.createdAt) >= AUTO_HIDE_MIN_REPORTER_AGE_MS;
     try {
       await deps.table.transact([
         {
-          put: { ...keys.reportBy(input.targetType, input.targetId, v.uid), type: 'report_ref', reportId: id, createdAt: now },
+          put: { ...keys.reportBy(input.targetType, input.targetId, v.uid), type: 'report_ref', reportId: id, createdAt: now, counts: established },
           condition: { notExists: 'pk' },
         },
         {
@@ -118,9 +127,11 @@ export function safetyRoutes(deps: Deps) {
     }
 
     // Community safety valve: several independent reports hide content until a moderator looks.
-    const reporters = await deps.table.query({ pk: `REPORTED#${input.targetType}#${input.targetId}`, limit: AUTO_HIDE_THRESHOLD + 1 });
+    const reporters = await deps.table.query({ pk: `REPORTED#${input.targetType}#${input.targetId}`, limit: 200 });
+    const counted = reporters.items.filter((ref) => ref.counts !== false).length;
     const status = String(target.item.status ?? '');
-    if (reporters.items.length >= AUTO_HIDE_THRESHOLD && input.targetType !== 'user' && ['published', 'scheduled', 'active'].includes(status)) {
+    const cleared = Boolean(target.item.moderatorClearedAt);
+    if (counted >= AUTO_HIDE_THRESHOLD && !cleared && input.targetType !== 'user' && ['published', 'scheduled', 'active'].includes(status)) {
       await setContentStatus(deps, input.targetType, target, 'hidden');
       await audit(deps, { actor: null, action: 'content.auto_hide', targetType: input.targetType, targetId: input.targetId });
     }
@@ -175,6 +186,11 @@ export function safetyRoutes(deps: Deps) {
       if (input.action === 'remove_content') await setContentStatus(deps, rep.targetType, target, 'removed');
       if (input.action === 'restore_content') await setContentStatus(deps, rep.targetType, target, 'restore');
       if (input.action === 'suspend_user' && target.ownerId) await setUserStatus(deps, target.ownerId, 'suspended');
+      // A moderator looked and kept it up: later report waves queue it instead of hiding it.
+      const keptUp = input.action === 'restore_content' || (input.action === 'dismiss' && target.item.status !== 'removed');
+      if (keptUp && rep.targetType !== 'user') {
+        await deps.table.update(target.key, { set: { moderatorClearedAt: deps.now().toISOString() } });
+      }
     }
     // A decision resets the auto-hide count and lets members report the target again later.
     const refs = await queryAll(deps, { pk: `REPORTED#${rep.targetType}#${rep.targetId}` }, 1000);

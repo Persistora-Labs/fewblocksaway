@@ -39,6 +39,22 @@ curl -fsS https://<api host>/v1/health
 
 Re-run the deploy workflow on the previous good commit ("Run workflow" → pick the commit's branch or tag). Every build is reproducible from git.
 
+### Rolling back across the meetups change (waitlists, series, saves)
+
+The change adds item types (`WAIT#`, `SAVEACT#`) and optional activity fields
+(`waitlistCount`, `seriesId`, `seriesEvery`), and no migration. An older API ignores them, so
+rolling the API alias back is safe for data, with these effects until the next deploy:
+
+- People on a waitlist stay listed but are **not promoted** when a spot frees up; nobody is told.
+  After rolling forward again, the next leave or capacity change promotes them.
+- Saved activities disappear from the UI but stay stored, and come back after rolling forward.
+- Each date of a recurring series remains a normal activity; only "cancel this and later dates"
+  is lost.
+- Roll the web app back together with the API: the new web build calls endpoints the older API
+  does not have (`/waitlist`, `/save`, `PATCH`), which would fail with `404`.
+
+No data clean-up is needed in either direction.
+
 ## Roll back infrastructure
 
 Revert the Terraform change in git, then `terraform plan` → review → `terraform apply`. These need explicit approval.

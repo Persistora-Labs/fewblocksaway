@@ -55,6 +55,13 @@ export interface ActivityView {
   circle: { id: string; name: string; slug: string } | null;
   joined: boolean;
   isOrganizer: boolean;
+  /** The viewer is on this activity's waitlist (it was full when they asked). */
+  waitlisted: boolean;
+  waitlistCount: number;
+  /** The viewer saved it ("Interested") to decide later. Saving tells nobody else. */
+  saved: boolean;
+  /** Set on every occurrence of a recurring activity; null for one-off activities. */
+  series: { id: string; every: 'week' | '2weeks' } | null;
   createdAt: string;
   shareUrl: string;
 }

@@ -107,10 +107,15 @@ export async function loadCircles(deps: Deps, ids: Iterable<string | null>): Pro
 const circleRef = (c: CircleItem | undefined) => (c ? { id: c.id, name: c.name, slug: c.slug } : null);
 
 export async function activityViews(deps: Deps, viewer: Viewer | null, items: ActivityItem[]): Promise<ActivityView[]> {
-  const [users, circles, joined] = await Promise.all([
+  const [users, circles, joined, waiting, saves] = await Promise.all([
     loadUsers(deps, items.map((a) => a.organizerId)),
     loadCircles(deps, items.map((a) => a.circleId)),
     viewer ? existing(deps, items.map((a) => keys.participant(a.id, viewer.uid))) : Promise.resolve(new Set<string>()),
+    // Only activities with someone waiting can have the viewer on their waitlist: no extra reads otherwise.
+    viewer
+      ? existing(deps, items.filter((a) => (a.waitlistCount ?? 0) > 0).map((a) => keys.activityWaitlist(a.id, viewer.uid)))
+      : Promise.resolve(new Set<string>()),
+    viewer ? existing(deps, items.map((a) => keys.saveActivity(viewer.uid, a.id))) : Promise.resolve(new Set<string>()),
   ]);
   return items.map((a) => ({
     id: a.id,
@@ -131,6 +136,10 @@ export async function activityViews(deps: Deps, viewer: Viewer | null, items: Ac
     circle: circleRef(circles.get(a.circleId ?? '')),
     joined: viewer ? has(joined, keys.participant(a.id, viewer.uid)) : false,
     isOrganizer: viewer?.uid === a.organizerId,
+    waitlisted: viewer ? has(waiting, keys.activityWaitlist(a.id, viewer.uid)) : false,
+    waitlistCount: Math.max(0, a.waitlistCount ?? 0),
+    saved: viewer ? has(saves, keys.saveActivity(viewer.uid, a.id)) : false,
+    series: a.seriesId && a.seriesEvery ? { id: a.seriesId, every: a.seriesEvery } : null,
     createdAt: a.createdAt,
     shareUrl: `${deps.config.publicBaseUrl}/a/${a.id}`,
   }));

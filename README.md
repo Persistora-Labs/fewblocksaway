@@ -17,7 +17,12 @@ Built by [Persistora Labs](https://github.com/Persistora-Labs).
 
 ## Features
 
-- **Activities:** create, join or leave; spots limit; discussion; cancel. "Happening near you" leads the home screen.
+- **Activities:** create, join or leave; spots limit; discussion; cancel. "Happening near you" leads the home screen, your interests first.
+  - Quick-start templates for badminton, tennis, pickleball, cricket, hiking, fitness, board games, coding, coffee, networking and community events.
+  - Weekly or every-two-weeks series (up to 8 dates); cancel one date or the rest.
+  - Waitlist when full, with automatic promotion and a notification.
+  - Organizer edits (participants notified), saved activities, "Your plans" on Home.
+  - Calendar file (.ics) with a reminder, and share links for WhatsApp, Text and Email.
 - **Feeds:** Nearby, Following, For you (shared interests), Trending, Global. Posts support images, hashtags, reactions, comments and saves.
 - **Circles:** public, or private with approval; owners/moderators; rules; circle posts and activities.
 - **Discovery:**
@@ -26,7 +31,7 @@ Built by [Persistora Labs](https://github.com/Persistora-Labs).
   - People near you (mutual opt-in, ≤ 25 mi).
   - City landing pages.
 - **Signup modes:** `invite` (the default for every deployed environment) needs an invite link with use limits and expiry, offers a privacy-minimal waitlist, and gives admins tools to issue and revoke invites. `open` lets anyone sign up; staging runs in `open` mode for testers. The landing page follows the mode the API reports.
-- **Safety:** 18+, block, report, auto-hide after 3 reports, moderation queue, emergency takedown, audit log, rate limits.
+- **Safety:** 18+, block, report, auto-hide after 3 reports from accounts at least a day old (not again after a moderator cleared it), moderation queue, emergency takedown, audit log, rate limits.
 - **Privacy:**
   - Location is snapped to ~1 km on the device, and distances are buckets ("Within 5 mi").
   - Image metadata (including GPS) is stripped.
@@ -58,6 +63,7 @@ Local data lives in `.data/` (git-ignored). Delete it, or run `npm run seed -- -
 | `npm run typecheck` | TypeScript across all workspaces |
 | `npm run lint` | ESLint |
 | `npm run build` | Lambda bundle (`apps/api/dist`) + web build (`apps/web/dist`) |
+| `npm run e2e` | Playwright journeys (desktop and phone) against a throwaway local API on port 8790 and web on 5190. First run `npx playwright install chromium`, or set `PW_CHANNEL=msedge` to use an installed Edge. |
 | `npm run load` | Read-path load test against the local API (see the [scaling plan](docs/architecture/scaling-plan.md)) |
 
 ## AWS
@@ -94,9 +100,9 @@ tests/load        Load test script
 
 | Topic | Documents |
 | --- | --- |
-| Product | [PRD](docs/product/prd.md) · [Competitive analysis](docs/product/competitive-analysis.md) · [MVP prioritization](docs/product/mvp-prioritization.md) · [Launch readiness checklist](docs/launch/readiness-checklist.md) · [Launch plan v1](docs/launch/launch-plan-v1.md) · [Launch & growth](docs/growth/launch-plan.md) · [Roadmap](ROADMAP.md) · [Backlog](docs/backlog.md) |
+| Product | [PRD](docs/product/prd.md) · [Competitive analysis](docs/product/competitive-analysis.md) · [MVP prioritization](docs/product/mvp-prioritization.md) · [Launch readiness checklist](docs/launch/readiness-checklist.md) · [Launch plan v1](docs/launch/launch-plan-v1.md) · [Launch & growth](docs/growth/launch-plan.md) · [NC private beta](docs/growth/nc-private-beta.md) · [Roadmap](ROADMAP.md) · [Backlog](docs/backlog.md) |
 | Architecture | [Overview](docs/architecture/overview.md) · [AWS architecture](docs/architecture/aws.md) · [Data model](docs/architecture/data-model.md) · [API spec](docs/api/api-spec.md) · [Scaling plan](docs/architecture/scaling-plan.md) · [Infrastructure assessment](docs/architecture/infrastructure-assessment.md) · [ADRs](docs/adr) |
-| Security & ops | [Threat model](docs/security/threat-model.md) · [Cost estimate](docs/operations/cost-estimate.md) · [AWS, domain and costs](docs/launch/aws-and-domain.md) · [Runbooks](docs/runbooks) · [Terraform](infrastructure/terraform/README.md) |
+| Security & ops | [Threat model](docs/security/threat-model.md) · [Beta security review](docs/security/beta-security-review.md) · [Cost estimate](docs/operations/cost-estimate.md) · [AWS, domain and costs](docs/launch/aws-and-domain.md) · [Runbooks](docs/runbooks) · [Terraform](infrastructure/terraform/README.md) |
 | Legal (drafts, not in effect) | [Privacy](docs/legal/privacy-policy.md) · [Terms](docs/legal/terms-of-service.md) · [Community guidelines](docs/legal/community-guidelines.md) |
 
 ## What's verified
@@ -107,7 +113,9 @@ tests/load        Load test script
 | Web app | ✅ Type-check and production build; flows checked by hand in a browser (desktop and mobile, light and dark) |
 | Landing page and signup modes | ✅ Integration tests (`apps/api/test/beta.test.ts`, `event-signup.test.ts`); checked in a browser against the local API in invite and open mode (desktop and 375 px). Staging shows the open-mode page. |
 | Local end-to-end flows | ✅ 2026-12-14: onboarding and age gate, return to a shared activity after sign-up, activities, posts with images (metadata stripped), private circles, blocks, reports, export and deletion, against the local API (dev sign-in). See the [checklist](docs/launch/readiness-checklist.md#1-passed). |
-| Local load | ✅ ~1.6–1.8k req/s on one process, p95 8 ms at concurrency 10 (application layer only) |
+| Browser journeys (Playwright) | ✅ 2026-12-14: 12 passed (6 journeys × desktop and phone): landing, sign-up → onboarding → first activity in under a minute, waitlist promotion, save + calendar file + share links, expired session, export and deletion. Local API only; the CI job is new and has not run yet. |
+| Lighthouse (mobile, local production build) | ✅ 2026-12-14: landing 92 performance, 100 accessibility, 100 best practices, 100 SEO (LCP 2.6 s); `/privacy` 91/100/100/100. Staging landing before this change: 97/96/96/66 (SEO low because staging is `noindex`). |
+| Local load | ✅ ~1.6–1.8k req/s on one process, p95 8 ms at concurrency 10 (application layer only). Re-run 2026-12-14 on a busy machine: 825 req/s, p95 19 ms, 0 errors. |
 | DynamoDB adapter, Cognito sign-in, Lambda in AWS | 🟡 On staging (2026-12-14), Google sign-in with an existing account, the signed-in Home, Explore and activity details worked, so the DynamoDB adapter serves reads. **Not verified yet:** a brand-new account, email/password sign-up and password reset, writes (activities, posts, circles, media through CloudFront), signed-in load, and alarm email delivery. |
 | Staging operations drills | ✅ 2026-12-14, owner-approved: the alarm action fires, an API rollback takes about 5 s, and a PITR restore took about 4 minutes and matched the live table. ❌ At 100 req/s, requests are throttled: staging's API Gateway limit is 10 req/s, and the AWS account's Lambda concurrency quota is 10 (shared with the future production). See the [checklist](docs/launch/readiness-checklist.md#2b-failed-not-fixed-owner-decisions). |
 | Security headers, CORS, `noindex` on staging | ✅ Checked 2026-12-14 ([checklist](docs/launch/readiness-checklist.md#staging-read-only-2026-12-14)) |
@@ -123,8 +131,8 @@ Each phase starts when the previous one's exit criteria are met; the [roadmap](R
 | --- | --- | --- | --- |
 | 0. Foundation | ✅ Done | | Monorepo, API, PWA, tests, docs, Terraform and CI. The full product runs locally. |
 | 1. Staging | 🟡 In progress | Dec 2026 | Domain, identity providers, a working staging deploy, and verification of every AWS path. |
-| 2. Private beta in the Triangle | ⬜ Next | Jan–Mar 2027 | Legal review, support mailboxes, production apply (with approval). A private alpha with one local group, then an invite-only beta with real organizers in Morrisville and Cary. Email reminders, recurring activities, Open Graph share images. Exit: ≥ 20 activities a week reaching ≥ 2 participants, and week-4 retention ≥ 20 %. |
-| 3. Public launch in the Triangle | ⬜ | Apr 2027 | Open signup, city pages and referral links, local partnerships, circle-moderator tools, waitlists and co-hosts. Decide Cognito vs. first-party auth before 10k monthly active users. |
+| 2. Private beta in the Triangle | ⬜ Next | Jan–Mar 2027 | Legal review, support mailboxes, production apply (with approval). A private alpha with one local group, then an invite-only beta with real organizers across Morrisville, Cary, Apex, Raleigh, Durham and RTP ([plan](docs/growth/nc-private-beta.md)). Recurring activities and waitlists are built; email reminders and Open Graph share images remain. Exit: ≥ 20 activities a week reaching ≥ 2 participants, and week-4 retention ≥ 20 %. |
+| 3. Public launch in the Triangle | ⬜ | Apr 2027 | Open signup, city pages and referral links, local partnerships, circle-moderator tools and co-hosts. Decide Cognito vs. first-party auth before 10k monthly active users. |
 | 4. Expand | ⬜ | From May 2027 | One adjacent metro at a time, chosen by organic signups, with the [scaling work](docs/architecture/scaling-plan.md) it needs. Direct messages only with reporting, rate limits and a safety review. Native wrappers only if PWA limits hurt retention. |
 
 ### Up next (Phase 1)

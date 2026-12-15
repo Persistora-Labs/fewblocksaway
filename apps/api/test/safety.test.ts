@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hasMetadata, sanitizeImage } from '../src/lib/images';
-import { activityBody, setup } from './helpers';
+import { DAY, HOUR, activityBody, setup } from './helpers';
 
 describe('blocking', () => {
   it('hides content both ways, severs follows and prevents re-following', async () => {
@@ -78,6 +78,8 @@ describe('reports and moderation', () => {
     const reporters = await Promise.all(['rep1', 'rep2', 'rep3'].map((n) => t.user(n)));
     const admin = await t.user('mod_person');
     await t.makeAdmin(admin.id);
+    // Only accounts at least a day old count toward the automatic hide (coordinated-report protection).
+    t.advance(DAY + HOUR);
     const post = await t.call('POST', '/v1/posts', { token: author.token, body: { body: 'something abusive here' } });
     const target = { targetType: 'post', targetId: post.body.post.id, reason: 'harassment' };
 

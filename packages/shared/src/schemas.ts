@@ -6,7 +6,10 @@ import {
   INVITE_CODE_LENGTH,
   LIMITS,
   REACTION_IDS,
+  REPEAT_MAX_OCCURRENCES,
+  REPEAT_OPTIONS,
   REPORT_REASON_IDS,
+  type RepeatEvery,
   WAITLIST_AREAS,
 } from './constants';
 import { CONTENT_CELL_PRECISION, isGeohash } from './geo';
@@ -124,6 +127,13 @@ export const activityInputSchema = z
     location: locationInputSchema.optional(),
     maxParticipants: z.number().int().min(2).max(LIMITS.participantsMax),
     circleId: z.string().max(40).optional(),
+    /** Creates `count` occurrences (the first included), each joinable on its own. */
+    repeat: z
+      .object({
+        every: z.enum(REPEAT_OPTIONS.map((o) => o.id) as [RepeatEvery, ...RepeatEvery[]]),
+        count: z.number().int().min(2).max(REPEAT_MAX_OCCURRENCES),
+      })
+      .optional(),
   })
   .superRefine((v, ctx) => {
     const start = Date.parse(v.startsAt);
@@ -135,6 +145,20 @@ export const activityInputSchema = z
     }
   });
 export type ActivityInput = z.infer<typeof activityInputSchema>;
+
+/**
+ * What an organizer can change after publishing. Time and place stay fixed: people joined for
+ * them, and moving them is a cancel-and-repost, so nobody is silently moved to a new time.
+ */
+export const activityUpdateSchema = z
+  .object({
+    title: singleLine(LIMITS.titleMax, 3).optional(),
+    description: multiLine(LIMITS.descriptionMax).optional(),
+    venueName: singleLine(120).optional(),
+    maxParticipants: z.number().int().min(2).max(LIMITS.participantsMax).optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
+export type ActivityUpdate = z.infer<typeof activityUpdateSchema>;
 
 export const postInputSchema = z
   .object({

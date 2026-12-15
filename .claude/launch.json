@@ -4,6 +4,7 @@
     { "name": "api", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:api"], "port": 8787 },
     { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:web"], "port": 5173 },
     { "name": "api-invite", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:invite", "-w", "@fewblocksaway/api"], "port": 8787 },
+    { "name": "web-preview", "runtimeExecutable": "npm", "runtimeArgs": ["run", "preview", "-w", "@fewblocksaway/web", "--", "--port", "4174", "--strictPort"], "port": 4174 },
     { "name": "site", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "4173", "--bind", "127.0.0.1", "--directory", "site"], "port": 4173 }
   ]
 }

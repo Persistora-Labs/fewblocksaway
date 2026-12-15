@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newId } from '../src/lib/ids';
 import { keys } from '../src/store/keys';
-import { CARY, activityBody, setup } from './helpers';
+import { CARY, DAY, HOUR, activityBody, setup } from './helpers';
 
 // Regression tests for issues found while writing docs/api/api-spec.md and docs/architecture/data-model.md.
 
@@ -102,6 +102,8 @@ describe('moderation', () => {
     const reporters = await Promise.all(['r_one', 'r_two', 'r_three', 'r_four'].map((n) => t.user(n)));
     const admin = await t.user('mod_two');
     await t.makeAdmin(admin.id);
+    // Only accounts at least a day old count toward the automatic hide (coordinated-report protection).
+    t.advance(DAY + HOUR);
     const post = await t.call('POST', '/v1/posts', { token: author.token, body: { body: 'borderline post about parking' } });
     const target = { targetType: 'post', targetId: post.body.post.id, reason: 'spam' };
     for (const r of reporters.slice(0, 3)) await t.call('POST', '/v1/reports', { token: r.token, body: target });

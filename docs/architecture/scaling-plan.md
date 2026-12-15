@@ -45,6 +45,42 @@ Lambda runs one request per execution environment, so production throughput scal
 - Use a synthetic dataset clearly marked as load-test data in an isolated staging table, then delete it. Never in production.
 - Targets: p95 < 300 ms at 100 req/s sustained; no throttles.
 
+**Re-run on 2026-12-14** after the meetups change (waitlist, saved state), `DURATION=20
+CONCURRENCY=10`: 16,506 requests, 825 req/s, 0 errors, p50 10.8 ms, **p95 19.3–19.5 ms**,
+p99 28.6–31 ms across the four endpoints. That is about half the earlier throughput, but the
+machine was also running two browsers and three dev servers, and endpoints the change did not
+touch slowed by the same factor, so most of the gap is the environment. No side-by-side run
+against `main` was made; do one on an idle machine before reading anything into it.
+
+## Verified configuration and remediation plan (2026-12-14)
+
+Read-only checks with the AWS CLI on 2026-12-14. Nothing was changed.
+
+| Setting | Value found | Risk | Proposed change (needs owner approval) |
+| --- | --- | --- | --- |
+| Lambda concurrent executions (account, us-east-1) | **10** (`ConcurrentExecutions`; quota `L-B99A9384` = 10, adjustable, no request open) | Staging and production share 10. Staging hit it at 100 req/s (30 Lambda throttles, `503`s). | Request **1,000** in Service Quotas. Free; AWS may take days. Then set `lambda_reserved_concurrency` for production (for example 50) so staging cannot starve it, and cap staging (for example 10). |
+| API Gateway stage throttle, staging | **10 req/s, burst 20** (`$default` route) | A single shared link opened by a group can exceed it (about 20 req/s, see the [cost estimate](../operations/cost-estimate.md#capacity-by-scale)). | Staging: 25 req/s, burst 50 during beta testing. Production: keep the Terraform default 50 req/s, burst 100, until real traffic says otherwise; 100 req/s for the load-test target. |
+| Lambda function | 512 MB, arm64, Node.js 22, no reserved concurrency | — | Keep. Re-check memory once signed-in staging load exists (512 → 1,024 MB halves CPU-bound time at the same cost per ms of work). |
+| DynamoDB | On demand, gsi1–gsi5, PITR on, 17 items | — | Keep on demand until steady load exceeds ~30 % of what provisioned capacity would cost. |
+| Log groups (API Gateway, Lambda) | 14-day retention, 0 bytes stored | — | Keep 14 days in staging; 30 days in production for incident review. Keep logs at the current level (no request bodies). |
+| S3 media and web buckets | Only an "abort incomplete multipart uploads" lifecycle rule; no versioning | An image uploaded (`POST /v1/media/:purpose`) but never attached to a post or avatar is never deleted: the key does not change on attach, so a plain age or prefix rule cannot tell the two apart. Deleted accounts' media is purged by the purge queue. Old hashed web assets are kept on purpose and grow by one build's worth per deploy. | Media: tag uploads `state=pending`, clear the tag on attach, and add a lifecycle rule expiring tagged objects after 7 days (needs `s3:PutObjectTagging` on the Lambda role). Web: have the deploy workflow prune hashed assets not referenced by the last 3 builds. An age-based rule would delete live assets, because unchanged files keep their first upload date. |
+| Budgets and anomaly detection | In Terraform (account env); not re-verified here | — | Confirm the budget email subscription when production is created. |
+
+**Approval-ready sequence.** Each step is separate; none has been run.
+
+1. Owner requests the Lambda quota increase (console: Service Quotas → AWS Lambda →
+   Concurrent executions → 1,000). No Terraform change.
+2. When granted: set `api_throttling_rate_limit = 25`, `api_throttling_burst_limit = 50` in
+   staging's tfvars, `terraform plan` (expect only `aws_apigatewayv2_stage` to change), review,
+   apply.
+3. Repeat the approved staging load test (plan 4 in the
+   [readiness checklist](../launch/readiness-checklist.md#5-plans-ready-for-approval)) with
+   test-account tokens, temporarily at 100 req/s, and record p95 and errors here.
+4. Production: set reserved concurrency and throttles in its tfvars before the first apply.
+
+**Rollback.** Throttle and reserved-concurrency changes are Terraform variables: revert the
+tfvars and apply. A quota increase does not need rolling back.
+
 ## Stages
 
 ### Stage 0 — 100 to 1k members (launch, the Triangle)

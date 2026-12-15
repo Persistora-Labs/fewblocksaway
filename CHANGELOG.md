@@ -9,6 +9,32 @@ history is in the git log.
 
 ### Added
 
+- **Meetup tools for the private beta** (2026-12-14):
+  - **Waitlists** for full activities (up to 50 people). A freed spot, or a capacity increase,
+    goes to the first person waiting in one transaction, with a notification; people with a
+    block either way with the organizer are skipped.
+  - **Recurring activities**: weekly or every two weeks, 2–8 dates, each joined separately;
+    the organizer can cancel one date or that date and every later one. A series counts against
+    the daily activity limit.
+  - **Organizer edits** (`PATCH /v1/activities/:id`): title, description, meeting point and
+    capacity; participants are notified.
+  - **Saved activities** (`PUT`/`DELETE /v1/activities/:id/save`, `GET /v1/me/saved-activities`),
+    shown on the profile's Saved tab; visibility is re-checked on every read.
+  - **Add to calendar**: an RFC 5545 `.ics` file with a 2-hour reminder, built in the browser
+    (`packages/shared/src/calendar.ts`); no organizer, email or coordinates in it.
+  - **Share sheet**: WhatsApp, Text, Email, copy link and the device's own share menu, with an
+    absolute date and the member's referral parameter.
+  - **Quick-start templates** for the eleven launch activity types (`ACTIVITY_TEMPLATES`), on
+    Create, Explore and the empty Home; new interests "Coding nights" and "Community events".
+  - Home shows **Your plans** for the next 7 days and puts activities matching your interests first.
+- **Playwright end-to-end tests** (`npm run e2e`, `tests/e2e/`): six journeys on desktop and
+  phone, against a throwaway local API; a CI job runs them.
+- **Docs:** [private-beta security review](docs/security/beta-security-review.md),
+  [North Carolina private-beta plan](docs/growth/nc-private-beta.md) with a privacy-preserving
+  analytics plan, capacity by scale in the [cost estimate](docs/operations/cost-estimate.md),
+  and verified AWS settings with an approval-ready remediation plan in the
+  [scaling plan](docs/architecture/scaling-plan.md).
+
 - **Launch readiness checklist** ([`docs/launch/readiness-checklist.md`](docs/launch/readiness-checklist.md)),
   2026-12-14: what passed, what failed and was fixed, what is untested, and the owner gates,
   with evidence for each, a launch/no-launch recommendation (no launch yet) and approval-ready
@@ -108,7 +134,20 @@ history is in the git log.
   default disagreed with the real per-endpoint radii) and the `bucketBetweenCells` geo helper,
   which nothing called.
 
+### Security
+
+- **Coordinated false reports** could hide any post or activity: three brand-new accounts were
+  enough, and could do it again after a moderator restored it. Only reporters whose accounts are
+  at least 24 hours old now count towards auto-hide, and content a moderator restored or
+  cleared is not hidden automatically again. Regression tests in
+  `apps/api/test/security-beta.test.ts`.
+- A circle **moderator could remove other moderators**. Only the owner can now.
+
 ### Fixed
+
+- Text contrast now meets WCAG AA (4.5:1) in light mode: the brand teal for text and buttons
+  (`#0a7c6a`), the marigold accent text (`#9a5803`) and secondary grey text (`#6e6a61`).
+  Lighthouse accessibility on the landing page went from 96 to 100.
 
 - **A blocked person no longer sees the blocker's profile.** Before, `GET /v1/users/:username`
   answered the blocked side with the basics and `isBlocked: true`, so the web app told them

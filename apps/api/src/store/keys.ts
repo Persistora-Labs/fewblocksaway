@@ -25,10 +25,13 @@ export const keys = {
   follow: (follower: string, followee: string) => k(`USER#${follower}`, `FOLLOWS#${followee}`),
   block: (blocker: string, blocked: string) => k(`USER#${blocker}`, `BLOCK#${blocked}`),
   save: (uid: string, postId: string) => k(`USER#${uid}`, `SAVE#${postId}`),
+  saveActivity: (uid: string, activityId: string) => k(`USER#${uid}`, `SAVEACT#${activityId}`),
   notification: (uid: string, id: string) => k(`USER#${uid}`, `NOTIF#${id}`),
 
   activity: (id: string) => k(`ACT#${id}`, 'META'),
   participant: (activityId: string, uid: string) => k(`ACT#${activityId}`, `MEMBER#${uid}`),
+  /** Listed on gsi3 under USER#<uid>#WAITLIST so account deletion can find and remove it. */
+  activityWaitlist: (activityId: string, uid: string) => k(`ACT#${activityId}`, `WAIT#${uid}`),
 
   post: (id: string) => k(`POST#${id}`, 'META'),
   reaction: (postId: string, uid: string) => k(`POST#${postId}`, `REACT#${uid}`),

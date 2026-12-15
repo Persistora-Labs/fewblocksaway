@@ -1,7 +1,17 @@
 # Cost estimate
 
 **Target:** ≤ $50/month for production plus staging until product–market fit.
-**Region:** us-east-1. Nothing has been deployed, so every figure here is an estimate from a model, not a bill.
+**Region:** us-east-1. Staging is deployed; production is not. Every figure for growth is an estimate from a model, not a bill.
+
+## Actual spend (read-only Cost Explorer check, 2026-12-14)
+
+| Period | Total | Breakdown |
+| --- | --- | --- |
+| November 2026 | $0 | — |
+| December 1–14, 2026 | $16 | Amazon Registrar (the `persistoralab.com` renewal). Lambda, API Gateway, DynamoDB, S3, CloudFront, Cognito and CloudWatch round to $0: staging traffic is inside the free tiers. |
+
+Staging on 2026-12-14: DynamoDB on demand with 17 items (about 4.5 KB); Lambda 512 MB arm64;
+API and Lambda log groups with 14-day retention and 0 bytes stored.
 
 ## Unit prices used
 
@@ -64,6 +74,46 @@ Staging adds about $1–2/month at idle: a second table, function, distribution 
    - **Option B: replace Cognito** with first-party OIDC (Google and Apple directly) plus email one-time codes via SES. This removes per-MAU cost but makes us responsible for auth security. Use Essentials only if its extra features are needed.
 3. **Egress is the next lever.** Before ~100k MAU, add thumbnails (a 400 px variant for feeds) and long-lived cache headers on media.
 4. **DynamoDB is not the bottleneck on cost** at any modeled scale, provided the read amplification of the nearby feed stays ~10 RRU per request. See the [data model](../architecture/data-model.md) and the [scaling plan](../architecture/scaling-plan.md).
+
+## Capacity by scale
+
+The cost table above assumes 300 requests per MAU per month. To size **concurrency and
+throttles**, also assume:
+
+- **peak hour = 10 × the monthly average rate** (evenings and weekends, one time zone);
+- **average Lambda duration 150 ms** when warm. Measured on staging on 2026-12-14: p50 124 ms,
+  p95 221 ms for signed-out reads at 8 req/s.
+
+Lambda concurrency needed ≈ peak req/s × 0.15 s.
+
+| MAU | Average req/s | Peak req/s | Lambda concurrency at peak | Fits today's limits? |
+| --- | --- | --- | --- | --- |
+| 100 | 0.01 | 0.1 | < 1 | Yes |
+| 1,000 | 0.1 | 1.2 | < 1 | Yes |
+| 10,000 | 1.2 | 12 | 2 | Over staging's 10 req/s throttle; inside production's 50 req/s default |
+| 100,000 | 12 | 116 | 17 | **No**: over the account's Lambda quota of 10 and production's 50 req/s throttle |
+| 1,000,000 | 116 | 1,160 | 175 | Needs the quota raised (for example to 1,000) and throttles raised |
+| 10,000,000 | 1,160 | 11,600 | 1,750 | Needs a quota above 1,000, sharded hot keys and the Stage 4 changes in the [scaling plan](../architecture/scaling-plan.md) |
+
+**Bursts matter more than averages in the beta.** One shared link opened by 200 people in a
+WhatsApp group within a minute is about 200 × 6 calls ÷ 60 s = **20 req/s**: twice staging's
+throttle and about 3 concurrent executions. Production's default (50 req/s, burst 100) absorbs
+that; the account quota of 10 leaves little room for two such bursts at once plus staging.
+
+These are models, not measurements. The only measured staging throughput is 8 req/s
+(all `200`) and 100 req/s (90 % `429`, because of the throttle and the quota); see the
+[readiness checklist](../launch/readiness-checklist.md#2b-failed-not-fixed-owner-decisions).
+
+## Cost impact of the private-beta meetups change (2026-12-14)
+
+| Change | Extra cost |
+| --- | --- |
+| Saved state on activity lists | One `BatchGetItem` of up to 20 keys per signed-in activity page: up to 10 read units (eventually consistent), even when nothing is saved. Activity lists are about 30 % of traffic, so the average request rises by up to ~3 read units: **about +$0.38 per million requests (+9 %)**. If it matters, keep one "saved ids" item per member instead. |
+| Waitlist state | Looked up only for activities with `waitlistCount > 0`, so usually nothing. |
+| Waitlist, saves, edits, recurring dates | Writes only when a member uses them; a recurring series writes one activity per date (at most 8). |
+| Calendar files and share links | Built in the browser; no API calls. |
+
+At 100 to 10,000 MAU this stays inside the free tiers or adds cents per month.
 
 ## Guardrails (in Terraform, not yet applied)
 

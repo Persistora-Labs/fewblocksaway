@@ -16,7 +16,7 @@
   --color-lagoon-300: #6ddbc2;
   --color-lagoon-400: #36c2a6;
   --color-lagoon-500: #14a68c;
-  --color-lagoon-600: #0b8572;
+  --color-lagoon-600: #0a7c6a; /* AA 4.5:1 as text on every light surface (was #0b8572) */
   --color-lagoon-700: #0c6a5d;
   --color-lagoon-800: #0e554b;
   --color-lagoon-900: #0f463f;
@@ -25,7 +25,7 @@
   --color-marigold-300: #ffcd6e;
   --color-marigold-400: #ffb547;
   --color-marigold-500: #f5a524;
-  --color-marigold-700: #a86103;
+  --color-marigold-700: #9a5803; /* AA 4.5:1 on marigold-soft chips (was #a86103) */
 
   --color-coral-400: #f77a8c;
   --color-coral-500: #f0546b;
@@ -53,7 +53,7 @@
   --color-line: var(--color-ink-200);
   --color-fg: var(--color-ink-900);
   --color-muted: var(--color-ink-600);
-  --color-subtle: var(--color-ink-500);
+  --color-subtle: #6e6a61; /* AA 4.5:1 on bg, surface and sunken (ink-500 was 4.0–4.3) */
   --color-brand: var(--color-lagoon-600);
   --color-brand-strong: var(--color-lagoon-700);
   --color-brand-soft: var(--color-lagoon-50);
