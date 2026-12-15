@@ -76,4 +76,7 @@ locals {
 
   ses_enabled      = var.manage_dns && var.ses_identity_enabled
   cognito_uses_ses = local.ses_enabled && var.cognito_email_from != null
+
+  # Link previews need the custom API hostname (see cloudfront.tf).
+  share_previews = var.share_previews_enabled && var.manage_dns
 }

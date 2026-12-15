@@ -40,6 +40,7 @@ module "fewblocksaway" {
   api_throttling_burst_limit  = var.api_throttling_burst_limit
   api_throttling_rate_limit   = var.api_throttling_rate_limit
   reminders_enabled           = var.reminders_enabled
+  share_previews_enabled      = var.share_previews_enabled
 
   cognito_user_pool_tier        = var.cognito_user_pool_tier
   cognito_managed_login_version = var.cognito_managed_login_version

@@ -57,6 +57,7 @@ resource "aws_lambda_function" "api" {
       MEDIA_BASE_URL       = local.media_base_url
       PURGE_QUEUE_URL      = aws_sqs_queue.purge.url
       SIGNUP_MODE          = var.signup_mode
+      SHARE_PREVIEWS       = local.share_previews ? "on" : "off"
       # Read once per cold start; /fewblocksaway/<env>/cursor-secret -> CURSOR_SECRET, etc.
       SECRET_PARAMETERS = join(",", [aws_ssm_parameter.cursor_secret.name, aws_ssm_parameter.ip_hash_salt.name])
     }

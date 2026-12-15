@@ -175,6 +175,12 @@ variable "purge_max_receive_count" {
   }
 }
 
+variable "share_previews_enabled" {
+  description = "Route /s/* on the site's CloudFront distribution to the API so shared links get Open Graph previews, and make the API hand out /s/ links. Needs manage_dns. Off until the owner approves."
+  type        = bool
+  default     = false
+}
+
 variable "reminders_enabled" {
   description = "Create the EventBridge Scheduler schedule (and its role, DLQ and alarms) that sends activity reminders. Off until the owner approves."
   type        = bool

@@ -16,6 +16,7 @@ import { mediaRoutes } from './modules/media';
 import { postsRoutes } from './modules/posts';
 import { safetyRoutes } from './modules/safety';
 import { usersRoutes } from './modules/users';
+import { mountShare } from './modules/share';
 
 export function createApp(deps: Deps, opts: { getIp?: (c: unknown) => string } = {}) {
   const app = new Hono<AppEnv>();
@@ -73,6 +74,9 @@ export function createApp(deps: Deps, opts: { getIp?: (c: unknown) => string } =
   app.route('/v1', discoverRoutes(deps));
   app.route('/v1', safetyRoutes(deps));
   app.route('/v1', mediaRoutes(deps));
+
+  // Link previews for messaging apps (outside /v1: plain HTML, no auth, no CORS).
+  mountShare(app, deps);
 
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Not found' } }, 404));
 

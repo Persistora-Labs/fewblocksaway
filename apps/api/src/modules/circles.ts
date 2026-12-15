@@ -342,5 +342,159 @@ export function circlesRoutes(deps: Deps) {
     return c.json({ circle: view });
   });
 
+  // ---- Invite links: a moderator shares a link; whoever opens it can join without approval ----
+
+  const INVITE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const newCircleInviteCode = () => [...randomBytes(16)].map((b) => INVITE_ALPHABET[b % INVITE_ALPHABET.length]).join('');
+  const circleInviteSchema = z.object({ maxUses: z.number().int().min(1).max(200), expiresInDays: z.number().int().min(1).max(30) });
+  const inviteState = (inv: Record<string, unknown> | undefined, now: string): 'ok' | 'not_found' | 'expired' | 'used_up' | 'revoked' => {
+    if (!inv) return 'not_found';
+    if (inv.status === 'revoked') return 'revoked';
+    if (String(inv.expiresAt) <= now) return 'expired';
+    if (Number(inv.uses) >= Number(inv.maxUses)) return 'used_up';
+    return 'ok';
+  };
+  const inviteView = (inv: Record<string, unknown>, now: string) => ({
+    code: String(inv.code),
+    maxUses: Number(inv.maxUses),
+    uses: Number(inv.uses),
+    expiresAt: String(inv.expiresAt),
+    state: inviteState(inv, now),
+    url: `${deps.config.publicBaseUrl}/join/${String(inv.code)}`,
+  });
+
+  r.post('/circles/:id/invites', async (c) => {
+    const v = viewerOf(c, { write: true });
+    const circle = await loadCircle(deps, c.req.param('id'));
+    await requireMod(circle.id, v.uid);
+    const input = parse(circleInviteSchema, await c.req.json());
+    await rateLimit(deps, 'circleInvite', v.uid);
+    const now = deps.now();
+    const code = newCircleInviteCode();
+    const item = {
+      ...keys.circleInvite(code),
+      type: 'circle_invite',
+      code,
+      circleId: circle.id,
+      createdBy: v.uid,
+      maxUses: input.maxUses,
+      uses: 0,
+      status: 'active',
+      createdAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + input.expiresInDays * 86400_000).toISOString(),
+      // Listed for the circle's moderators; gone 30 days after expiry.
+      gsi5pk: `CIRCLE#${circle.id}#INVITES`,
+      gsi5sk: `${now.toISOString()}#${code}`,
+      ttl: Math.floor(now.getTime() / 1000) + (input.expiresInDays + 30) * 86400,
+    };
+    await deps.table.put(item, { notExists: 'pk' });
+    await audit(deps, { actor: v.uid, action: 'circle.invite.create', targetType: 'circle', targetId: circle.id });
+    return c.json({ invite: inviteView(item, now.toISOString()) }, 201);
+  });
+
+  r.get('/circles/:id/invites', async (c) => {
+    const v = viewerOf(c);
+    const circle = await loadCircle(deps, c.req.param('id'));
+    await requireMod(circle.id, v.uid);
+    const page = await deps.table.query({ index: 'gsi5', pk: `CIRCLE#${circle.id}#INVITES`, forward: false, limit: 50 });
+    const now = deps.now().toISOString();
+    return c.json({ items: page.items.map((i) => inviteView(i, now)) });
+  });
+
+  r.delete('/circles/:id/invites/:code', async (c) => {
+    const v = viewerOf(c, { write: true });
+    const circle = await loadCircle(deps, c.req.param('id'));
+    await requireMod(circle.id, v.uid);
+    const inv = await deps.table.get(keys.circleInvite(c.req.param('code')));
+    if (!inv || inv.circleId !== circle.id) throw notFound('Invite not found');
+    await deps.table.update(keys.circleInvite(String(inv.code)), { set: { status: 'revoked' } });
+    return c.json({ revoked: true });
+  });
+
+  /** What an invite link shows before joining. Private circles show only their name and size. */
+  r.get('/circle-invites/:code', async (c) => {
+    await rateLimit(deps, 'invite', c.get('ip') || 'unknown');
+    const v = c.get('viewer');
+    const inv = /^[a-z0-9]{8,40}$/.test(c.req.param('code')) ? await deps.table.get(keys.circleInvite(c.req.param('code'))) : undefined;
+    const state = inviteState(inv, deps.now().toISOString());
+    const circle = inv ? ((await deps.table.get(keys.circle(String(inv.circleId)))) as CircleItem | undefined) : undefined;
+    if (state !== 'ok' || !circle || circle.status !== 'active') return c.json({ valid: false, reason: state === 'ok' ? 'not_found' : state, circle: null });
+    const blocks = await loadBlockSet(deps, v?.uid);
+    if (blocks.has(circle.ownerId)) return c.json({ valid: false, reason: 'not_found', circle: null });
+    return c.json({
+      valid: true,
+      reason: null,
+      circle: {
+        name: circle.name,
+        slug: circle.slug,
+        visibility: circle.visibility,
+        memberCount: circle.memberCount,
+        // Public circles show what their own page shows; private ones keep it for members.
+        description: circle.visibility === 'public' ? circle.description : '',
+        areaLabel: circle.visibility === 'public' ? circle.areaLabel : null,
+      },
+    });
+  });
+
+  r.post('/circle-invites/:code/accept', async (c) => {
+    const v = viewerOf(c, { write: true });
+    await rateLimit(deps, 'join', v.uid);
+    const code = c.req.param('code');
+    const inv = /^[a-z0-9]{8,40}$/.test(code) ? await deps.table.get(keys.circleInvite(code)) : undefined;
+    const nowIso = deps.now().toISOString();
+    const state = inviteState(inv, nowIso);
+    if (state !== 'ok') throw conflict(state === 'expired' ? 'This invite link has expired' : state === 'used_up' ? 'This invite link has been used up' : 'This invite link is no longer valid', `invite_${state}`);
+    const circle = await loadCircle(deps, String(inv!.circleId));
+    if (circle.status !== 'active') throw conflict('This circle is not accepting members');
+    const blocks = await loadBlockSet(deps, v.uid);
+    if (blocks.has(circle.ownerId)) throw notFound('Circle not found');
+    const existing = (await deps.table.get(keys.circleMember(circle.id, v.uid))) as MemberItem | undefined;
+    if (existing?.status === 'active') return c.json({ membership: existing.role, slug: circle.slug });
+    try {
+      await deps.table.transact([
+        {
+          update: keys.circleInvite(code),
+          spec: { add: { uses: 1 } },
+          condition: {
+            and: [
+              { attr: 'status', op: '=', value: 'active' },
+              { attr: 'expiresAt', op: '>', value: nowIso },
+              { attr: 'uses', op: '<', attrRef: 'maxUses' },
+            ],
+          },
+        },
+        existing
+          ? {
+              // A pending request becomes membership: the invite is the approval.
+              update: keys.circleMember(circle.id, v.uid),
+              spec: { set: { status: 'active', joinedAt: nowIso, viaInvite: true, ...memberListAttrs(v.uid, 'active', nowIso, circle.id) } },
+              condition: { attr: 'status', op: '=', value: 'pending' },
+            }
+          : {
+              put: {
+                ...keys.circleMember(circle.id, v.uid),
+                type: 'circle_member',
+                circleId: circle.id,
+                uid: v.uid,
+                role: 'member',
+                status: 'active',
+                joinedAt: nowIso,
+                viaInvite: true,
+                ...memberListAttrs(v.uid, 'active', nowIso, circle.id),
+              },
+              condition: { notExists: 'pk' },
+            },
+        { update: keys.circle(circle.id), spec: { add: { memberCount: 1 } }, condition: { attr: 'status', op: '=', value: 'active' } },
+      ]);
+    } catch (e) {
+      if (!isConditionFailed(e)) throw e;
+      const m = (await deps.table.get(keys.circleMember(circle.id, v.uid))) as MemberItem | undefined;
+      if (m?.status === 'active') return c.json({ membership: m.role, slug: circle.slug });
+      throw conflict('This invite link is no longer valid', 'invite_used_up');
+    }
+    await notify(deps, circle.ownerId, { kind: 'circle_join', actorId: v.uid, text: `joined ${circle.name} with an invite link`, link: `/c/${circle.slug}` });
+    return c.json({ membership: 'member', slug: circle.slug });
+  });
+
   return r;
 }

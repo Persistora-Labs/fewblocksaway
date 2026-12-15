@@ -17,6 +17,10 @@ export const LIMITS = {
   /** Organizer edits notify everyone going, so they are capped like other notifying actions. */
   activityEdit: { limit: 20, windowSec: 86400 },
   circle: { limit: 5, windowSec: 86400 },
+  /** Circle invite links a moderator can create per day. */
+  circleInvite: { limit: 20, windowSec: 86400 },
+  /** Organizer announcements: each one notifies everyone going. */
+  announcement: { limit: 10, windowSec: 86400 },
   follow: { limit: 100, windowSec: 86400 },
   report: { limit: 20, windowSec: 86400 },
   location: { limit: 10, windowSec: 86400 },

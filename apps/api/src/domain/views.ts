@@ -142,7 +142,7 @@ export async function activityViews(deps: Deps, viewer: Viewer | null, items: Ac
     saved: viewer ? has(saves, keys.saveActivity(viewer.uid, a.id)) : false,
     series: a.seriesId && a.seriesEvery ? { id: a.seriesId, every: a.seriesEvery } : null,
     createdAt: a.createdAt,
-    shareUrl: `${deps.config.publicBaseUrl}/a/${a.id}`,
+    shareUrl: `${deps.config.publicBaseUrl}/${deps.config.sharePreviews && a.visibility === 'public' ? 's/a' : 'a'}/${a.id}`,
     timeZone: a.timeZone ?? DEFAULT_TIME_ZONE,
     isCohost: Boolean(viewer && a.cohostIds?.includes(viewer.uid)),
   }));
