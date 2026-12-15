@@ -1,8 +1,9 @@
+import { randomInt } from 'node:crypto';
 import { type APIRequestContext, type Page, expect } from '@playwright/test';
 
 /** Unique per run and per project, so desktop and phone runs never collide. */
 export function uniqueName(prefix: string): string {
-  return `${prefix}${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`.slice(0, 24);
+  return `${prefix}${Date.now().toString(36)}${randomInt(1296).toString(36)}`.slice(0, 24);
 }
 
 /** Creates and onboards an account through the API (dev sign-in, local only). Returns its token. */

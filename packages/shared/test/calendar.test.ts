@@ -49,5 +49,7 @@ describe('activity calendar file', () => {
     expect(icsEscape('a\\b;c,d\ne')).toBe('a\\\\b\\;c\\,d\\ne');
     expect(icsFileName('Café run: 5K!')).toBe('cafe-run-5k.ics');
     expect(icsFileName('🏸🏸')).toBe('activity.ics');
+    expect(icsFileName('--- Doubles ---')).toBe('doubles.ics');
+    expect(icsFileName(`${'-'.repeat(50_000)}x${'-'.repeat(50_000)}`)).toBe('x.ics');
   });
 });

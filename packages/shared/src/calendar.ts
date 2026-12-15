@@ -84,7 +84,8 @@ export function icsFileName(title: string): string {
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    // Runs are already one '-', so trimming one at each end is enough (and linear-time).
+    .replace(/^-|-$/g, '')
     .slice(0, 60);
   return `${slug || 'activity'}.ics`;
 }
