@@ -17,6 +17,7 @@ import { postsRoutes } from './modules/posts';
 import { safetyRoutes } from './modules/safety';
 import { usersRoutes } from './modules/users';
 import { mountShare } from './modules/share';
+import { organizerRoutes } from './modules/organizer';
 
 export function createApp(deps: Deps, opts: { getIp?: (c: unknown) => string } = {}) {
   const app = new Hono<AppEnv>();
@@ -69,6 +70,7 @@ export function createApp(deps: Deps, opts: { getIp?: (c: unknown) => string } =
   app.route('/v1', usersRoutes(deps));
   app.route('/v1', betaRoutes(deps));
   app.route('/v1', activitiesRoutes(deps));
+  app.route('/v1', organizerRoutes(deps));
   app.route('/v1', postsRoutes(deps));
   app.route('/v1', circlesRoutes(deps));
   app.route('/v1', discoverRoutes(deps));

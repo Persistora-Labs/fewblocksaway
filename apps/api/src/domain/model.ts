@@ -103,6 +103,9 @@ export interface ActivityItem extends Item {
   participantCount: number;
   /** Co-organizers: may edit, announce and take attendance, but not cancel or add co-organizers. */
   cohostIds?: string[];
+  /** Participants who confirmed they went (their own choice; see modules/organizer.ts). */
+  attendedCount?: number;
+  reachedTwoAt?: string;
   cancelledAt?: string;
   /** People waiting for a spot (ACT#<id> / WAIT#<uid> items). Missing on older items: 0. */
   waitlistCount?: number;

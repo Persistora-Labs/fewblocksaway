@@ -169,6 +169,9 @@ export const activityUpdateSchema = z
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 export type ActivityUpdate = z.infer<typeof activityUpdateSchema>;
 
+/** An organizer's message to everyone going (also sent as a notification). */
+export const announcementInputSchema = z.object({ body: multiLine(500, 1) });
+
 export const postInputSchema = z
   .object({
     body: multiLine(LIMITS.postMax),

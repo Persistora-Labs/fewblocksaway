@@ -23,6 +23,7 @@ import { activityViews, loadBlockSet, loadUsers, userSummary, withVisibleOwners 
 import { leaveWaitlist, participantPut, promoteFromWaitlist, waitlistQueue } from '../domain/waitlist';
 import { deliver, deliverMany } from '../domain/notifications';
 import { reminderQueueOps } from '../domain/reminders';
+import { canManage } from './organizer';
 import { count, countCityActivity, countJoin } from '../domain/counters';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { idempotent, newAccountFactor, rateLimit } from '../lib/guards';
@@ -223,7 +224,7 @@ export function activitiesRoutes(deps: Deps) {
     const users = await loadUsers(deps, page.items.map((p) => String(p.uid)));
     const items = page.items
       .filter((p) => !blocks.has(String(p.uid)))
-      .map((p) => ({ ...userSummary(deps, users.get(String(p.uid))), role: p.role }))
+      .map((p) => ({ ...userSummary(deps, users.get(String(p.uid))), role: a.cohostIds?.includes(String(p.uid)) ? 'cohost' : p.role }))
       .filter((u) => u.id !== 'deleted');
     return c.json({ items });
   });
@@ -234,7 +235,7 @@ export function activitiesRoutes(deps: Deps) {
     const input = parse(activityUpdateSchema, await c.req.json());
     const a = (await deps.table.get(keys.activity(c.req.param('id')))) as ActivityItem | undefined;
     if (!a || a.status === 'removed') throw notFound('Activity not found');
-    if (a.organizerId !== v.uid) throw forbidden('Only the organizer can edit this activity');
+    if (!canManage(a, v.uid)) throw forbidden('Only the organizer can edit this activity');
     if (a.status !== 'scheduled' || a.startsAt <= deps.now().toISOString()) throw conflict('This activity can no longer be edited', 'not_editable');
     if (input.maxParticipants !== undefined && input.maxParticipants < a.participantCount) {
       throw badRequest(`${a.participantCount} people are already going`, { maxParticipants: `At least ${a.participantCount}` });
