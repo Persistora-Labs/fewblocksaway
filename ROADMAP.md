@@ -43,7 +43,7 @@ Exit: ≥ 20 activities/week reaching ≥ 2 participants, and week-4 retention �
 ## Phase 3 — Public launch (Triangle)
 
 - City pages and referral links in organizer outreach; local partnerships (rec centers, libraries, universities).
-- Circle-moderator tools (✅ invite links and co-hosts built 2026-12-15), QR codes for invite links, web push.
+- Circle-moderator tools (✅ invite links and co-hosts built 2026-12-15), ✅ QR codes for share and invite links (2026-12-15), web push.
 - Decide on Cognito tier vs. first-party auth before 10k MAU.
 
 ## Phase 4 — Expand

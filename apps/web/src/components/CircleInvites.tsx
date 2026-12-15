@@ -1,6 +1,6 @@
 import { type CircleView } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link2, Lock, Users } from 'lucide-react';
+import { Link2, Lock, QrCode as QrIcon, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Page } from '../layout/AppShell';
@@ -9,7 +9,8 @@ import { shareLink } from '../lib/hooks';
 import { onboardingPath, signInPath } from '../lib/navigation';
 import { useSession } from '../lib/session';
 import { useToast } from '../ui/overlays';
-import { Button, ButtonLink, Card, EmptyState, ErrorState, Select, Skeleton } from '../ui/primitives';
+import { Button, ButtonLink, Card, EmptyState, ErrorState, IconButton, Select, Skeleton } from '../ui/primitives';
+import { QrCode } from './QrCode';
 
 type Invite = { code: string; maxUses: number; uses: number; expiresAt: string; state: 'ok' | 'expired' | 'used_up' | 'revoked' | 'not_found'; url: string };
 
@@ -28,6 +29,7 @@ export function InviteLinks({ circle }: { circle: CircleView }) {
   const [uses, setUses] = useState('10');
   const [days, setDays] = useState('7');
   const [busy, setBusy] = useState(false);
+  const [qrFor, setQrFor] = useState<string | null>(null);
   const create = async () => {
     setBusy(true);
     let invite: Invite;
@@ -126,6 +128,14 @@ export function InviteLinks({ circle }: { circle: CircleView }) {
                   <Button size="sm" variant="ghost" onClick={() => void revoke(inv.code)}>
                     Turn off
                   </Button>
+                  <IconButton label={qrFor === inv.code ? 'Hide QR code' : 'Show QR code'} aria-expanded={qrFor === inv.code} onClick={() => setQrFor(qrFor === inv.code ? null : inv.code)}>
+                    <QrIcon className="size-5" />
+                  </IconButton>
+                  {qrFor === inv.code && (
+                    <div className="order-last w-full pt-2">
+                      <QrCode value={inv.url} label={`QR code to join ${circle.name}`} fileName={`fewblocksaway-circle-invite-${inv.code.slice(0, 6)}`} />
+                    </div>
+                  )}
                 </>
               )}
             </li>

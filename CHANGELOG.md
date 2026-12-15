@@ -24,6 +24,8 @@ history is in the git log.
     activities and circles only; behind `share_previews_enabled` and a CloudFront `/s/*` route.
   - **Circle invite links** with a use limit and expiry, revocable, joining private circles
     without approval (`/join/:code`).
+  - **QR codes** for activity share links and circle invite links, drawn in the browser (no QR
+    service sees the link) and saveable as an SVG for flyers. Uses `uqr` (MIT, no dependencies).
   - **Organizer tools**: up to 3 co-organizers, announcements to everyone going, self-confirmed
     "I went", roster with waitlist order, hosting history and 90-day stats, Duplicate.
   - **Admin overview** from aggregate counters (DAU/MAU, returning, sign-ups and onboarding,
