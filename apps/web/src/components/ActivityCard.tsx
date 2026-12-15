@@ -1,9 +1,9 @@
 import { ACTIVITY_CATEGORIES, type ActivityView } from '@fewblocksaway/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, MapPin, Users } from 'lucide-react';
+import { Check, MapPin, Repeat, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { del, post } from '../lib/api';
+import { ApiError, del, post } from '../lib/api';
 import { dayBadge, whenLabel } from '../lib/format';
 import { useSession } from '../lib/session';
 import { onboardingPath, signInPath } from '../lib/navigation';
@@ -12,15 +12,22 @@ import { Avatar, Button, Card, Skeleton, cx } from '../ui/primitives';
 
 const categoryOf = (id: string) => ACTIVITY_CATEGORIES.find((c) => c.id === id) ?? ACTIVITY_CATEGORIES[ACTIVITY_CATEGORIES.length - 1]!;
 
-/** Optimistic join/leave with rollback. */
+type JoinResult = { joined: boolean; waitlisted?: boolean };
+
+/**
+ * Join, leave, or wait for a spot, with optimistic updates and rollback. A full activity offers
+ * its waitlist instead of a dead "Full" button; the first person waiting gets the next spot.
+ */
 export function useJoin(a: ActivityView) {
   const [joined, setJoined] = useState(a.joined);
+  const [waitlisted, setWaitlisted] = useState(a.waitlisted);
   const [count, setCount] = useState(a.participantCount);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const qc = useQueryClient();
   const { signedIn, me } = useSession();
   const nav = useNavigate();
+  const full = count >= a.maxParticipants;
   const toggle = async () => {
     if (!signedIn) {
       nav(signInPath(`/a/${a.id}`));
@@ -30,31 +37,58 @@ export function useJoin(a: ActivityView) {
       nav(onboardingPath(`/a/${a.id}`));
       return;
     }
-    const next = !joined;
-    setJoined(next);
-    setCount((c) => c + (next ? 1 : -1));
     setBusy(true);
     try {
-      if (next) await post(`/activities/${a.id}/join`);
-      else await del(`/activities/${a.id}/join`);
-      toast(next ? 'You’re in! The organizer has been notified.' : 'You left this activity');
+      if (joined) {
+        setJoined(false);
+        setCount((c) => c - 1);
+        await del(`/activities/${a.id}/join`);
+        toast('You left this activity. Your spot goes to the next person waiting.');
+      } else if (waitlisted) {
+        setWaitlisted(false);
+        await del(`/activities/${a.id}/waitlist`);
+        toast('You left the waitlist');
+      } else if (full) {
+        const r = await post<JoinResult>(`/activities/${a.id}/waitlist`);
+        setJoined(r.joined);
+        setWaitlisted(Boolean(r.waitlisted));
+        if (r.joined) setCount((c) => c + 1);
+        toast(r.joined ? 'A spot was free, so you’re in!' : 'You’re on the waitlist. We’ll let you know if a spot opens.');
+      } else {
+        setJoined(true);
+        setCount((c) => c + 1);
+        await post(`/activities/${a.id}/join`);
+        toast('You’re in! The organizer has been notified.');
+      }
       void qc.invalidateQueries({ queryKey: ['my-activities'] });
     } catch (e) {
-      setJoined(!next);
-      setCount((c) => c + (next ? -1 : 1));
-      toast(e instanceof Error ? e.message : 'Could not update', 'error');
+      setJoined(a.joined);
+      setWaitlisted(a.waitlisted);
+      setCount(a.participantCount);
+      if (e instanceof ApiError && e.code === 'activity_full') {
+        setCount(a.maxParticipants);
+        toast('It just filled up. You can join the waitlist instead.', 'error');
+      } else {
+        toast(e instanceof Error ? e.message : 'Could not update', 'error');
+      }
     } finally {
       setBusy(false);
     }
   };
-  return { joined, count, busy, toggle };
+  return { joined, waitlisted, count, full, busy, toggle };
+}
+
+/** "Repeats weekly" / "Repeats every 2 weeks" for occurrences of a series. */
+export function repeatLabel(a: ActivityView): string | null {
+  if (!a.series) return null;
+  return a.series.every === 'week' ? 'Repeats weekly' : 'Repeats every 2 weeks';
 }
 
 export function ActivityCard({ activity: a, compact }: { activity: ActivityView; compact?: boolean }) {
-  const { joined, count, busy, toggle } = useJoin(a);
+  const { joined, waitlisted, count, full, busy, toggle } = useJoin(a);
   const cat = categoryOf(a.category);
   const badge = dayBadge(a.startsAt);
-  const full = count >= a.maxParticipants;
+  const repeats = repeatLabel(a);
   const pct = Math.min(100, Math.round((count / a.maxParticipants) * 100));
   return (
     <Card className={cx('group relative flex flex-col overflow-hidden transition hover:-translate-y-0.5', compact ? 'w-[17.5rem] shrink-0 snap-start' : '')}>
@@ -69,6 +103,7 @@ export function ActivityCard({ activity: a, compact }: { activity: ActivityView;
             <span aria-hidden>{cat.emoji}</span>
             {cat.label}
             {a.status === 'cancelled' && <span className="ml-1 rounded-full bg-danger/10 px-2 py-0.5 text-danger">Cancelled</span>}
+            {a.status === 'scheduled' && repeats && <span className="ml-1 flex items-center gap-1 font-medium text-muted"><Repeat className="size-3" aria-hidden />{repeats}</span>}
           </div>
           <h3 className="line-clamp-2 text-[16px] font-bold leading-snug">
             <Link to={`/a/${a.id}`} className="after:absolute after:inset-0 focus:outline-none">
@@ -90,6 +125,7 @@ export function ActivityCard({ activity: a, compact }: { activity: ActivityView;
             <Users className="size-3.5" aria-hidden />
             <span>
               <strong className="text-fg">{count}</strong>/{a.maxParticipants} going
+              {full && a.waitlistCount > 0 ? ` · ${a.waitlistCount} waiting` : ''}
             </span>
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
@@ -101,15 +137,14 @@ export function ActivityCard({ activity: a, compact }: { activity: ActivityView;
         ) : a.status === 'scheduled' ? (
           <Button
             size="sm"
-            variant={joined ? 'secondary' : 'primary'}
+            variant={joined || waitlisted ? 'secondary' : 'primary'}
             className="relative z-10"
             loading={busy}
-            disabled={!joined && full}
             onClick={toggle}
             icon={joined ? <Check className="size-4" /> : undefined}
-            aria-label={joined ? `Leave ${a.title}` : `Join ${a.title}`}
+            aria-label={joined ? `Leave ${a.title}` : waitlisted ? `Leave the waitlist for ${a.title}` : full ? `Join the waitlist for ${a.title}` : `Join ${a.title}`}
           >
-            {joined ? 'Going' : full ? 'Full' : 'Join'}
+            {joined ? 'Going' : waitlisted ? 'Waiting' : full ? 'Waitlist' : 'Join'}
           </Button>
         ) : null}
       </div>

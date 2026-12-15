@@ -1,6 +1,6 @@
-import type { ActivityView, CircleView, Page as PageOf } from '@fewblocksaway/shared';
+import { ACTIVITY_TEMPLATES, type ActivityView, type CircleView, type Page as PageOf, interestById } from '@fewblocksaway/shared';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, ChevronRight, MapPin, PenSquare, Sparkles, UsersRound } from 'lucide-react';
+import { CalendarCheck, CalendarPlus, ChevronRight, MapPin, PenSquare, Sparkles, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ActivityCard, ActivityCardSkeleton } from '../components/ActivityCard';
@@ -10,7 +10,7 @@ import { LocationSheet } from '../components/LocationSheet';
 import { Page } from '../layout/AppShell';
 import { get, qs } from '../lib/api';
 import { type FeedTab, emptyFeed, radiusLabel } from '../lib/feedScope';
-import { greeting } from '../lib/format';
+import { greeting, whenLabel } from '../lib/format';
 import { useLocalState } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { Button, ButtonLink, Card, EmptyState, ErrorState, Segmented, SectionHeader } from '../ui/primitives';
@@ -19,10 +19,64 @@ function radiusParams(radius: Radius, unit: 'mi' | 'km') {
   return radius === 'global' ? { radius: 'global' } : { radius, unit };
 }
 
-function NearbyActivities({ radius, unit }: { radius: Radius; unit: 'mi' | 'km' }) {
+/** Matches the member's interests first, then everything else; each group soonest first. */
+export function interestsFirst(items: ActivityView[], interests: string[]): ActivityView[] {
+  const mine = new Set(interests);
+  const matches = (a: ActivityView) => a.interests.some((i) => mine.has(i));
+  return [...items.filter(matches), ...items.filter((a) => !matches(a))];
+}
+
+/** The next few things the member is going to: the reason to open the app on the day. */
+function YourPlans() {
+  const q = useQuery({
+    queryKey: ['my-activities', 'upcoming'],
+    queryFn: ({ signal }) => get<{ items: ActivityView[] }>('/me/activities?when=upcoming', signal),
+  });
+  const soon = (q.data?.items ?? []).filter((a) => a.status === 'scheduled' && Date.parse(a.startsAt) - Date.now() < 7 * 86400_000).slice(0, 3);
+  if (soon.length === 0) return null;
+  return (
+    <section className="mb-8" aria-label="Your plans">
+      <SectionHeader title="Your plans" subtitle="Coming up in the next 7 days" action={<Link to="/me" className="text-[13px] font-semibold text-brand hover:underline">All</Link>} />
+      <ul className="space-y-2">
+        {soon.map((a) => (
+          <li key={a.id}>
+            <Link to={`/a/${a.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 hover:border-brand">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand" aria-hidden>
+                <CalendarCheck className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-bold">{a.title}</span>
+                <span className="block truncate text-[13px] text-muted">
+                  {whenLabel(a.startsAt)} · {a.venueName}
+                </span>
+              </span>
+              <span className="shrink-0 rounded-full bg-sunken px-2.5 py-1 text-[12px] font-semibold text-muted">{a.isOrganizer ? 'Hosting' : 'Going'}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function HostSuggestions({ interests }: { interests: string[] }) {
+  const mine = ACTIVITY_TEMPLATES.filter((t) => interests.includes(t.interest));
+  const picks = [...mine, ...ACTIVITY_TEMPLATES.filter((t) => !mine.includes(t))].slice(0, 4);
+  return (
+    <div className="flex flex-wrap gap-1.5 pt-3">
+      {picks.map((t) => (
+        <Link key={t.interest} to={`/create?type=activity&template=${t.interest}`} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] font-semibold hover:border-brand hover:text-brand">
+          <span aria-hidden>{interestById.get(t.interest)?.emoji}</span> {t.title}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function NearbyActivities({ radius, unit, interests }: { radius: Radius; unit: 'mi' | 'km'; interests: string[] }) {
   const q = useQuery({
     queryKey: ['activities', 'nearby', radius, unit, 'rail'],
-    queryFn: ({ signal }) => get<PageOf<ActivityView>>(`/activities/nearby${qs({ ...radiusParams(radius, unit), limit: 10 })}`, signal),
+    queryFn: ({ signal }) => get<PageOf<ActivityView>>(`/activities/nearby${qs({ ...radiusParams(radius, unit), limit: 12 })}`, signal),
   });
   if (q.isLoading)
     return (
@@ -33,20 +87,20 @@ function NearbyActivities({ radius, unit }: { radius: Radius; unit: 'mi' | 'km' 
       </div>
     );
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
-  const items = q.data?.items ?? [];
+  const items = interestsFirst(q.data?.items ?? [], interests);
   if (items.length === 0)
     return (
-      <Card className="flex items-center gap-4 p-5">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-2xl" aria-hidden>
-          🗓️
-        </span>
-        <div className="flex-1">
-          <p className="font-bold">{radius === 'global' ? 'Nothing scheduled yet' : 'Nothing scheduled nearby yet'}</p>
-          <p className="text-[14px] text-muted">Be the first — a coffee walk or a pickup game is all it takes.</p>
+      <Card className="p-5">
+        <div className="flex items-center gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-2xl" aria-hidden>
+            🗓️
+          </span>
+          <div className="flex-1">
+            <p className="font-bold">{radius === 'global' ? 'Nothing scheduled yet' : 'Nothing scheduled nearby yet'}</p>
+            <p className="text-[14px] text-muted">New neighborhoods start with one person going first. Pick one and it’s ready in about a minute:</p>
+          </div>
         </div>
-        <ButtonLink to="/create?type=activity" size="sm" variant="accent">
-          Host one
-        </ButtonLink>
+        <HostSuggestions interests={interests} />
       </Card>
     );
   return (
@@ -127,6 +181,8 @@ export default function Home() {
         </button>
       </header>
 
+      <YourPlans />
+
       <div className="mb-5">
         <RadiusPicker value={radius} onChange={setRadius} unit={unit} />
       </div>
@@ -142,8 +198,8 @@ export default function Home() {
         </Card>
       ) : (
         <section className="mb-8">
-          <SectionHeader title={radius === 'global' ? 'Happening anywhere' : 'Happening near you'} subtitle="Activities you can join this week" />
-          <NearbyActivities radius={radius} unit={unit} />
+          <SectionHeader title={radius === 'global' ? 'Happening anywhere' : 'Happening near you'} subtitle="Your interests first, then everything else coming up" />
+          <NearbyActivities radius={radius} unit={unit} interests={me.interests} />
         </section>
       )}
 

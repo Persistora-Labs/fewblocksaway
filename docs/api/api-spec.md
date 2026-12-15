@@ -435,13 +435,19 @@ Notes
 
 | Method & path | Access | Request | Response | Src |
 |---|---|---|---|---|
-| `POST /activities` | Member +W; `Idempotency-Key` | activity body | `201 { activity: ActivityView }` | 22 |
+| `POST /activities` | Member +W; `Idempotency-Key` | activity body | `201 { activity: ActivityView, series?: { id, count } }` (`activity` is the first date) | 36 |
 | `GET /activities/nearby` | Public | `radius, unit, place, category, interest, limit, cursor` | `Page<ActivityView>` | 104 |
 | `GET /activities/:id` | Public | – | `{ activity }` | 173 |
 | `GET /activities/:id/participants` | Member; organizer, participant or admin | – | `{ items: (UserSummary & { role })[] }`, no pagination | 180 |
 | `POST /activities/:id/join` | Member +W | – | `{ joined: true }` | 193 |
-| `DELETE /activities/:id/join` | Member +W | – | `{ joined: false }` | 241 |
-| `POST /activities/:id/cancel` | Member +W; organizer or admin | – | `{ cancelled: true }` | 258 |
+| `PATCH /activities/:id` | Member +W; organizer | `{ title?, description?, venueName?, maxParticipants? }` (at least one) | `{ activity }` | 220 |
+| `DELETE /activities/:id/join` | Member +W | – | `{ joined: false }` | 287 |
+| `POST /activities/:id/waitlist` | Member +W | – | `201 { joined, waitlisted }`; `200` if already joined or waiting | 308 |
+| `DELETE /activities/:id/waitlist` | Member +W | – | `{ waitlisted: false }` | 351 |
+| `POST /activities/:id/cancel` | Member +W; organizer or admin | optional `{ scope: "one" \| "series" }` | `{ cancelled: true, count }` | 361 |
+| `PUT /activities/:id/save` | Member | – | `{ saved: true }` | 401 |
+| `DELETE /activities/:id/save` | Member | – | `{ saved: false }` | 415 |
+| `GET /me/saved-activities` | Member | – | `{ items: ActivityView[] }`, upcoming only, up to 50 | 422 |
 | `GET /me/activities` | Member | `when=upcoming\|past` | `{ items: ActivityView[] }`, no pagination | 283 |
 
 Notes
@@ -459,9 +465,10 @@ Notes
   | `venueName` | single line, 1–120 |
   | `location` | optional `{ cell, areaLabel }`. If omitted, the activity is placed at the centre of the organizer's precision-5 area, labelled with the organizer's `areaLabel` minus a leading "Near ", and marked `approxLocation` (distance floor applies). `400` (`fields.location`) if the organizer has no area. |
   | `maxParticipants` | integer 2–500 |
+  | `repeat` | optional `{ every: "week" \| "2weeks", count: 2–8 }`. Creates one activity per date with a shared `seriesId`; each date is joined separately. The last date must be ≤ now + 180 days (`400` with `fields.repeat`). |
   | `circleId` | optional, ≤ 40 chars. Circle must exist and not be `removed` (`404`); caller must be an active member (`403` "Join the circle first"). In a **private** circle the activity gets `visibility: "circle"`. |
 
-  Rate limit `activity`. The organizer is added as the first participant (`participantCount: 1`).
+  Rate limit `activity`; a series costs `1 + floor((count − 1) / 4)` against it. The organizer is added as the first participant (`participantCount: 1`).
   Only `public` activities are written to the geo, global-upcoming and search indexes.
 - **`GET /activities/nearby`** — soonest first. Returns `scheduled` activities whose end
   (`endsAt`, or `startsAt + 3 h` if no end) is in the future and whose organizer is not blocked and
@@ -480,15 +487,35 @@ Notes
 - **`POST /activities/:id/join`** — `409 conflict` if not `scheduled`; rate limit `join`; joins
   atomically only if still `scheduled`, `participantCount < maxParticipants` and `startsAt > now`.
   Already joined → `200 { joined: true }`; otherwise failure → `409 activity_full`. Notifies the
-  organizer (`activity_join`).
+  organizer (`activity_join`). Joining also removes the caller's own waitlist entry.
+- **`PATCH /activities/:id`** — organizer only (`403`); `409 not_editable` if the activity is
+  not `scheduled` or has started; `400` (`fields.maxParticipants`) below the current
+  participant count. Rate limit `activityEdit` (20/day). Search tokens are updated, participants
+  are notified (`activity_update`, `updated the details of “<title>”`), and a capacity increase
+  promotes people from the waitlist.
 - **`DELETE /activities/:id/join`** — `404` if the activity does not exist; `400` for the
-  organizer ("Organizers cancel the activity instead of leaving"); otherwise always `200`.
+  organizer ("Organizers cancel the activity instead of leaving"); otherwise always `200`. A
+  freed spot goes to the first person on the waitlist.
+- **`POST /activities/:id/waitlist`** — `409` if not `scheduled` or started;
+  `409 spots_available` if there is a free spot (join instead); `409 waitlist_full` at 50
+  people. Rate limit `join`. People are promoted in the order they joined the waitlist; a
+  promotion is one transaction (delete the entry, add the participant, adjust both counts)
+  conditioned on a free spot, and notifies the promoted person (`activity_update`,
+  `A spot opened up: you’re now going to “<title>”`). Anyone with a block either way with the
+  organizer, and any account that is no longer active, is skipped and removed from the waitlist.
+- **`PUT`/`DELETE /activities/:id/save`** — needs the activity to be viewable; idempotent.
+  **`GET /me/saved-activities`** re-applies visibility on every read, so activities in a
+  private circle the caller left, removed activities and blocked organizers drop out.
+- **`ActivityView`** adds `waitlisted`, `waitlistCount`, `saved` and
+  `series: { id, every } | null`. None of them carries location.
 - **`POST /activities/:id/cancel`** — `404` / `403` ("Only the organizer can cancel");
   `409 not_cancellable` unless the activity is `scheduled` (so removed, hidden or already
   cancelled activities cannot be cancelled, and repeats send no notifications). Sets
   `status: "cancelled"`, removes the activity from geo/global indexes and search tokens, and
-  notifies every participant (including the organizer when an admin cancels) with kind
-  `activity_update` and text `cancelled “<title>”`.
+  notifies every participant (including the organizer when an admin cancels) and everyone on
+  the waitlist with kind `activity_update` and text `cancelled “<title>”`. With
+  `scope: "series"`, this date and every later `scheduled` date of the same series are
+  cancelled; `count` says how many.
 - **`GET /me/activities`** — activities the caller joined (organized ones included), up to 50.
   `upcoming` (default): start ≥ now − 3 h, ascending. `past`: start < now − 3 h, descending.
   Excludes `removed`; `hidden` ones appear only to their organizer (shown as `removed`);

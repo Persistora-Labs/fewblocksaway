@@ -38,6 +38,7 @@ export const INTERESTS: readonly Interest[] = [
   { id: 'new-in-town', label: 'New in town', emoji: '📍', group: 'social' },
   { id: 'language-exchange', label: 'Language exchange', emoji: '🗣️', group: 'social' },
   { id: 'tech', label: 'Software & tech', emoji: '💻', group: 'tech' },
+  { id: 'coding', label: 'Coding nights', emoji: '⌨️', group: 'tech' },
   { id: 'startups', label: 'Startups', emoji: '🚀', group: 'tech' },
   { id: 'ai', label: 'AI & data', emoji: '🧠', group: 'tech' },
   { id: 'networking', label: 'Professional networking', emoji: '🤝', group: 'tech' },
@@ -46,6 +47,7 @@ export const INTERESTS: readonly Interest[] = [
   { id: 'music', label: 'Music', emoji: '🎸', group: 'creative' },
   { id: 'books', label: 'Books', emoji: '📚', group: 'creative' },
   { id: 'culture', label: 'Culture & festivals', emoji: '🪔', group: 'community' },
+  { id: 'community-events', label: 'Community events', emoji: '🎪', group: 'community' },
   { id: 'volunteering', label: 'Volunteering', emoji: '🌱', group: 'community' },
   { id: 'parents', label: 'Parents', emoji: '🧸', group: 'community' },
   { id: 'pets', label: 'Pets', emoji: '🐕', group: 'community' },
@@ -73,6 +75,45 @@ export const ACTIVITY_CATEGORIES = [
 
 export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number]['id'];
 export const ACTIVITY_CATEGORY_IDS = ACTIVITY_CATEGORIES.map((c) => c.id) as [ActivityCategory, ...ActivityCategory[]];
+
+/**
+ * The activity types the Triangle beta leads with, in the order people see them. Each is an
+ * interest id (so it filters `/activities/nearby?interest=`) plus a ready-made starting point for
+ * the create form, so hosting a first activity takes a few taps, not a blank page.
+ */
+export interface ActivityTemplate {
+  interest: string;
+  category: ActivityCategory;
+  title: string;
+  hours: number;
+  spots: number;
+  venueHint: string;
+}
+
+export const ACTIVITY_TEMPLATES: readonly ActivityTemplate[] = [
+  { interest: 'badminton', category: 'sports', title: 'Badminton doubles', hours: 2, spots: 8, venueHint: 'Community center courts' },
+  { interest: 'tennis', category: 'sports', title: 'Tennis hit-around', hours: 2, spots: 4, venueHint: 'Public tennis courts' },
+  { interest: 'pickleball', category: 'sports', title: 'Pickleball open play', hours: 2, spots: 8, venueHint: 'Park pickleball courts' },
+  { interest: 'cricket', category: 'sports', title: 'Weekend cricket', hours: 3, spots: 22, venueHint: 'Park cricket ground' },
+  { interest: 'hiking', category: 'outdoors', title: 'Morning hike', hours: 3, spots: 12, venueHint: 'Trailhead parking lot' },
+  { interest: 'fitness', category: 'fitness', title: 'Park workout', hours: 1, spots: 10, venueHint: 'Park lawn by the playground' },
+  { interest: 'board-games', category: 'games', title: 'Board game night', hours: 3, spots: 8, venueHint: 'Café or library meeting room' },
+  { interest: 'coding', category: 'tech', title: 'Coding night', hours: 2, spots: 12, venueHint: 'Library or coworking space' },
+  { interest: 'coffee', category: 'social', title: 'Coffee meetup', hours: 1, spots: 6, venueHint: 'A café you like' },
+  { interest: 'networking', category: 'professional', title: 'Professional networking', hours: 2, spots: 20, venueHint: 'Café or brewery' },
+  { interest: 'community-events', category: 'culture', title: 'Community event', hours: 2, spots: 30, venueHint: 'Park, library or community center' },
+] as const;
+
+/** Recurring activities: a series is created as independent occurrences, each joinable on its own. */
+export const REPEAT_OPTIONS = [
+  { id: 'week', label: 'Every week', days: 7 },
+  { id: '2weeks', label: 'Every 2 weeks', days: 14 },
+] as const;
+export type RepeatEvery = (typeof REPEAT_OPTIONS)[number]['id'];
+export const REPEAT_MAX_OCCURRENCES = 8;
+
+/** A full activity keeps a short, first-come waitlist; a freed spot goes to the first person on it. */
+export const ACTIVITY_WAITLIST_MAX = 50;
 
 export const REACTIONS = [
   { id: 'like', emoji: '👍', label: 'Like' },

@@ -3,6 +3,7 @@ import { conflict, notFound } from '../lib/errors';
 import { keys, listPk } from '../store/keys';
 import { isConditionFailed, type Item, type QuerySpec } from '../store/table';
 import { GEO_ATTRS, peopleIndexUpdate, tokenDeletes, writeAll } from './indexing';
+import { leaveWaitlist, promoteFromWaitlist } from './waitlist';
 import type { ActivityItem, CircleItem, MemberItem, PostItem, PrivateItem, UserItem } from './model';
 
 export async function queryAll(deps: Deps, spec: QuerySpec, max = 10_000): Promise<Item[]> {
@@ -112,7 +113,12 @@ export async function purgeAccount(deps: Deps, uid: string): Promise<PurgeResult
     })),
   );
 
-  // Joined activities → leave (keeps counts right for everyone else).
+  // Activity waitlists → leave first, so a spot freed below never goes to this account.
+  const waiting = await queryAll(deps, { index: 'gsi3', pk: listPk(uid, 'WAITLIST') });
+  for (const w of waiting) await leaveWaitlist(deps, String(w.activityId), uid);
+
+  // Joined activities → leave (keeps counts right for everyone else), then the freed spot goes
+  // to the first person on that activity's waitlist.
   const joined = await queryAll(deps, { index: 'gsi3', pk: listPk(uid, 'JOINED') });
   for (const j of joined) {
     const activityId = String(j.activityId);
@@ -120,6 +126,7 @@ export async function purgeAccount(deps: Deps, uid: string): Promise<PurgeResult
       { delete: keys.participant(activityId, uid) },
       { update: keys.activity(activityId), spec: { add: { participantCount: -1 } } },
     ]);
+    if (j.role !== 'organizer') await promoteFromWaitlist(deps, activityId);
   }
 
   // Circle memberships; owned circles are handed over (or archived) before the membership goes.

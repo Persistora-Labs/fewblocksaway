@@ -34,14 +34,15 @@ Exit: everything above verified, with the evidence recorded in the repo.
 - Legal review of the terms, privacy policy and guidelines; set up support/privacy/safety mailboxes on a domain we control (the drafts name `fewblocksaway.com` addresses, which cannot receive mail while that domain is unregistered).
 - Production apply and deploy, with approval.
 - Invite 20–40 real organizers of existing groups in Cary, Morrisville, Raleigh, Durham, Apex and RTP. Their real recurring activities are the launch content.
-- Ship the "should have" items: email reminders (SES), recurring activities, Open Graph share images, and an admin metrics page.
+- Ship the "should have" items: email reminders (SES), Open Graph share images, and the remaining admin metrics (activities with ≥ 2 participants, D7/D30, referral conversion, weekly reports). ✅ Built 2026-12-14: recurring activities, waitlists, organizer edits, saved activities, calendar files, messaging-app share links, quick-start templates.
+- Follow the [North Carolina private-beta plan](docs/growth/nc-private-beta.md): 100 genuine members through real local groups.
 
 Exit: ≥ 20 activities/week reaching ≥ 2 participants, and week-4 retention ≥ 20 %.
 
 ## Phase 3 — Public launch (Triangle)
 
 - City pages and referral links in organizer outreach; local partnerships (rec centers, libraries, universities).
-- Circle-moderator tools, waitlists, co-hosts.
+- Circle-moderator tools, co-hosts.
 - Decide on Cognito tier vs. first-party auth before 10k MAU.
 
 ## Phase 4 — Expand

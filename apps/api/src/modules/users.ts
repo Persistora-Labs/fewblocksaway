@@ -529,7 +529,7 @@ export function usersRoutes(deps: Deps) {
   r.get('/me/export', async (c) => {
     const v = viewerOf(c, { onboarded: false });
     await rateLimit(deps, 'export', v.uid);
-    const [profile, priv, own, posts, comments, organized, joined, circles, followers, reactions] = await Promise.all([
+    const [profile, priv, own, posts, comments, organized, joined, circles, followers, reactions, waitlists] = await Promise.all([
       deps.table.get(keys.user(v.uid)),
       deps.table.get(keys.userPrivate(v.uid)),
       queryAll(deps, { pk: `USER#${v.uid}` }),
@@ -540,6 +540,7 @@ export function usersRoutes(deps: Deps) {
       queryAll(deps, { index: 'gsi3', pk: listPk(v.uid, 'CIRCLES') }),
       queryAll(deps, { index: 'gsi3', pk: listPk(v.uid, 'FOLLOWERS') }),
       queryAll(deps, { index: 'gsi3', pk: listPk(v.uid, 'REACTIONS') }),
+      queryAll(deps, { index: 'gsi3', pk: listPk(v.uid, 'WAITLIST') }),
     ]);
     const strip = (i: Record<string, unknown> | undefined) => {
       if (!i) return null;
@@ -559,11 +560,13 @@ export function usersRoutes(deps: Deps) {
       followers: followers.map((i) => i.follower),
       blocked: own.filter((i) => String(i.sk).startsWith('BLOCK#')).map((i) => i.blocked),
       savedPosts: own.filter((i) => String(i.sk).startsWith('SAVE#')).map((i) => i.postId),
+      savedActivities: own.filter((i) => String(i.sk).startsWith('SAVEACT#')).map((i) => i.activityId),
       notifications: own.filter((i) => String(i.sk).startsWith('NOTIF#')).map(strip),
       posts: posts.map(strip),
       comments: comments.map(strip),
       activitiesOrganized: organized.map(strip),
       activitiesJoined: joined.map((j) => j.activityId),
+      activityWaitlists: waitlists.map((w) => ({ activityId: w.activityId, joinedAt: w.joinedAt })),
       circles: circles.map((m) => ({ circleId: m.circleId, role: m.role, joinedAt: m.joinedAt })),
       reactions: reactions.map((r) => ({ postId: String(r.pk).slice(5), reaction: r.reaction })),
     });

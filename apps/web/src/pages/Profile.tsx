@@ -239,7 +239,22 @@ export function MePage() {
       )}
       {tab === 'past' && <ActivityList queryKey={['my-activities', 'past']} path="/me/activities?when=past" empty={<EmptyState icon="📸" title="No past activities yet" />} />}
       {tab === 'posts' && <PostFeed queryKey={['user-posts', me.id]} path={`/users/${me.username}/posts`} empty={<EmptyState icon="💬" title="You haven’t posted yet" action={<ButtonLink to="/create?type=post">Write a post</ButtonLink>} />} />}
-      {tab === 'saved' && <PostFeed queryKey={['saved']} path="/me/saved" empty={<EmptyState icon="🔖" title="No saved posts" body="Tap the bookmark on a post to keep it here." />} />}
+      {tab === 'saved' && (
+        <div className="space-y-6">
+          <section>
+            <h2 className="mb-3 px-1 font-extrabold">Activities you’re interested in</h2>
+            <ActivityList
+              queryKey={['saved-activities']}
+              path="/me/saved-activities"
+              empty={<p className="px-1 text-[14px] text-muted">Tap the bookmark on an activity to keep it here while you decide. Only you can see what you save.</p>}
+            />
+          </section>
+          <section>
+            <h2 className="mb-3 px-1 font-extrabold">Saved posts</h2>
+            <PostFeed queryKey={['saved']} path="/me/saved" empty={<EmptyState icon="🔖" title="No saved posts" body="Tap the bookmark on a post to keep it here." />} />
+          </section>
+        </div>
+      )}
     </Page>
   );
 }

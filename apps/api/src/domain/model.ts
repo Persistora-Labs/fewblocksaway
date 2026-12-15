@@ -92,6 +92,11 @@ export interface ActivityItem extends Item {
   approxLocation?: boolean;
   maxParticipants: number;
   participantCount: number;
+  /** People waiting for a spot (ACT#<id> / WAIT#<uid> items). Missing on older items: 0. */
+  waitlistCount?: number;
+  /** Shared by every occurrence of a recurring activity. */
+  seriesId?: string;
+  seriesEvery?: 'week' | '2weeks';
   commentCount: number;
   status: 'scheduled' | 'cancelled' | 'removed' | 'hidden';
   organizerId: string;
@@ -120,6 +125,14 @@ export interface PostItem extends Item {
   reactionTotal: number;
   commentCount: number;
   createdAt: string;
+}
+
+/** A place on a full activity's waitlist. First come, first served by `joinedAt`. */
+export interface WaitlistEntryItem extends Item {
+  type: 'activity_waitlist';
+  activityId: string;
+  uid: string;
+  joinedAt: string;
 }
 
 export interface CommentItem extends Item {

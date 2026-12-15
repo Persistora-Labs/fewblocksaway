@@ -1,11 +1,24 @@
-import { ACTIVITY_CATEGORY_IDS, CONTENT_CELL_PRECISION, INTEREST_IDS, PEOPLE_CELL_PRECISION, activityInputSchema, cellCenter, searchTokens, snapToCell } from '@fewblocksaway/shared';
+import {
+  ACTIVITY_CATEGORY_IDS,
+  ACTIVITY_WAITLIST_MAX,
+  CONTENT_CELL_PRECISION,
+  INTEREST_IDS,
+  PEOPLE_CELL_PRECISION,
+  REPEAT_OPTIONS,
+  activityInputSchema,
+  activityUpdateSchema,
+  cellCenter,
+  searchTokens,
+  snapToCell,
+} from '@fewblocksaway/shared';
 import { Hono } from 'hono';
-import { type AppEnv, type Deps, parse } from '../context';
+import { type AppEnv, type Deps, type Viewer, parse } from '../context';
 import { activeMembership, loadCircle, queryOrigin, viewableActivity } from '../domain/access';
 import { geoQuery } from '../domain/geoquery';
-import { GEO_ATTRS, geoAttrs, notify, tokenDeletes, tokenPuts, writeAll } from '../domain/indexing';
+import { GEO_ATTRS, geoAttrs, notify, tokenDeletes, tokenDiff, tokenPuts, writeAll } from '../domain/indexing';
 import type { ActivityItem, UserItem } from '../domain/model';
 import { activityViews, loadBlockSet, loadUsers, userSummary, withVisibleOwners } from '../domain/views';
+import { leaveWaitlist, participantPut, promoteFromWaitlist, waitlistQueue } from '../domain/waitlist';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { idempotent, newAccountFactor, rateLimit } from '../lib/guards';
 import { newId } from '../lib/ids';
@@ -15,6 +28,7 @@ import { circleListPk, globalActsPk, keys, listPk } from '../store/keys';
 import { isConditionFailed } from '../store/table';
 
 const DAY = 86400_000;
+const MAX_AHEAD_DAYS = 180;
 
 export function activitiesRoutes(deps: Deps) {
   const r = new Hono<AppEnv>();
@@ -25,7 +39,14 @@ export function activitiesRoutes(deps: Deps) {
     const now = deps.now();
     const startsAt = new Date(input.startsAt);
     if (startsAt.getTime() < now.getTime() + 5 * 60_000) throw badRequest('Pick a start time in the future', { startsAt: 'Must be in the future' });
-    if (startsAt.getTime() > now.getTime() + 180 * DAY) throw badRequest('Activities can be planned up to 6 months ahead', { startsAt: 'Too far ahead' });
+    if (startsAt.getTime() > now.getTime() + MAX_AHEAD_DAYS * DAY) throw badRequest('Activities can be planned up to 6 months ahead', { startsAt: 'Too far ahead' });
+    const repeat = input.repeat;
+    const stepDays = repeat ? REPEAT_OPTIONS.find((o) => o.id === repeat.every)!.days : 0;
+    const occurrences = repeat?.count ?? 1;
+    if (startsAt.getTime() + (occurrences - 1) * stepDays * DAY > now.getTime() + MAX_AHEAD_DAYS * DAY) {
+      throw badRequest('A series can run up to 6 months ahead. Choose fewer repeats.', { repeat: 'Too far ahead' });
+    }
+    const length = input.endsAt ? Date.parse(input.endsAt) - startsAt.getTime() : null;
 
     let visibility: ActivityItem['visibility'] = 'public';
     if (input.circleId) {
@@ -42,60 +63,59 @@ export function activitiesRoutes(deps: Deps) {
       location = { cell: snapToCell(cellCenter(u.cell.slice(0, PEOPLE_CELL_PRECISION)), CONTENT_CELL_PRECISION).cell, areaLabel: u.areaLabel.replace(/^Near /, '') };
       approxLocation = true;
     }
-    await rateLimit(deps, 'activity', v.uid, newAccountFactor(v.createdAt, now));
+    // A series spends one unit of the daily allowance per four occurrences (so 8 weeks costs 2).
+    const cost = 1 + Math.floor((occurrences - 1) / 4);
+    await rateLimit(deps, 'activity', v.uid, newAccountFactor(v.createdAt, now), cost);
 
+    const place = location;
     const result = await idempotent(deps, v.uid, c.req.header('idempotency-key'), async () => {
-      const id = newId(now.getTime());
-      const start = startsAt.toISOString();
-      const sortKey = `${start}#${id}`;
-      const tokens = searchTokens(input.title, input.venueName, input.category);
-      const activity: ActivityItem = {
-        ...keys.activity(id),
-        type: 'activity',
-        id,
-        title: input.title,
-        description: input.description,
-        category: input.category,
-        interests: input.interests,
-        startsAt: start,
-        endsAt: input.endsAt ? new Date(input.endsAt).toISOString() : null,
-        venueName: input.venueName,
-        areaLabel: location.areaLabel,
-        cell: location.cell,
-        ...(approxLocation ? { approxLocation: true } : {}),
-        maxParticipants: input.maxParticipants,
-        participantCount: 1,
-        commentCount: 0,
-        status: 'scheduled',
-        organizerId: v.uid,
-        circleId: input.circleId ?? null,
-        visibility,
-        createdAt: now.toISOString(),
-        tokens: visibility === 'public' ? tokens : [],
-        ...(visibility === 'public' ? geoAttrs('ACT', location.cell, sortKey) : {}),
-        ...(visibility === 'public' ? { gsi4pk: globalActsPk(start.slice(0, 7)), gsi4sk: sortKey } : {}),
-        gsi3pk: listPk(v.uid, 'ORGANIZED'),
-        gsi3sk: sortKey,
-        ...(input.circleId ? { gsi5pk: circleListPk(input.circleId, 'ACTS'), gsi5sk: sortKey } : {}),
-      };
-      await deps.table.transact([
-        { put: activity, condition: { notExists: 'pk' } },
-        {
-          put: {
-            ...keys.participant(id, v.uid),
-            type: 'participant',
-            activityId: id,
-            uid: v.uid,
-            role: 'organizer',
-            joinedAt: now.toISOString(),
-            gsi3pk: listPk(v.uid, 'JOINED'),
-            gsi3sk: sortKey,
-          },
-        },
-        ...tokenPuts('ACT', id, activity.tokens),
-      ]);
-      const [view] = await activityViews(deps, v, [activity]);
-      return { activity: view };
+      const seriesId = repeat ? newId(now.getTime()) : undefined;
+      const created: ActivityItem[] = [];
+      for (let n = 0; n < occurrences; n++) {
+        const id = newId(now.getTime() + n);
+        const start = new Date(startsAt.getTime() + n * stepDays * DAY).toISOString();
+        const sortKey = `${start}#${id}`;
+        const tokens = searchTokens(input.title, input.venueName, input.category);
+        const activity: ActivityItem = {
+          ...keys.activity(id),
+          type: 'activity',
+          id,
+          title: input.title,
+          description: input.description,
+          category: input.category,
+          interests: input.interests,
+          startsAt: start,
+          endsAt: length !== null ? new Date(Date.parse(start) + length).toISOString() : null,
+          venueName: input.venueName,
+          areaLabel: place.areaLabel,
+          cell: place.cell,
+          ...(approxLocation ? { approxLocation: true } : {}),
+          maxParticipants: input.maxParticipants,
+          participantCount: 1,
+          waitlistCount: 0,
+          ...(seriesId && repeat ? { seriesId, seriesEvery: repeat.every } : {}),
+          commentCount: 0,
+          status: 'scheduled',
+          organizerId: v.uid,
+          circleId: input.circleId ?? null,
+          visibility,
+          createdAt: now.toISOString(),
+          tokens: visibility === 'public' ? tokens : [],
+          ...(visibility === 'public' ? geoAttrs('ACT', place.cell, sortKey) : {}),
+          ...(visibility === 'public' ? { gsi4pk: globalActsPk(start.slice(0, 7)), gsi4sk: sortKey } : {}),
+          gsi3pk: listPk(v.uid, 'ORGANIZED'),
+          gsi3sk: sortKey,
+          ...(input.circleId ? { gsi5pk: circleListPk(input.circleId, 'ACTS'), gsi5sk: sortKey } : {}),
+        };
+        await deps.table.transact([
+          { put: activity, condition: { notExists: 'pk' } },
+          { put: { ...participantPut(activity, v.uid, now.toISOString()), role: 'organizer' } },
+          ...tokenPuts('ACT', id, activity.tokens),
+        ]);
+        created.push(activity);
+      }
+      const [view] = await activityViews(deps, v, [created[0]!]);
+      return { activity: view, ...(seriesId ? { series: { id: seriesId, count: created.length } } : {}) };
     });
     return c.json(result, 201);
   });
@@ -157,7 +177,7 @@ export function activitiesRoutes(deps: Deps) {
     const out: ActivityItem[] = [];
     let month = cursor?.m ?? floor.slice(0, 7);
     let after = cursor?.after ?? floor;
-    const lastMonth = new Date(now.getTime() + 180 * DAY).toISOString().slice(0, 7);
+    const lastMonth = new Date(now.getTime() + MAX_AHEAD_DAYS * DAY).toISOString().slice(0, 7);
     while (month <= lastMonth) {
       const page = await deps.table.query({ index: 'gsi4', pk: globalActsPk(month), sk: { gt: after }, limit: size * 2 });
       for (const it of page.items) {
@@ -196,30 +216,48 @@ export function activitiesRoutes(deps: Deps) {
     return c.json({ items });
   });
 
+  /** Organizer edits: wording, meeting point and capacity. Time and area stay as published. */
+  r.patch('/activities/:id', async (c) => {
+    const v = viewerOf(c, { write: true });
+    const input = parse(activityUpdateSchema, await c.req.json());
+    const a = (await deps.table.get(keys.activity(c.req.param('id')))) as ActivityItem | undefined;
+    if (!a || a.status === 'removed') throw notFound('Activity not found');
+    if (a.organizerId !== v.uid) throw forbidden('Only the organizer can edit this activity');
+    if (a.status !== 'scheduled' || a.startsAt <= deps.now().toISOString()) throw conflict('This activity can no longer be edited', 'not_editable');
+    if (input.maxParticipants !== undefined && input.maxParticipants < a.participantCount) {
+      throw badRequest(`${a.participantCount} people are already going`, { maxParticipants: `At least ${a.participantCount}` });
+    }
+    await rateLimit(deps, 'activityEdit', v.uid);
+    const changes = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)) as Partial<ActivityItem>;
+    const next = { ...a, ...changes };
+    const tokens = a.visibility === 'public' ? searchTokens(next.title, next.venueName, next.category) : [];
+    await writeAll(deps, [{ update: keys.activity(a.id), spec: { set: { ...changes, tokens } } }]);
+    await writeAll(deps, tokenDiff('ACT', a.id, a.tokens, tokens));
+    if (input.title !== undefined || input.venueName !== undefined || input.description !== undefined) {
+      const people = await deps.table.query({ pk: `ACT#${a.id}`, sk: { beginsWith: 'MEMBER#' }, limit: 500 });
+      for (const p of people.items) {
+        await notify(deps, String(p.uid), { kind: 'activity_update', actorId: v.uid, text: `updated the details of “${next.title}”`, link: `/a/${a.id}` });
+      }
+    }
+    if (input.maxParticipants !== undefined && input.maxParticipants > a.maxParticipants) await promoteFromWaitlist(deps, a.id);
+    const fresh = (await deps.table.get(keys.activity(a.id))) as ActivityItem;
+    const [view] = await activityViews(deps, v, [fresh]);
+    return c.json({ activity: view });
+  });
+
   r.post('/activities/:id/join', async (c) => {
     const v = viewerOf(c, { write: true });
     const a = await viewableActivity(deps, v, c.req.param('id'));
     if (a.status !== 'scheduled') throw conflict('This activity is no longer open');
     await rateLimit(deps, 'join', v.uid);
     const now = deps.now().toISOString();
+    const waiting = await deps.table.get(keys.activityWaitlist(a.id, v.uid));
     try {
       await deps.table.transact([
-        {
-          put: {
-            ...keys.participant(a.id, v.uid),
-            type: 'participant',
-            activityId: a.id,
-            uid: v.uid,
-            role: 'participant',
-            joinedAt: now,
-            gsi3pk: listPk(v.uid, 'JOINED'),
-            gsi3sk: `${a.startsAt}#${a.id}`,
-          },
-          condition: { notExists: 'pk' },
-        },
+        { put: participantPut(a, v.uid, now), condition: { notExists: 'pk' } },
         {
           update: keys.activity(a.id),
-          spec: { add: { participantCount: 1 } },
+          spec: { add: { participantCount: 1, ...(waiting ? { waitlistCount: -1 } : {}) } },
           condition: {
             and: [
               { attr: 'status', op: '=', value: 'scheduled' },
@@ -228,6 +266,8 @@ export function activitiesRoutes(deps: Deps) {
             ],
           },
         },
+        // Someone on the waitlist who takes a free spot directly leaves the waitlist in the same write.
+        ...(waiting ? [{ delete: keys.activityWaitlist(a.id, v.uid), condition: { exists: 'pk' as const } }] : []),
       ]);
     } catch (e) {
       if (!isConditionFailed(e)) throw e;
@@ -250,23 +290,93 @@ export function activitiesRoutes(deps: Deps) {
     const a = (await deps.table.get(keys.activity(id))) as ActivityItem | undefined;
     if (!a) throw notFound('Activity not found');
     if (a.organizerId === v.uid) throw badRequest('Organizers cancel the activity instead of leaving');
+    let left = false;
     try {
       await deps.table.transact([
         { delete: keys.participant(id, v.uid), condition: { exists: 'pk' } },
         { update: keys.activity(id), spec: { add: { participantCount: -1 } } },
       ]);
+      left = true;
     } catch (e) {
       if (!isConditionFailed(e)) throw e;
     }
+    if (left) await promoteFromWaitlist(deps, id);
     return c.json({ joined: false });
   });
 
+  /** Join the waitlist of a full activity. The first person waiting gets the next free spot. */
+  r.post('/activities/:id/waitlist', async (c) => {
+    const v = viewerOf(c, { write: true });
+    const a = await viewableActivity(deps, v, c.req.param('id'));
+    const now = deps.now().toISOString();
+    if (a.status !== 'scheduled' || a.startsAt <= now) throw conflict('This activity is no longer open');
+    if (a.organizerId === v.uid || (await deps.table.get(keys.participant(a.id, v.uid)))) return c.json({ joined: true, waitlisted: false });
+    if (a.participantCount < a.maxParticipants) throw conflict('There’s a free spot: join the activity instead', 'spots_available');
+    await rateLimit(deps, 'join', v.uid);
+    try {
+      await deps.table.transact([
+        {
+          put: {
+            ...keys.activityWaitlist(a.id, v.uid),
+            type: 'activity_waitlist',
+            activityId: a.id,
+            uid: v.uid,
+            joinedAt: now,
+            gsi3pk: listPk(v.uid, 'WAITLIST'),
+            gsi3sk: `${a.startsAt}#${a.id}`,
+          },
+          condition: { notExists: 'pk' },
+        },
+        {
+          update: keys.activity(a.id),
+          spec: { add: { waitlistCount: 1 } },
+          condition: {
+            and: [
+              { attr: 'status', op: '=', value: 'scheduled' },
+              { or: [{ notExists: 'waitlistCount' }, { attr: 'waitlistCount', op: '<', value: ACTIVITY_WAITLIST_MAX }] },
+            ],
+          },
+        },
+      ]);
+    } catch (e) {
+      if (!isConditionFailed(e)) throw e;
+      if (await deps.table.get(keys.activityWaitlist(a.id, v.uid))) return c.json({ joined: false, waitlisted: true });
+      throw conflict('The waitlist for this activity is full', 'waitlist_full');
+    }
+    // A spot may have opened between the read above and the write: hand it out now.
+    const promoted = await promoteFromWaitlist(deps, a.id);
+    return c.json({ joined: promoted.includes(v.uid), waitlisted: !promoted.includes(v.uid) }, 201);
+  });
+
+  r.delete('/activities/:id/waitlist', async (c) => {
+    const v = viewerOf(c, { write: true });
+    await leaveWaitlist(deps, c.req.param('id'), v.uid);
+    return c.json({ waitlisted: false });
+  });
+
+  /**
+   * Cancel one activity, or with `{ "scope": "series" }` this occurrence and every later one of
+   * its series. Earlier occurrences, and ones already over, are left as they are.
+   */
   r.post('/activities/:id/cancel', async (c) => {
     const v = viewerOf(c, { write: true });
+    const body = (await c.req.json().catch(() => ({}))) as { scope?: unknown };
+    const scope = body.scope === 'series' ? 'series' : 'one';
     const a = (await deps.table.get(keys.activity(c.req.param('id')))) as ActivityItem | undefined;
     if (!a) throw notFound('Activity not found');
     if (a.organizerId !== v.uid && v.role !== 'admin') throw forbidden('Only the organizer can cancel');
     if (a.status !== 'scheduled') throw conflict('This activity can no longer be cancelled', 'not_cancellable');
+    let targets = [a];
+    if (scope === 'series' && a.seriesId) {
+      const organized = await deps.table.query({ index: 'gsi3', pk: listPk(a.organizerId, 'ORGANIZED'), sk: { gte: `${a.startsAt}#` }, limit: 200 });
+      targets = (organized.items as ActivityItem[]).filter((x) => x.seriesId === a.seriesId && x.status === 'scheduled');
+      if (!targets.some((x) => x.id === a.id)) targets.unshift(a);
+    }
+    for (const t of targets) await cancelOne(t, v);
+    return c.json({ cancelled: true, count: targets.length });
+  });
+
+  async function cancelOne(a: ActivityItem, actor: Viewer) {
     await writeAll(deps, [
       {
         update: keys.activity(a.id),
@@ -275,15 +385,56 @@ export function activitiesRoutes(deps: Deps) {
       ...tokenDeletes('ACT', a.id, a.tokens),
     ]);
     const participants = await deps.table.query({ pk: `ACT#${a.id}`, sk: { beginsWith: 'MEMBER#' }, limit: 500 });
-    for (const p of participants.items) {
-      await notify(deps, String(p.uid), {
+    const waiting = await waitlistQueue(deps, a.id);
+    for (const uid of [...participants.items.map((p) => String(p.uid)), ...waiting.map((w) => w.uid)]) {
+      await notify(deps, uid, {
         kind: 'activity_update',
-        actorId: v.uid,
+        actorId: actor.uid,
         text: `cancelled “${a.title}”`,
         link: `/a/${a.id}`,
       });
     }
-    return c.json({ cancelled: true });
+  }
+
+  // ---- Saved ("Interested") activities: private bookmarks to decide on later ------------------
+
+  r.put('/activities/:id/save', async (c) => {
+    const v = viewerOf(c);
+    const a = await viewableActivity(deps, v, c.req.param('id'));
+    await deps.table.put({
+      ...keys.saveActivity(v.uid, a.id),
+      type: 'activity_save',
+      activityId: a.id,
+      savedAt: deps.now().toISOString(),
+      gsi3pk: listPk(v.uid, 'SAVEDACTS'),
+      gsi3sk: `${a.startsAt}#${a.id}`,
+    });
+    return c.json({ saved: true });
+  });
+
+  r.delete('/activities/:id/save', async (c) => {
+    const v = viewerOf(c);
+    await deps.table.delete(keys.saveActivity(v.uid, c.req.param('id')));
+    return c.json({ saved: false });
+  });
+
+  /** Upcoming saved activities, soonest first. Saving grants no access: the usual audience rules apply. */
+  r.get('/me/saved-activities', async (c) => {
+    const v = viewerOf(c);
+    const floor = new Date(deps.now().getTime() - 2 * 3600_000).toISOString();
+    const page = await deps.table.query({ index: 'gsi3', pk: listPk(v.uid, 'SAVEDACTS'), sk: { gte: floor }, limit: 50 });
+    const acts = (await deps.table.batchGet(page.items.map((s) => keys.activity(String(s.activityId))))) as ActivityItem[];
+    const byId = new Map(acts.map((a) => [a.id, a]));
+    const ordered = page.items.map((s) => byId.get(String(s.activityId))).filter((a): a is ActivityItem => Boolean(a));
+    const owned = await withVisibleOwners(deps, v.uid, ordered, (a) => a.organizerId);
+    const memberships = await deps.table.batchGet(
+      owned.flatMap((a) => (a.visibility === 'circle' && a.circleId ? [keys.circleMember(a.circleId, v.uid)] : [])),
+    );
+    const activeIn = new Set(memberships.filter((m) => m.status === 'active').map((m) => String(m.circleId)));
+    const visible = owned.filter(
+      (a) => (a.status === 'scheduled' || a.status === 'cancelled') && (a.visibility === 'public' || (a.circleId !== null && activeIn.has(a.circleId))),
+    );
+    return c.json({ items: await activityViews(deps, v, visible) });
   });
 
   /** The viewer's joined activities (organized ones included). */

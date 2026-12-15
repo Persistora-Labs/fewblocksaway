@@ -1,4 +1,4 @@
-import { ACTIVITY_CATEGORIES, type ActivityView, type CircleView, type Me, type PersonSuggestion, type UserSummary, interestById } from '@fewblocksaway/shared';
+import { ACTIVITY_CATEGORIES, ACTIVITY_TEMPLATES, type ActivityView, type CircleView, type Me, type PersonSuggestion, type UserSummary, interestById } from '@fewblocksaway/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Search, UserRoundSearch, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -11,7 +11,7 @@ import { ApiError, get, put, qs } from '../lib/api';
 import { useDebounced, useLocalState } from '../lib/hooks';
 import { useSession, useSetMe } from '../lib/session';
 import { useToast } from '../ui/overlays';
-import { Avatar, Button, Card, Chip, EmptyState, ErrorState, Segmented, Skeleton } from '../ui/primitives';
+import { Avatar, Button, ButtonLink, Card, Chip, EmptyState, ErrorState, Segmented, Skeleton } from '../ui/primitives';
 
 type Tab = 'activities' | 'circles' | 'people';
 
@@ -110,7 +110,9 @@ export default function Explore() {
   const unit = me?.settings.distanceUnit ?? 'mi';
   const [radius, setRadius] = useLocalState<Radius>('nc.radius', unit === 'mi' ? 10 : 15);
   const [category, setCategory] = useState<string | null>(null);
+  const [kind, setKind] = useState<string | null>(params.get('kind'));
   const [interest, setInterest] = useState<string | null>(null);
+  const kindLabel = kind ? interestById.get(kind)?.label : null;
   if (!me) return null;
   const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p; }, { replace: true });
   const rp = radius === 'global' ? { radius: 'global' } : { radius, unit };
@@ -158,20 +160,26 @@ export default function Explore() {
           )}
           {tab === 'activities' && (
             <>
-              <div className="scrollbar-none -mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 py-0.5" role="group" aria-label="Category">
-                <Chip selected={category === null} onClick={() => setCategory(null)}>
+              <div className="scrollbar-none -mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 py-0.5" role="group" aria-label="Activity type">
+                <Chip selected={category === null && kind === null} onClick={() => { setCategory(null); setKind(null); }}>
                   All
                 </Chip>
+                {ACTIVITY_TEMPLATES.map((t) => (
+                  <Chip key={t.interest} selected={kind === t.interest} onClick={() => { setCategory(null); setKind(kind === t.interest ? null : t.interest); }}>
+                    <span aria-hidden>{interestById.get(t.interest)?.emoji}</span> {interestById.get(t.interest)?.label}
+                  </Chip>
+                ))}
+                <span className="mx-1 w-px shrink-0 self-stretch bg-line" aria-hidden />
                 {ACTIVITY_CATEGORIES.map((c) => (
-                  <Chip key={c.id} selected={category === c.id} onClick={() => setCategory(category === c.id ? null : c.id)}>
+                  <Chip key={c.id} selected={category === c.id} onClick={() => { setKind(null); setCategory(category === c.id ? null : c.id); }}>
                     <span aria-hidden>{c.emoji}</span> {c.label}
                   </Chip>
                 ))}
               </div>
               <InfiniteList<ActivityView>
-                queryKey={['activities', 'nearby', rp, category]}
+                queryKey={['activities', 'nearby', rp, category, kind]}
                 path="/activities/nearby"
-                params={{ ...rp, category }}
+                params={{ ...rp, category, interest: kind }}
                 render={(a) => <ActivityCard key={a.id} activity={a} />}
                 skeleton={
                   <>
@@ -179,7 +187,24 @@ export default function Explore() {
                     <ActivityCardSkeleton />
                   </>
                 }
-                empty={<EmptyState icon="🗓️" title="No upcoming activities here" body={radius === 'global' ? 'Try another category, or host the first one.' : 'Try a wider distance or another category, or host the first one.'} />}
+                empty={
+                  <EmptyState
+                    icon={kind ? (interestById.get(kind)?.emoji ?? '🗓️') : '🗓️'}
+                    title={kindLabel ? `No ${kindLabel.toLowerCase()} planned here yet` : 'No upcoming activities here'}
+                    body={
+                      kindLabel
+                        ? 'Be the first. Posting one takes about a minute, and people nearby who browse this will find it here.'
+                        : radius === 'global'
+                          ? 'Try another type, or host the first one.'
+                          : 'Try a wider distance or another type, or host the first one.'
+                    }
+                    action={
+                      <ButtonLink to={`/create?type=activity${kind ? `&template=${kind}` : ''}`} variant="accent">
+                        {kindLabel ? 'Host one' : 'Host an activity'}
+                      </ButtonLink>
+                    }
+                  />
+                }
               />
             </>
           )}

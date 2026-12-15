@@ -38,6 +38,19 @@ This audit did not change either environment's signup mode or any other setting.
 | CI, CodeQL and Deploy on `main` at `1fd12b6` | ✅ all passed (GitHub Actions) |
 | Open code-scanning and Dependabot alerts | ✅ none; secret scanning and push protection on; `main` has an active ruleset |
 
+### Private-beta meetups change (`feat/private-beta-meetups`, local, 2026-12-14)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run lint`, `npm run build` | ✅ passed |
+| `npm test` | ✅ 132 tests in 18 files passed (114 on `main`; the new tests are in `meetups.test.ts`, `security-beta.test.ts`, `calendar.test.ts` and `share.test.ts`) |
+| `npm run e2e` (Playwright, Edge channel) | ✅ 12 passed in 39–47 s: 6 journeys × desktop and Pixel 7 sizes. Sign-up → onboarding → first published activity took 4–5 s of scripted time, under the 60 s target. |
+| Terraform `fmt -check` and `validate` (`account`, `staging`, `production`, `-backend=false`) | ✅ passed; nothing planned or applied |
+| Lighthouse 12, mobile, local production build (`vite preview`, uncompressed) | ✅ landing **92 / 100 / 100 / 100** (performance / accessibility / best practices / SEO), LCP 2.6 s, TBT 200 ms, CLS 0; `/privacy` 91 / 100 / 100 / 100 |
+| Lighthouse, staging landing (before this change) | 97 / 96 / 96 / 66 (SEO low only because staging sends `noindex`); LCP 1.9 s |
+| Browser: template → weekly series → publish; share sheet; Home "Your plans" at 375 px; Explore empty state in dark mode at 375 px | ✅ built-in browser against the local API |
+| Local load, concurrency 10 for 20 s | ✅ 825 req/s, 0 errors, p95 19.3–19.5 ms (busy machine; see the [scaling plan](../architecture/scaling-plan.md#measured-baseline-local)) |
+
 ### Flows, against the local API (dev sign-in, in-memory store, dev-only test accounts)
 
 A scripted probe through HTTP plus browser checks in the built-in browser, desktop and 375 px.
@@ -94,6 +107,9 @@ Approved by the owner in the conversation on 2026-12-14. Each changed staging on
 | Defect | Evidence | Fix |
 | --- | --- | --- |
 | **A blocked person could open the blocker's profile and was told "You blocked this account", with an Unblock option.** This revealed the block, put it on the wrong person, and broke "two-way blocks hide each party everywhere" ([threat model](../security/threat-model.md)). `GET /v1/users/:username` returned `200` with `isBlocked: true` to the blocked side. | Local probe and browser screenshot, 2026-12-14 | The person who was blocked now gets `404 Profile not found` on the profile and its posts and activities. `isBlocked` means only "you blocked them", so a mutual block still lets each side unblock. Test: `apps/api/test/safety.test.ts` ("hides the blocker's profile…"), which fails without the fix. |
+| **Three brand-new accounts could hide any post or activity by reporting it**, and hide it again after a moderator restored it. | Code review, 2026-12-14; regression tests fail on `main` | Only reporters at least 24 hours old count towards auto-hide; content a moderator cleared is not auto-hidden again. Tests: `apps/api/test/security-beta.test.ts`. See the [security review](../security/beta-security-review.md). |
+| **A circle moderator could remove other moderators.** | Code review; regression test fails on `main` | Only the owner can remove a moderator. Same test file. |
+| **Light-mode text contrast below WCAG AA** (brand teal 4.2–4.4:1, marigold 4.3:1, secondary grey 4.0–4.3:1). | Lighthouse color-contrast audit, local build | Darker tokens in `apps/web/src/styles.css`; Lighthouse accessibility 100. The PWA manifest and `site/` keep the original teal (not text). |
 
 ## 2b. Failed, not fixed (owner decisions)
 
@@ -119,6 +135,8 @@ These were not verified in this audit. Do not describe them as working.
 | Signed-in load (nearby feed, activities rail, interest feed) on staging | Needs Cognito tokens of test accounts | With test accounts: `BASE=… TOKENS=… npm run load`, after the quota and throttle decisions |
 | Alarm **email delivery** | The subscription is unconfirmed (below); the alarm action itself works | Confirm it, then repeat the alarm test |
 | Web rollback (re-running the deploy workflow on an older commit) | Not drilled; the API rollback was | Re-run *Deploy* for the previous good commit once, on staging |
+| The new **e2e CI job** | Added in this change; GitHub Actions has not run it yet | Watch the first run on the pull request |
+| Waitlists, recurring series, saves and edits **on staging** (DynamoDB transactions with the real adapter) | Integration tests use the in-memory table, which implements the same conditions; not run against DynamoDB | After deploy, with approved test accounts: fill an activity, waitlist, leave, check promotion |
 | Dark mode and keyboard/screen-reader pass in this audit | Not repeated here | A short manual pass before inviting people |
 
 ## 4. Owner gates

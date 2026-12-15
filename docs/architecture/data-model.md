@@ -144,6 +144,8 @@ have none).
 | 25 | Duplicate-post marker | (none) | `DUP#<uid>` | `<bodyHash>` | – | now + 1 h | `POST /posts` (bodies ≥ 20 chars) |
 | 26 | Beta invite | `invite` | `INVITE#<code>` | `INVITE` | gsi4 `INVITES#ALL` → `<createdAt>#<code>` | – | `POST /admin/invites`, `POST /admin/waitlist/:id/invite`; `uses` incremented in the `POST /session` account-creation transaction (condition: `status = active`, `expiresAt > now`, `uses < maxUses`) |
 | 27 | Waitlist request | `waitlist` | `WAITLIST#<salted hash of email>` | `WAITLIST` | gsi4 `WAITLIST#ALL` → `<createdAt>#<id>` | created + 365 d | `POST /waitlist` (`attribute_not_exists`, so duplicates keep the original); `invitedAt`/`inviteCode` set when an admin issues its invite |
+| 28 | Activity waitlist entry | `activity_waitlist` | `ACT#<activityId>` | `WAIT#<uid>` | gsi3 `USER#<uid>#WAITLIST` → `<startsAt>#<activityId>` | – | `POST /activities/:id/waitlist`; removed on join, leave-waitlist, promotion or account deletion |
+| 29 | Saved activity | `activity_save` | `USER#<uid>` | `SAVEACT#<activityId>` | gsi3 `USER#<uid>#SAVEDACTS` → `<startsAt>#<activityId>` | – | `PUT /activities/:id/save` |
 
 ### Attributes
 
@@ -160,7 +162,7 @@ visible at their write site.
 | Block | `blocker, blocked, createdAt` |
 | Save | `postId, savedAt` |
 | Notification | `kind, actorId (null for moderation), text, link, createdAt, ttl` |
-| Activity | `id, title, description, category, interests[], startsAt, endsAt, venueName, areaLabel, cell (precision 6), approxLocation?, maxParticipants, participantCount, commentCount, status (scheduled\|cancelled\|removed\|hidden), organizerId, circleId, visibility (public\|circle), createdAt, tokens[]` (empty for circle-only activities) |
+| Activity | `id, title, description, category, interests[], startsAt, endsAt, venueName, areaLabel, cell (precision 6), approxLocation?, maxParticipants, participantCount, commentCount, status (scheduled\|cancelled\|removed\|hidden), organizerId, circleId, visibility (public\|circle), createdAt, tokens[], waitlistCount?, seriesId?, seriesEvery? (week\|2weeks)` (tokens empty for circle-only activities). Each date of a recurring series is its own activity item sharing `seriesId`. |
 | Participant | `activityId, uid, role (organizer\|participant), joinedAt` |
 | Post | `id, authorId, body, bodyHash, hashtags[], interests[], imageKeys[], cell (precision 5, the circle's cell, or null), areaLabel, circleId, visibility (public\|circle), status (published\|hidden\|removed), reactionTotal, rc_<like\|love\|haha\|wow\|cheer>` (created on first use by ADD), `commentCount, createdAt` |
 | Reaction | `reaction, createdAt` |
@@ -228,6 +230,9 @@ least `max` items were collected (default 10,000; the check happens after each p
 | Q9 | `USER#<uid>#CIRCLES` | gsi3 | queryAll ≤ 200 | `GET /me/circles` |
 | Q10 | `USER#<uid>#FOLLOWERS` | gsi3 | queryAll ≤ 500 | `GET /me/followers` |
 | Q11 | `USER#<uid>#SAVED` | gsi3 | descending, `sk < cursor`, limit 20 | `GET /me/saved` |
+| Q11b | `USER#<uid>#SAVEDACTS` | gsi3 | upcoming (`sk ≥ now − 2 h`), ascending, limit 50; audience re-checked per item | `GET /me/saved-activities` |
+| Q11c | `ACT#<id>` begins with `WAIT#` | table | all, sorted by `joinedAt` in code (≤ 50) | waitlist promotion |
+| Q11d | `USER#<uid>#ORGANIZED` | gsi3 | `sk ≥` this date’s `startsAt`, limit 200, filtered by `seriesId` and `status = scheduled` | `POST /activities/:id/cancel` with `scope: series` |
 | Q12 | `USER#<uid>#{POSTS,COMMENTS,ORGANIZED,JOINED,CIRCLES,CIRCLE_REQUESTS,FOLLOWERS,REACTIONS}` | gsi3 | queryAll ≤ 10,000 each | export (all but `CIRCLE_REQUESTS`); purge (all) |
 | Q13 | `ACT#<id>` | table | `sk` begins_with `MEMBER#`, limit 500 | participants list; cancel (notifications) |
 | Q14 | `CIRCLE#<id>` | table | `sk` begins_with `MEMBER#` (queryAll ≤ 1000 / ≤ 10,000) | `GET /circles/:id/members`; purge (owner successor) |
@@ -400,6 +405,11 @@ the first bucket ≥ the value (`"Within 5 mi"`), or `"100+ mi"` / `"150+ km"` b
 | Create activity | put activity, put organizer participant, put ≤ 12 ACT tokens | activity not exists | `modules/activities.ts:81-96` |
 | Join activity | put participant, ADD `participantCount +1` | participant not exists; activity `status = scheduled AND participantCount < maxParticipants AND startsAt > now` | `activities.ts:200-225` |
 | Leave activity | delete participant, ADD −1 | participant exists | `activities.ts:248-251` |
+| Join waitlist | put `WAIT#<uid>`, ADD `waitlistCount +1` | entry not exists; activity `status = scheduled`, `waitlistCount < 50` | `modules/activities.ts` |
+| Promote from waitlist (`domain/waitlist.ts`) | delete the first `WAIT#` by `joinedAt`, put participant, ADD `participantCount +1`, `waitlistCount −1` | entry exists; participant not exists; activity `status = scheduled AND participantCount < maxParticipants AND startsAt > now`. Runs after a leave, a capacity increase, a waitlist join with a free spot, and account deletion; one transaction per promotion, repeated while spots are free | `domain/waitlist.ts` |
+| Join (from the waitlist) | as Join activity, plus delete own `WAIT#` and `waitlistCount −1` | as Join activity | `modules/activities.ts` |
+| Edit activity (`PATCH`) | update fields, re-diff ≤ 12 ACT tokens | organizer; `status = scheduled`, not started; `maxParticipants ≥ participantCount` | `modules/activities.ts` |
+| Create recurring series | one Create-activity transaction per date (≤ 8), each with its own organizer participant | as Create activity | `modules/activities.ts` |
 | Create post | put post, put ≤ 10 `tag_ref`, put ≤ 3 `topic_ref` | post not exists | `modules/posts.ts:107-112` |
 | First reaction | put reaction, ADD `rc_<type> +1`, `reactionTotal +1` | reaction not exists | `posts.ts:166-169` |
 | Change reaction | put reaction, ADD `rc_<old> −1`, `rc_<new> +1` | stored `reaction = old` | `posts.ts:161-164` |
@@ -508,7 +518,8 @@ in turn):
 | 1 | Posts (gsi3 `POSTS`): delete their images, then `status: removed`, `body: ''`, `hashtags: []`, `imageKeys: []`, remove all gsi1–gsi5 attributes | Images go before the keys are cleared; stripped posts leave the list |
 | 2 | Comments (gsi3 `COMMENTS`): `status: removed`, `body: ''`, remove gsi3 | Done comments leave the list |
 | 3 | Organized activities (gsi3 `ORGANIZED`): `status: cancelled`, remove all gsi attributes; search tokens are not deleted (backlog #36) | Done activities leave the list |
-| 4 | Joined activities (gsi3 `JOINED`): per item, delete participant + `participantCount −1` in one transaction | Atomic; done items leave the list |
+| 3b | Activity waitlists (gsi3 `WAITLIST`): delete each entry + `waitlistCount −1` | Done entries leave the list |
+| 4 | Joined activities (gsi3 `JOINED`): per item, delete participant + `participantCount −1` in one transaction, then promote the first person on that activity's waitlist (not for the account's own activities, which step 3 cancelled) | Atomic; done items leave the list |
 | 5 | Memberships (gsi3 `CIRCLES`, `CIRCLE_REQUESTS`): if owner and the circle's `ownerId` is still this account, hand ownership to an active moderator, else the earliest-joined active member (conditional on `ownerId`), or archive the circle and delete its tokens if nobody is left. Then delete the membership (+ `memberCount −1` if active) | A finished hand-over is skipped, so a retry never makes a second owner |
 | 6 | Follow edges both ways with counter updates; if the other account is gone, the edge alone is deleted. Any other error fails the attempt | Atomic per edge; done edges leave the lists |
 | 7 | Reactions: delete + counter decrements | Atomic per reaction |

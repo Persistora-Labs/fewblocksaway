@@ -35,3 +35,8 @@ backend.hcl
 # Claude Code: personal settings stay local; launch.json is shared
 .claude/settings.local.json
 .claude/worktrees/
+
+# End-to-end test data and reports
+.data-e2e/
+playwright-report/
+test-results/

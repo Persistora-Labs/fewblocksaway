@@ -294,10 +294,12 @@ export function circlesRoutes(deps: Deps) {
   r.delete('/circles/:id/members/:uid', async (c) => {
     const v = viewerOf(c, { write: true });
     const circle = await loadCircle(deps, c.req.param('id'));
-    await requireMod(circle.id, v.uid);
+    const me = await requireMod(circle.id, v.uid);
     const target = (await deps.table.get(keys.circleMember(circle.id, c.req.param('uid')))) as MemberItem | undefined;
     if (!target) throw notFound('Member not found');
     if (target.role === 'owner') throw forbidden('The owner cannot be removed');
+    // Moderators manage members; only the owner can remove a moderator.
+    if (target.role === 'moderator' && me.role !== 'owner' && target.uid !== v.uid) throw forbidden('Only the owner can remove a moderator');
     try {
       await deps.table.transact([
         { delete: keys.circleMember(circle.id, target.uid), condition: { exists: 'pk' } },

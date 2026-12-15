@@ -24,12 +24,13 @@ function siteMeta(siteUrl: string): Plugin {
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), siteMeta(loadEnv(mode, process.cwd(), 'VITE_').VITE_SITE_URL ?? '')],
   server: {
-    port: 5173,
+    // WEB_PORT / API_PROXY_TARGET let the end-to-end tests run their own isolated pair of servers.
+    port: Number(process.env.WEB_PORT ?? 5173),
     strictPort: true,
     // Same-origin in development: the API runs on :8787 behind this proxy.
     proxy: {
-      '/v1': 'http://localhost:8787',
-      '/media': 'http://localhost:8787',
+      '/v1': process.env.API_PROXY_TARGET ?? 'http://localhost:8787',
+      '/media': process.env.API_PROXY_TARGET ?? 'http://localhost:8787',
     },
   },
   build: {

@@ -21,10 +21,12 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run test",
     "seed": "npm run seed -w @fewblocksaway/api --",
-    "load": "node tests/load/feed-load.mjs"
+    "load": "node tests/load/feed-load.mjs",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",

@@ -1,15 +1,16 @@
 import { ACTIVITY_CATEGORIES, type ActivityView, type PostView, type UserSummary } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarClock, Check, Flag, Hash, MapPin, MoreHorizontal, Share2, ShieldCheck, Users, XCircle } from 'lucide-react';
+import { ArrowLeft, Bookmark, BookmarkCheck, CalendarClock, CalendarPlus, Check, Flag, Hash, MapPin, MoreHorizontal, Pencil, Repeat, Share2, ShieldCheck, Users, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useJoin } from '../components/ActivityCard';
+import { repeatLabel, useJoin } from '../components/ActivityCard';
+import { EditActivitySheet, ShareSheet } from '../components/ActivitySheets';
 import { Comments, PostFeed } from '../components/Feed';
 import { PostCard, PostCardSkeleton } from '../components/PostCard';
 import { ReportSheet } from '../components/ReportSheet';
 import { Page } from '../layout/AppShell';
-import { ApiError, get, post } from '../lib/api';
-import { shareLink } from '../lib/hooks';
+import { ApiError, del, get, post, put } from '../lib/api';
+import { downloadCalendarFile } from '../lib/share';
 import { useSession } from '../lib/session';
 import { signInPath } from '../lib/navigation';
 import { Menu, MenuItem, useToast } from '../ui/overlays';
@@ -63,21 +64,41 @@ function Participants({ id }: { id: string }) {
 
 function ActivityBody({ activity: a }: { activity: ActivityView }) {
   const { me } = useSession();
-  const { joined, count, busy, toggle } = useJoin(a);
+  const { joined, waitlisted, count, full, busy, toggle } = useJoin(a);
   const toast = useToast();
   const qc = useQueryClient();
   const [reporting, setReporting] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(a.saved);
   const cat = ACTIVITY_CATEGORIES.find((c) => c.id === a.category);
-  const full = count >= a.maxParticipants;
+  const repeats = repeatLabel(a);
   const past = Date.parse(a.endsAt ?? a.startsAt) < Date.now();
-  const cancel = async () => {
-    if (!confirm('Cancel this activity? Participants will see it as cancelled.')) return;
+  const open = a.status === 'scheduled' && !past;
+  const cancel = async (scope: 'one' | 'series') => {
+    const question =
+      scope === 'series' ? 'Cancel this date and every later date in the series? Everyone going will be told.' : 'Cancel this activity? Everyone going will be told.';
+    if (!confirm(question)) return;
     try {
-      await post(`/activities/${a.id}/cancel`);
-      toast('Activity cancelled');
+      const r = await post<{ count: number }>(`/activities/${a.id}/cancel`, { scope });
+      toast(r.count > 1 ? `${r.count} dates cancelled` : 'Activity cancelled');
       await qc.invalidateQueries({ queryKey: ['activity', a.id] });
+      void qc.invalidateQueries({ queryKey: ['activities'] });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not cancel', 'error');
+    }
+  };
+  const toggleSave = async () => {
+    const next = !saved;
+    setSaved(next);
+    try {
+      if (next) await put(`/activities/${a.id}/save`);
+      else await del(`/activities/${a.id}/save`);
+      toast(next ? 'Saved. Find it under Me → Saved.' : 'Removed from saved');
+      void qc.invalidateQueries({ queryKey: ['saved-activities'] });
+    } catch (e) {
+      setSaved(!next);
+      toast(e instanceof Error ? e.message : 'Could not save', 'error');
     }
   };
   return (
@@ -102,7 +123,14 @@ function ActivityBody({ activity: a }: { activity: ActivityView }) {
         <div className="space-y-4 p-5">
           <div className="flex items-start gap-3">
             <CalendarClock className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
-            <p className="font-semibold">{fullWhen(a)}</p>
+            <div>
+              <p className="font-semibold">{fullWhen(a)}</p>
+              {repeats && (
+                <p className="flex items-center gap-1 text-[14px] text-muted">
+                  <Repeat className="size-3.5" aria-hidden /> {repeats} · each date is joined separately
+                </p>
+              )}
+            </div>
           </div>
           <div className="flex items-start gap-3">
             <MapPin className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
@@ -117,22 +145,54 @@ function ActivityBody({ activity: a }: { activity: ActivityView }) {
           <div className="flex items-start gap-3">
             <Users className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
             <p>
-              <strong>{count}</strong> of {a.maxParticipants} going{full ? ' · full' : ''}
+              <strong>{count}</strong> of {a.maxParticipants} going
+              {full ? ' · full' : ` · ${a.maxParticipants - count} ${a.maxParticipants - count === 1 ? 'spot' : 'spots'} left`}
+              {a.waitlistCount > 0 && <span className="text-muted"> · {a.waitlistCount} on the waitlist</span>}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {a.isOrganizer ? (
-              a.status === 'scheduled' && !past && (
-                <Button variant="secondary" onClick={cancel} icon={<XCircle className="size-4" />}>
-                  Cancel activity
-                </Button>
+              open && (
+                <>
+                  <Button variant="secondary" onClick={() => setEditing(true)} icon={<Pencil className="size-4" />}>
+                    Edit
+                  </Button>
+                  {a.series ? (
+                    <Menu label="Cancel" trigger={(p) => <Button variant="secondary" icon={<XCircle className="size-4" />} {...p}>Cancel…</Button>}>
+                      {(close) => (
+                        <>
+                          <MenuItem danger onClick={() => { close(); void cancel('one'); }}>
+                            Cancel this date
+                          </MenuItem>
+                          <MenuItem danger onClick={() => { close(); void cancel('series'); }}>
+                            Cancel this and later dates
+                          </MenuItem>
+                        </>
+                      )}
+                    </Menu>
+                  ) : (
+                    <Button variant="secondary" onClick={() => void cancel('one')} icon={<XCircle className="size-4" />}>
+                      Cancel activity
+                    </Button>
+                  )}
+                </>
               )
-            ) : a.status === 'scheduled' && !past ? (
-              <Button size="lg" variant={joined ? 'secondary' : 'accent'} loading={busy} disabled={!joined && full} onClick={toggle} icon={joined ? <Check className="size-5" /> : undefined}>
-                {joined ? 'You’re going · Leave' : full ? 'This activity is full' : 'Join activity'}
+            ) : open ? (
+              <Button size="lg" variant={joined || waitlisted ? 'secondary' : 'accent'} loading={busy} onClick={toggle} icon={joined || waitlisted ? <Check className="size-5" /> : undefined}>
+                {joined ? 'You’re going · Leave' : waitlisted ? 'On the waitlist · Leave' : full ? 'Join the waitlist' : 'Join activity'}
               </Button>
             ) : null}
-            <IconButton label="Share" onClick={async () => toast((await shareLink(a.shareUrl, a.title, me?.username)) === 'copied' ? 'Link copied' : 'Shared')}>
+            {a.status === 'scheduled' && !past && (
+              <IconButton label="Add to calendar" onClick={() => { downloadCalendarFile(a); toast('Calendar file downloaded. Open it to add the event with a reminder.'); }}>
+                <CalendarPlus className="size-5" />
+              </IconButton>
+            )}
+            {me && !a.isOrganizer && (
+              <IconButton label={saved ? 'Remove from saved' : 'Save for later'} aria-pressed={saved} onClick={toggleSave}>
+                {saved ? <BookmarkCheck className="size-5 text-brand" /> : <Bookmark className="size-5" />}
+              </IconButton>
+            )}
+            <IconButton label="Invite people" onClick={() => setSharing(true)}>
               <Share2 className="size-5" />
             </IconButton>
             {me && !a.isOrganizer && (
@@ -151,7 +211,12 @@ function ActivityBody({ activity: a }: { activity: ActivityView }) {
               </Menu>
             )}
           </div>
-          {a.description && <p className="whitespace-pre-wrap border-t border-line pt-4 text-[15px] leading-relaxed">{a.description}</p>}
+          {open && (joined || a.isOrganizer) && (
+            <p className="text-[13px] text-muted">
+              Tip: add it to your calendar for a reminder two hours before. {a.isOrganizer ? 'Invite a few people directly: activities with friends of friends fill fastest.' : ''}
+            </p>
+          )}
+      {a.description && <p className="whitespace-pre-wrap border-t border-line pt-4 text-[15px] leading-relaxed">{a.description}</p>}
           <div className="flex items-center gap-3 border-t border-line pt-4">
             <Avatar user={a.organizer} size={40} />
             <div>
@@ -181,6 +246,8 @@ function ActivityBody({ activity: a }: { activity: ActivityView }) {
         {me ? <Comments kind="activities" id={a.id} open={a.status === 'scheduled'} /> : <SignInPrompt what="join the discussion" next={`/a/${a.id}`} />}
       </section>
       <ReportSheet open={reporting} onClose={() => setReporting(false)} target={{ targetType: 'activity', targetId: a.id }} />
+      <ShareSheet activity={a} open={sharing} onClose={() => setSharing(false)} />
+      {a.isOrganizer && editing && <EditActivitySheet activity={a} open={editing} onClose={() => setEditing(false)} />}
     </>
   );
 }

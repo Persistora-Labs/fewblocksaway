@@ -27,8 +27,8 @@ Labels: `area:*`, `type:*` (feature, chore, security, docs, bug), `priority:p0`�
 | 12 | Legal review of terms, privacy policy, guidelines | `type:docs` `priority:p0` | Counsel sign-off; "Draft" banners removed; versions dated. |
 | 13 | Support, privacy and safety mailboxes | `type:chore` `priority:p0` | Addresses live and referenced in legal docs and the app footer. |
 | 14 | Email notifications via SES | `area:api` `type:feature` `priority:p1` | Join, approval and day-before reminders; per-type opt-out in settings; unsubscribe link; SES production access granted. |
-| 15 | Recurring activities | `area:activities` `type:feature` `priority:p1` | Weekly/biweekly series; each occurrence joinable independently; organizer can cancel one or all. |
-| 16 | Waitlist for full activities | `area:activities` `type:feature` `priority:p1` | Join a waitlist; auto-promote on leave; notification sent. |
+| 15 | ✅ Recurring activities (done 2026-12-14, `feat/private-beta-meetups`) | `area:activities` `type:feature` `priority:p1` | Weekly/biweekly series; each occurrence joinable independently; organizer can cancel one or all. |
+| 16 | ✅ Waitlist for full activities (done 2026-12-14, `feat/private-beta-meetups`) | `area:activities` `type:feature` `priority:p1` | Join a waitlist; auto-promote on leave; notification sent. |
 | 17 | Open Graph images for activities, posts and circles | `area:web` `type:feature` `priority:p1` | Link previews in WhatsApp/iMessage show title, area and date; no member location beyond the area label. |
 | 18 | Interest pages: Open Graph cards and sitemap entries | `area:web` `type:feature` `priority:p2` | `/i/<interest>` and `/city/<place>` pages listed in `sitemap.xml`; share cards render title and emoji. (The pages themselves are built.) |
 | 19 | Admin metrics page | `area:admin` `type:feature` `priority:p1` | Weekly activities with ≥ 2 participants, sign-ups by referrer and city, W1/W4 retention; no third-party analytics. |
@@ -46,7 +46,7 @@ Labels: `area:*`, `type:*` (feature, chore, security, docs, bug), `priority:p0`�
 | 26 | Precomputed trending per region | `area:api` `priority:p2` | EventBridge schedule writes the trending list every 5 min; the feed reads one item. |
 | 27 | Circle-moderator report handling | `area:safety` `priority:p1` | Moderators see and act on reports about their circle's content; actions audited. |
 | 28 | Organizer co-hosts | `area:activities` `priority:p2` | Co-hosts can edit and cancel; shown on the activity page. |
-| 29 | Calendar export (.ics) | `area:activities` `priority:p2` | "Add to calendar" for joined activities; no location beyond the meeting-point text. |
+| 29 | ✅ Calendar export (.ics) (done 2026-12-14, `feat/private-beta-meetups`) | `area:activities` `priority:p2` | "Add to calendar" for joined activities; no location beyond the meeting-point text. |
 | 30 | Cognito tier vs. first-party auth decision | `area:auth` `priority:p1` | ADR written before 8k MAU with the cost and risk comparison. |
 | 31 | Direct messages (design + safety review) | `area:messaging` `priority:p2` | Threat model update, rate limits, report-from-message, block integration — before any code. |
 

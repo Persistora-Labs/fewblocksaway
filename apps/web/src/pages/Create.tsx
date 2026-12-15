@@ -1,4 +1,4 @@
-import { ACTIVITY_CATEGORIES, type ActivityView, type CircleView, LIMITS, type PostView, interestById } from '@fewblocksaway/shared';
+import { ACTIVITY_CATEGORIES, ACTIVITY_TEMPLATES, type ActivityTemplate, type ActivityView, type CircleView, LIMITS, type PostView, REPEAT_MAX_OCCURRENCES, REPEAT_OPTIONS, type RepeatEvery, interestById } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, ImagePlus, Lock, Globe2, MapPin, PenSquare, Plus, Trash2, UsersRound, X } from 'lucide-react';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
@@ -28,7 +28,8 @@ function FormError({ error }: { error: string | null }) {
 
 function InterestChips({ value, onChange, max = 3 }: { value: string[]; onChange: (v: string[]) => void; max?: number }) {
   const { me } = useSession();
-  const options = me?.interests ?? [];
+  // A quick-start template may pick a topic outside the member's own interests: show it too.
+  const options = [...new Set([...value, ...(me?.interests ?? [])])];
   if (options.length === 0) return null;
   return (
     <div className="space-y-1.5">
@@ -75,23 +76,55 @@ function localDate(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function ActivityForm({ initialCircle }: { initialCircle: string }) {
+/** One tap fills a sensible starting point; everything stays editable. */
+function TemplatePicker({ value, onPick }: { value: string | null; onPick: (t: ActivityTemplate) => void }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[13px] font-semibold">Quick start</p>
+      <div className="scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5 sm:flex-wrap" role="group" aria-label="Quick start templates">
+        {ACTIVITY_TEMPLATES.map((t) => (
+          <Chip key={t.interest} selected={value === t.interest} onClick={() => onPick(t)}>
+            <span aria-hidden>{interestById.get(t.interest)?.emoji}</span> {interestById.get(t.interest)?.label ?? t.title}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ActivityForm({ initialCircle, initialTemplate }: { initialCircle: string; initialTemplate: string | null }) {
   const nav = useNavigate();
   const qc = useQueryClient();
+  const toast = useToast();
   const { me } = useSession();
   const tomorrow = new Date(Date.now() + 86400000);
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<string>('social');
+  const start = ACTIVITY_TEMPLATES.find((t) => t.interest === initialTemplate) ?? null;
+  const [template, setTemplate] = useState<string | null>(start?.interest ?? null);
+  const [title, setTitle] = useState(start?.title ?? '');
+  const [category, setCategory] = useState<string>(start?.category ?? 'social');
   const [date, setDate] = useState(localDate(tomorrow));
   const [time, setTime] = useState('18:00');
-  const [hours, setHours] = useState('2');
+  const [hours, setHours] = useState(String(start?.hours ?? 2));
   const [venue, setVenue] = useState('');
+  const [venueHint, setVenueHint] = useState(start?.venueHint ?? 'Bond Park boathouse');
   const [where, setWhere] = useState<'area' | 'pick'>('area');
   const [area, setArea] = useState<AreaChoice | null>(null);
-  const [max, setMax] = useState(10);
+  const [max, setMax] = useState(start?.spots ?? 10);
   const [description, setDescription] = useState('');
-  const [interests, setInterests] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>(start ? [start.interest] : []);
+  const [repeatEvery, setRepeatEvery] = useState<'' | RepeatEvery>('');
+  const [repeatCount, setRepeatCount] = useState(4);
   const [circleId, setCircleId] = useState(initialCircle);
+  const pick = (t: ActivityTemplate) => {
+    const previous = ACTIVITY_TEMPLATES.find((x) => x.interest === template);
+    setTemplate(t.interest);
+    if (!title || title === previous?.title) setTitle(t.title);
+    setCategory(t.category);
+    setHours(String(t.hours));
+    setMax(t.spots);
+    setVenueHint(t.venueHint);
+    setInterests([t.interest]);
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -118,10 +151,13 @@ function ActivityForm({ initialCircle }: { initialCircle: string }) {
           description,
           interests,
           ...(circleId ? { circleId } : {}),
+          ...(repeatEvery ? { repeat: { every: repeatEvery, count: repeatCount } } : {}),
         },
         true,
       );
       void qc.invalidateQueries({ queryKey: ['activities'] });
+      void qc.invalidateQueries({ queryKey: ['my-activities'] });
+      toast(repeatEvery ? `Published ${repeatCount} dates. Now invite a few people.` : 'Published. Now invite a few people.');
       nav(`/a/${r.activity.id}`, { replace: true });
     } catch (err) {
       const { message, fields } = errorText(err);
@@ -134,6 +170,7 @@ function ActivityForm({ initialCircle }: { initialCircle: string }) {
 
   return (
     <form onSubmit={submit} className="space-y-5">
+      <TemplatePicker value={template} onPick={pick} />
       <Field label="What’s happening?" error={fields.title}>
         {(p) => <Input {...p} required minLength={3} maxLength={LIMITS.titleMax} placeholder="Saturday morning pickleball" value={title} onChange={(e) => setTitle(e.target.value)} />}
       </Field>
@@ -166,8 +203,35 @@ function ActivityForm({ initialCircle }: { initialCircle: string }) {
         </Field>
       </div>
       <Field label="Meeting point" hint="A public place: park, café, trailhead. Never a home address." error={fields.venueName}>
-        {(p) => <Input {...p} required maxLength={120} placeholder="Bond Park boathouse" value={venue} onChange={(e) => setVenue(e.target.value)} />}
+        {(p) => <Input {...p} required maxLength={120} placeholder={venueHint} value={venue} onChange={(e) => setVenue(e.target.value)} />}
       </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Repeat" hint={repeatEvery ? 'Each date is joined separately.' : undefined} error={fields.repeat}>
+          {(p) => (
+            <Select {...p} value={repeatEvery} onChange={(e) => setRepeatEvery(e.target.value as '' | RepeatEvery)}>
+              <option value="">Does not repeat</option>
+              {REPEAT_OPTIONS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        {repeatEvery && (
+          <Field label="How many dates">
+            {(p) => (
+              <Select {...p} value={repeatCount} onChange={(e) => setRepeatCount(Number(e.target.value))}>
+                {Array.from({ length: REPEAT_MAX_OCCURRENCES - 1 }, (_, i) => i + 2).map((n) => (
+                  <option key={n} value={n}>
+                    {n} dates
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
+      </div>
       <fieldset className="space-y-2">
         <legend className="mb-1.5 text-[13px] font-semibold">Area</legend>
         <Segmented<'area' | 'pick'>
@@ -444,7 +508,7 @@ export default function Create() {
         ]}
       />
       <Card className="p-5 sm:p-6">
-        {kind === 'activity' && <ActivityForm initialCircle={circle} />}
+        {kind === 'activity' && <ActivityForm initialCircle={circle} initialTemplate={params.get('template')} />}
         {kind === 'post' && <PostForm initialCircle={circle} />}
         {kind === 'circle' && <CircleForm />}
       </Card>
