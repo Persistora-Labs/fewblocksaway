@@ -12,6 +12,7 @@ import { get, qs } from '../lib/api';
 import { type FeedTab, emptyFeed, radiusLabel } from '../lib/feedScope';
 import { greeting, whenLabel } from '../lib/format';
 import { useLocalState } from '../lib/hooks';
+import { browserTimeZone } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { Button, ButtonLink, Card, EmptyState, ErrorState, Segmented, SectionHeader } from '../ui/primitives';
 
@@ -117,6 +118,81 @@ function NearbyActivities({ radius, unit, interests }: { radius: Radius; unit: '
   );
 }
 
+type DiscoverActivity = ActivityView & { reasons?: string[] };
+type DiscoverHome = {
+  timeZone: string;
+  empty: boolean;
+  sections: Array<{ id: string; title: string; subtitle: string; items: DiscoverActivity[] }>;
+  circles: CircleView[];
+};
+
+/** Why a card was recommended: the ranking is plain rules (api domain/recommend.ts), shown as-is. */
+function Reasons({ reasons }: { reasons: string[] }) {
+  return (
+    <ul className="mt-1.5 space-y-0.5 px-1 text-[12px] text-muted" aria-label="Why you’re seeing this">
+      {reasons.slice(0, 2).map((r) => (
+        <li key={r} className="truncate">
+          <Sparkles className="mr-1 inline size-3 text-brand" aria-hidden />
+          {r}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Today, this weekend, recommended (with reasons), new and popular: one request, sections
+ * already ranked and de-duplicated by the server. Sections with nothing in them are omitted.
+ */
+function DiscoverySections({ radius, unit }: { radius: Radius; unit: 'mi' | 'km' }) {
+  const tz = browserTimeZone();
+  const q = useQuery({
+    queryKey: ['discover', 'home', radius, unit, tz],
+    queryFn: ({ signal }) => get<DiscoverHome>(`/discover/home${qs({ ...radiusParams(radius, unit), tz })}`, signal),
+  });
+  if (q.isLoading)
+    return (
+      <div className="mb-8 space-y-3" aria-busy="true">
+        <div className="h-5 w-40 animate-pulse rounded bg-sunken" />
+        <div className="scrollbar-none -mx-3 flex gap-3 overflow-x-auto px-3 pb-2 sm:-mx-5 sm:px-5">
+          <ActivityCardSkeleton compact />
+          <ActivityCardSkeleton compact />
+        </div>
+      </div>
+    );
+  // The nearby rail above already explains an empty or failed area; don't repeat it here.
+  if (q.isError || !q.data || q.data.empty) return null;
+  return (
+    <>
+      {q.data.sections.map((s) => (
+        <section key={s.id} className="mb-8" aria-labelledby={`discover-${s.id}`}>
+          <div id={`discover-${s.id}`}>
+            <SectionHeader title={s.title} subtitle={s.subtitle} />
+          </div>
+          <div className="scrollbar-none -mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 sm:-mx-5 sm:px-5" role="list">
+            {s.items.map((a) => (
+              <div role="listitem" key={a.id} className="flex flex-col">
+                <ActivityCard activity={a} compact />
+                {a.reasons && a.reasons.length > 0 && <Reasons reasons={a.reasons} />}
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+      {q.data.circles.length > 0 && (
+        <section className="mb-8" aria-label="Your circles">
+          <SectionHeader title="Your circles" subtitle="Communities you belong to" action={<Link to="/circles" className="text-[13px] font-semibold text-brand hover:underline">All</Link>} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {q.data.circles.map((c) => (
+              <CircleCard key={c.id} circle={c} />
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
 function CirclesAside({ unit }: { unit: 'mi' | 'km' }) {
   const q = useQuery({
     queryKey: ['circles', 'nearby', 'aside', unit],
@@ -202,6 +278,7 @@ export default function Home() {
           <NearbyActivities radius={radius} unit={unit} interests={me.interests} />
         </section>
       )}
+      {!needsArea && <DiscoverySections radius={radius} unit={unit} />}
 
       <section aria-label="Posts">
         <div className="sticky top-14 z-20 -mx-3 mb-4 border-b border-line bg-bg/90 px-3 py-2 backdrop-blur-xl sm:-mx-5 sm:px-5 lg:top-0">

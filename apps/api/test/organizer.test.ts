@@ -64,6 +64,9 @@ describe('attendance (self-confirmed)', () => {
     expect(roster.attendedCount).toBe(1);
     expect(roster.going.find((p: { username: string }) => p.username === 'guest').attended).toBe(true);
     expect(roster.going.find((p: { username: string }) => p.username === 'helper').attended).toBe(false);
+    // Each member sees only their own confirmation on the activity.
+    expect((await t.call('GET', `/v1/activities/${a.id}`, { token: guest.token })).body.activity.attended).toBe(true);
+    expect((await t.call('GET', `/v1/activities/${a.id}`, { token: helper.token })).body.activity.attended).toBe(false);
     expect((await t.call('GET', `/v1/activities/${a.id}/roster`, { token: helper.token })).status).toBe(403);
     // Withdrawing is always possible.
     await t.call('DELETE', `/v1/activities/${a.id}/attendance`, { token: guest.token });

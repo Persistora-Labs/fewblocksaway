@@ -68,7 +68,7 @@ describe('circle invite links', () => {
     const created = await t.call('POST', `/v1/circles/${circle.id}/invites`, { token: owner.token, body: { maxUses: 2, expiresInDays: 7 } });
     expect(created.status).toBe(201);
     const { code, url } = created.body.invite;
-    expect(url).toContain(`/join/${code}`);
+    expect(url).toContain(`/s/i/${code}`); // previews are on in tests; the preview forwards to /join/<code>
     // The preview names the circle but nothing private.
     const preview = await t.call('GET', `/v1/circle-invites/${code}`);
     expect(preview.body).toMatchObject({ valid: true, circle: { name: 'Thursday Pickleball', visibility: 'private', description: '', areaLabel: null } });

@@ -360,7 +360,8 @@ export function circlesRoutes(deps: Deps) {
     uses: Number(inv.uses),
     expiresAt: String(inv.expiresAt),
     state: inviteState(inv, now),
-    url: `${deps.config.publicBaseUrl}/join/${String(inv.code)}`,
+    // With link previews on, the shared link is the preview page, which forwards to /join/<code>.
+    url: `${deps.config.publicBaseUrl}/${deps.config.sharePreviews ? 's/i' : 'join'}/${String(inv.code)}`,
   });
 
   r.post('/circles/:id/invites', async (c) => {

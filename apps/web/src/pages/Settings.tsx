@@ -1,7 +1,8 @@
-import { LIMITS, type Me, type Settings as SettingsT, type UserSummary } from '@fewblocksaway/shared';
+import { LIMITS, NOTIFICATION_CATEGORIES, type Me, type NotificationPrefs, type Settings as SettingsT, type UserSummary } from '@fewblocksaway/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Download, LogOut, MapPin, Monitor, Moon, Sun, Trash2 } from 'lucide-react';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { FeedbackSheet } from '../components/Feedback';
 import { LocationSheet } from '../components/LocationSheet';
 import { InterestPicker } from '../components/Pickers';
 import { Page, PageTitle } from '../layout/AppShell';
@@ -13,9 +14,9 @@ import { useSession, useSetMe } from '../lib/session';
 import { Sheet, useToast } from '../ui/overlays';
 import { Avatar, Button, Card, Field, Input, Segmented, Switch, TextArea } from '../ui/primitives';
 
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+function Section({ title, description, children, id }: { title: string; description?: string; children: ReactNode; id?: string }) {
   return (
-    <section className="mb-6">
+    <section id={id} className="mb-6 scroll-mt-20">
       <h2 className="px-1 text-[17px] font-extrabold tracking-tight">{title}</h2>
       {description && <p className="mb-2 px-1 text-[13px] text-muted">{description}</p>}
       <Card className="mt-2 p-5">{children}</Card>
@@ -290,15 +291,70 @@ function DataSection({ me }: { me: Me }) {
   );
 }
 
+type PrefsResponse = { preferences: { categories: Record<string, { inApp: boolean; email: boolean; push: boolean }> } };
+
+/**
+ * One switch per category. "Changes to your plans" can't be turned off: a cancellation or a
+ * moved meeting point is something you need to know. Email and push are not offered yet; when
+ * they are, they'll be off until the member turns them on.
+ */
+function NotificationSection() {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['notification-prefs'], queryFn: ({ signal }) => get<PrefsResponse>('/me/notification-preferences', signal) });
+  const set = async (id: string, inApp: boolean) => {
+    const prev = q.data;
+    qc.setQueryData<PrefsResponse>(['notification-prefs'], (d) => (d ? { preferences: { categories: { ...d.preferences.categories, [id]: { ...d.preferences.categories[id]!, inApp } } } } : d));
+    try {
+      const body: NotificationPrefs = { categories: { [id]: { inApp, email: false, push: false } } };
+      const r = await put<PrefsResponse>('/me/notification-preferences', body);
+      qc.setQueryData(['notification-prefs'], r);
+    } catch (e) {
+      qc.setQueryData(['notification-prefs'], prev);
+      toast(e instanceof Error ? e.message : 'Could not update', 'error');
+    }
+  };
+  return (
+    <Section id="notifications" title="Notifications" description="In-app only for now. We never email or text you without asking first.">
+      <div className="-my-2 divide-y divide-line">
+        {q.isLoading ? (
+          <p className="py-2 text-[14px] text-muted">Loading…</p>
+        ) : q.isError ? (
+          <p className="py-2 text-[14px] text-danger">Couldn’t load your notification settings.</p>
+        ) : (
+          NOTIFICATION_CATEGORIES.map((c) => (
+            <div key={c.id} className="py-2.5">
+              {c.essential ? (
+                <div>
+                  <p className="font-semibold">{c.label}</p>
+                  <p className="text-[13px] text-muted">{c.hint}. Always on, so you never miss a cancellation.</p>
+                </div>
+              ) : (
+                <Switch checked={q.data?.preferences.categories[c.id]?.inApp ?? true} onChange={(v) => void set(c.id, v)} label={c.label} description={c.hint} />
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </Section>
+  );
+}
+
 export default function Settings() {
   const { me } = useSession();
   const [theme, setTheme] = useTheme();
+  const [feedback, setFeedback] = useState(false);
+  // Deep links such as /settings#notifications (from the Notifications page).
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, []);
   if (!me) return null;
   return (
     <Page narrow>
       <PageTitle title="Settings" />
       <ProfileSection me={me} />
       <PrivacySection me={me} />
+      <NotificationSection />
       <Section title="Appearance">
         <Segmented
           label="Theme"
@@ -311,6 +367,12 @@ export default function Settings() {
           ]}
         />
       </Section>
+      <Section title="Beta feedback" description="Tell us what to fix or build next. Anonymous unless you ask for a reply.">
+        <Button variant="secondary" onClick={() => setFeedback(true)}>
+          Send feedback
+        </Button>
+      </Section>
+      <FeedbackSheet open={feedback} onClose={() => setFeedback(false)} />
       <BlockedSection />
       <DataSection me={me} />
       <Button block variant="secondary" size="lg" onClick={signOut} icon={<LogOut className="size-5" />}>

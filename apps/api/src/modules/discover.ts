@@ -158,7 +158,7 @@ export function discoverRoutes(deps: Deps) {
       timeZone: tz,
       empty: visible.length === 0,
       sections: [
-        section('recommended', 'Recommended for you', 'Picked from your interests, circles and what you’ve joined. Tap a card to see why.', recommended, true),
+        section('recommended', 'Recommended for you', 'Picked from your interests, circles and what you’ve joined. The reason is under each one.', recommended, true),
         section('today', 'Happening today', 'Still to come today', today),
         section('weekend', 'This weekend', 'Saturday and Sunday', weekend),
         section('new', 'New near you', 'Posted in the last 7 days', newest),

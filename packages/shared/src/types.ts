@@ -68,6 +68,8 @@ export interface ActivityView {
   timeZone: string;
   /** The viewer co-organizes this activity (may edit, announce and take attendance). */
   isCohost: boolean;
+  /** The viewer confirmed they went (their own, opt-in confirmation). */
+  attended: boolean;
   /** Why discovery suggested it (Home "Recommended for you" only). */
   reasons?: string[];
 }
