@@ -7,6 +7,7 @@ import type { AppEnv, Deps } from './context';
 import { authMiddleware } from './http/middleware';
 import { ApiError } from './lib/errors';
 import { newId } from './lib/ids';
+import { count } from './domain/counters';
 import { activitiesRoutes } from './modules/activities';
 import { betaRoutes } from './modules/beta';
 import { circlesRoutes } from './modules/circles';
@@ -86,6 +87,7 @@ export function createApp(deps: Deps, opts: { getIp?: (c: unknown) => string } =
       return c.json({ error: { code: 'bad_request', message: 'Malformed JSON' } }, 400);
     }
     // Never leak internals; correlate through the request id in logs.
+    void count(deps, { apiErrors: 1 });
     console.error(JSON.stringify({ level: 'error', requestId: c.get('requestId'), path: c.req.path, error: String(err), stack: (err as Error).stack }));
     return c.json({ error: { code: 'internal', message: 'Something went wrong on our side. Please try again.' } }, 500);
   });

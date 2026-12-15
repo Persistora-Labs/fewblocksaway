@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { type AppEnv, type Deps, parse } from '../context';
 import { inviteItem, inviteProblem, newInviteCode, waitlistId } from '../domain/beta';
 import { betaMetrics } from '../domain/metrics';
+import { adminOverview } from '../domain/overview';
 import type { InviteItem, WaitlistItem } from '../domain/model';
 import { inviteView, metricsView, waitlistView } from '../domain/views';
 import { clientIp, requireAdmin } from '../http/middleware';
@@ -85,6 +86,16 @@ export function betaRoutes(deps: Deps) {
     requireAdmin(c);
     const q = parse(metricsQuerySchema, { week: c.req.query('week') });
     return c.json({ metrics: metricsView(await betaMetrics(deps, deps.now(), q.week)) });
+  });
+
+  /**
+   * Running totals from the aggregate counters (domain/counters.ts): no scans, no member ids.
+   * `days` covers the last N UTC days (default 30, at most 90).
+   */
+  r.get('/admin/overview', async (c) => {
+    requireAdmin(c);
+    const days = Math.min(90, Math.max(1, Number(c.req.query('days') ?? 30) || 30));
+    return c.json({ overview: await adminOverview(deps, days) });
   });
 
   r.get('/admin/invites', async (c) => {

@@ -23,6 +23,7 @@ import { activityViews, loadBlockSet, loadUsers, userSummary, withVisibleOwners 
 import { leaveWaitlist, participantPut, promoteFromWaitlist, waitlistQueue } from '../domain/waitlist';
 import { deliver, deliverMany } from '../domain/notifications';
 import { reminderQueueOps } from '../domain/reminders';
+import { count, countCityActivity, countJoin } from '../domain/counters';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { idempotent, newAccountFactor, rateLimit } from '../lib/guards';
 import { newId } from '../lib/ids';
@@ -124,6 +125,8 @@ export function activitiesRoutes(deps: Deps) {
         created.push(activity);
       }
       const [view] = await activityViews(deps, v, [created[0]!]);
+      await count(deps, { activities: created.length, [`cat_${input.category}`]: created.length });
+      if (visibility === 'public') await countCityActivity(deps, place.areaLabel, created.length);
       return { activity: view, ...(seriesId ? { series: { id: seriesId, count: created.length } } : {}) };
     });
     return c.json(result, 201);
@@ -303,6 +306,7 @@ export function activitiesRoutes(deps: Deps) {
       if (already) return c.json({ joined: true });
       throw conflict('This activity is full or has already started', 'activity_full');
     }
+    await countJoin(deps, a.id);
     await deliver(deps, a.organizerId, { kind: 'activity_join', actorId: v.uid, text: `joined “${a.title}”`, link: `/a/${a.id}` });
     return c.json({ joined: true });
   });

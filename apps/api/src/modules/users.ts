@@ -16,6 +16,7 @@ import { type AppEnv, type Deps, parse } from '../context';
 import { queryAll, tombstoneAccount } from '../domain/accounts';
 import { consumeInviteOp, inviteError, inviteProblem } from '../domain/beta';
 import { categoryOf, effectivePrefs } from '../domain/notifications';
+import { count, countTotal } from '../domain/counters';
 import { maybeNearbyDigest } from '../domain/digest';
 import { notify, peopleIndexUpdate, tokenDiff, tokenPuts, userTokens, writeAll } from '../domain/indexing';
 import type { ActivityItem, InviteItem, PostItem, PrivateItem, UserItem } from '../domain/model';
@@ -149,6 +150,8 @@ export function usersRoutes(deps: Deps) {
       }
       throw conflict('Account is being created, try again', 'retry');
     }
+    await count(deps, { signups: 1, ...(referredBy ? { referredSignups: 1 } : {}), ...(invite ? { inviteSignups: 1 } : {}) }, { monthSignups: 1 });
+    await countTotal(deps, { members: 1 });
     await audit(deps, { actor: uid, action: 'account.create', ip: clientIp(c), meta: { provider: identity.provider, referred: Boolean(referredBy), invited: Boolean(invite) } });
     return c.json({ me: meView(deps, user), created: true }, 201);
   });
@@ -212,6 +215,7 @@ export function usersRoutes(deps: Deps) {
       if (isConditionFailed(e)) throw new ApiError(409, 'username_taken', 'That username is taken', { username: 'That username is taken' });
       throw e;
     }
+    await count(deps, { onboarded: 1 });
     const u = (await deps.table.get(keys.user(v.uid))) as UserItem;
     return c.json({ me: meView(deps, u) });
   });
@@ -611,6 +615,7 @@ export function usersRoutes(deps: Deps) {
       await tombstone.undo();
       throw new ApiError(503, 'unavailable', 'We could not delete your account just now. Nothing was removed. Please try again.');
     }
+    await countTotal(deps, { members: -1 });
     return c.json({ deleted: true });
   });
 

@@ -1,6 +1,7 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import type { AppEnv, Deps, Identity, Viewer } from '../context';
 import type { UserItem } from '../domain/model';
+import { markActive } from '../domain/counters';
 import { bearerToken } from '../lib/auth';
 import { ApiError, unauthorized } from '../lib/errors';
 import { assertWritable } from '../lib/guards';
@@ -57,7 +58,10 @@ export function authMiddleware(deps: Deps): MiddlewareHandler<AppEnv> {
       const identity = await deps.verifyToken(token);
       c.set('identity', identity);
       const user = await resolve(identity);
-      if (user) c.set('viewer', toViewer(user));
+      if (user) {
+        c.set('viewer', toViewer(user));
+        await markActive(deps, user);
+      }
     }
     await next();
   };

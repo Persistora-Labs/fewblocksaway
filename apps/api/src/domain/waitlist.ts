@@ -2,6 +2,7 @@ import type { Deps } from '../context';
 import { keys, listPk } from '../store/keys';
 import { isConditionFailed } from '../store/table';
 import { deliver } from './notifications';
+import { countJoin } from './counters';
 import type { ActivityItem, UserItem, WaitlistEntryItem } from './model';
 import { loadBlockSet } from './views';
 
@@ -75,6 +76,7 @@ export async function promoteFromWaitlist(deps: Deps, activityId: string): Promi
       break;
     }
     promoted.push(next.uid);
+    await countJoin(deps, a.id);
     await deliver(deps, next.uid, {
       kind: 'waitlist_promoted',
       actorId: null,

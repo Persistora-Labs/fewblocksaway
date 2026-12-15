@@ -57,6 +57,20 @@ export const keys = {
   rate: (bucket: string, subject: string, window: string) => k(`RL#${bucket}#${subject}`, window),
   idempotency: (uid: string, key: string) => k(`IDEM#${uid}#${key}`, 'IDEM'),
   audit: (day: string, id: string) => k(`AUDIT#${day}`, id),
+
+  /** Aggregate counters (domain/counters.ts): numbers only, never member ids. */
+  statsDay: (day: string) => k(`STATS#${day}`, 'DAY'),
+  statsMonth: (month: string) => k(`STATS#${month}`, 'MONTH'),
+  statsCity: (month: string, label: string) => k(`STATS#${month}`, `CITY#${label.toLowerCase()}`),
+  statsTotal: () => k('STATS#TOTAL', 'ALL'),
+
+  /** Organizer announcements on an activity, newest last. */
+  announcement: (activityId: string, id: string) => k(`ACT#${activityId}`, `ANN#${id}`),
+  /** A participant's own "I went" confirmation (attendance is opt-in by the participant). */
+  attendance: (activityId: string, uid: string) => k(`ACT#${activityId}`, `ATTEND#${uid}`),
+
+  /** Circle invite links: the code is the secret; listed per circle for its moderators. */
+  circleInvite: (code: string) => k(`CINVITE#${code}`, 'CINVITE'),
 };
 
 export const geoPk = {
