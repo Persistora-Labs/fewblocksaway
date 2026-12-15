@@ -7,6 +7,7 @@ import type { AppEnv, Deps } from './context';
 import { authMiddleware } from './http/middleware';
 import { ApiError } from './lib/errors';
 import { newId } from './lib/ids';
+import { count } from './domain/counters';
 import { activitiesRoutes } from './modules/activities';
 import { betaRoutes } from './modules/beta';
 import { circlesRoutes } from './modules/circles';
@@ -15,6 +16,8 @@ import { mediaRoutes } from './modules/media';
 import { postsRoutes } from './modules/posts';
 import { safetyRoutes } from './modules/safety';
 import { usersRoutes } from './modules/users';
+import { mountShare } from './modules/share';
+import { organizerRoutes } from './modules/organizer';
 
 export function createApp(deps: Deps, opts: { getIp?: (c: unknown) => string } = {}) {
   const app = new Hono<AppEnv>();
@@ -67,11 +70,15 @@ export function createApp(deps: Deps, opts: { getIp?: (c: unknown) => string } =
   app.route('/v1', usersRoutes(deps));
   app.route('/v1', betaRoutes(deps));
   app.route('/v1', activitiesRoutes(deps));
+  app.route('/v1', organizerRoutes(deps));
   app.route('/v1', postsRoutes(deps));
   app.route('/v1', circlesRoutes(deps));
   app.route('/v1', discoverRoutes(deps));
   app.route('/v1', safetyRoutes(deps));
   app.route('/v1', mediaRoutes(deps));
+
+  // Link previews for messaging apps (outside /v1: plain HTML, no auth, no CORS).
+  mountShare(app, deps);
 
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Not found' } }, 404));
 
@@ -86,6 +93,7 @@ export function createApp(deps: Deps, opts: { getIp?: (c: unknown) => string } =
       return c.json({ error: { code: 'bad_request', message: 'Malformed JSON' } }, 400);
     }
     // Never leak internals; correlate through the request id in logs.
+    void count(deps, { apiErrors: 1 });
     console.error(JSON.stringify({ level: 'error', requestId: c.get('requestId'), path: c.req.path, error: String(err), stack: (err as Error).stack }));
     return c.json({ error: { code: 'internal', message: 'Something went wrong on our side. Please try again.' } }, 500);
   });

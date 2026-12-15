@@ -9,6 +9,40 @@ history is in the git log.
 
 ### Added
 
+- **Notifications, discovery, growth and organizer tools** (2026-12-15, branch
+  `feat/notifications-discovery-growth`; local only, not deployed):
+  - **In-app notifications with preferences**: eight categories, per-category opt-out in
+    Settings ("Changes to your plans" always on), dedupe markers so retries and races notify
+    once, new notices for replies, people leaving, waitlist joins and changed meeting points.
+  - **Reminders** 24 h and 2 h before, from a queue written with the activity and swept every
+    15 minutes by EventBridge Scheduler, with retries, a dead-letter queue and alarms. The
+    schedule is **off by default** (`reminders_enabled`); locally the API sweeps every minute.
+    A weekly "new near you" summary is built when a member opens notifications.
+  - **Home discovery**: today, this weekend, recommended (each card says why), new near you,
+    popular nearby and your circles, in the member's time zone (`GET /v1/discover/home`).
+  - **Link previews** (`/s/a/:id`, `/s/c/:slug`, `/s/i/:code`) with Open Graph tags for public
+    activities and circles only; behind `share_previews_enabled` and a CloudFront `/s/*` route.
+  - **Circle invite links** with a use limit and expiry, revocable, joining private circles
+    without approval (`/join/:code`).
+  - **QR codes** for activity share links and circle invite links, drawn in the browser (no QR
+    service sees the link) and saveable as an SVG for flyers. Uses `uqr` (MIT, no dependencies).
+  - **Organizer tools**: up to 3 co-organizers, announcements to everyone going, self-confirmed
+    "I went", roster with waitlist order, hosting history and 90-day stats, Duplicate.
+  - **Admin overview** from aggregate counters (DAU/MAU, returning, sign-ups and onboarding,
+    activities and the share reaching 2 people, joins, invited sign-ups, cities, categories,
+    open reports, suspended accounts, API errors); no scans, no names.
+  - **In-app beta feedback**, anonymous unless the member allows a reply.
+  - **Time zones**: activities store an IANA zone; recurring dates keep their local time across
+    daylight saving changes; activity pages note the local time where it happens when the
+    viewer is elsewhere.
+  - **Staging write-path verification script** (`tests/staging/verify.mjs`), opt-in, refuses
+    production and needs `--confirm-writes` for staging.
+  - Docs: [notifications](docs/architecture/notifications.md),
+    [analytics and discovery](docs/architecture/analytics.md),
+    [organizer tools](docs/product/organizer-tools.md),
+    [notifications runbook](docs/runbooks/notifications.md); API spec, data model, threat
+    model, cost estimate, scaling plan and beta plan updated.
+
 - **Meetup tools for the private beta** (2026-12-14):
   - **Waitlists** for full activities (up to 50 people). A freed spot, or a capacity increase,
     goes to the first person waiting in one transaction, with a notification; people with a
@@ -144,6 +178,19 @@ history is in the git log.
 - A circle **moderator could remove other moderators**. Only the owner can now.
 
 ### Fixed
+
+- **Recurring activities drifted by an hour across daylight saving changes** (dates were
+  computed in UTC). They now keep the organizer's local time (2026-12-15).
+- **A capacity edit could drop below the number of people going** when someone joined at the
+  same moment; the edit is now conditional on the live count (2026-12-15).
+- **Two cancels at once notified everyone twice**; cancelling is conditional and notifies once
+  (2026-12-15).
+- **Leaving a waitlist could re-create a deleted activity** as a stub item; the update is now
+  conditional on the activity existing (2026-12-15).
+- **Deleting an organizer's account cancelled their upcoming activities without telling the
+  people going**; they now get a cancellation notice (2026-12-15).
+- **Circle invite links failed silently when the clipboard was blocked**: the link was created
+  but not shown. The link is now listed as copyable text (2026-12-15).
 
 - Text contrast now meets WCAG AA (4.5:1) in light mode: the brand teal for text and buttons
   (`#0a7c6a`), the marigold accent text (`#9a5803`) and secondary grey text (`#6e6a61`).

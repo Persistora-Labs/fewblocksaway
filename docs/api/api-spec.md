@@ -805,6 +805,53 @@ lists.
   appears in a key, index or log. Requests expire through the table TTL after 365 days.
 - FewBlocksAway sends no email from these routes: admins share invite links themselves.
 
+### 3.8a Added on `feat/notifications-discovery-growth` (2026-12-15)
+
+| Method & path | Access | Request | Response |
+|---|---|---|---|
+| `GET /me/notification-preferences` | Signed in | – | `{ preferences: { categories: { <category>: { inApp, email, push } } }, channels: { inApp: true, email: false, push: false } }` |
+| `PUT /me/notification-preferences` | Signed in | `{ categories?: Partial<…>, quietHours? }` (`notificationPrefsSchema`), merged into the stored value | as GET. `plans` and `safety` are delivered in-app whatever is stored. |
+| `GET /notifications` | Member | `digest=0` skips the weekly nearby summary | `{ items: NotificationView[], unread }`; each item now has `category` |
+| `GET /discover/home` | Member | `radius, unit, place?, tz` (IANA zone, default `America/New_York`) | `{ timeZone, empty, sections: [{ id, title, subtitle, items: (ActivityView & { reasons? })[] }], circles: CircleView[] }`. Section ids: `recommended` (with `reasons`), `today`, `weekend`, `new`, `popular`; empty sections are omitted. |
+| `PUT /activities/:id/cohosts/:uid` | Organizer only | – | `{ cohostIds }`. The person must be going; max 3. `409` otherwise. |
+| `DELETE /activities/:id/cohosts/:uid` | Organizer, or the co-organizer themself | – | `{ cohostIds }` |
+| `POST /activities/:id/announcements` | Organizer, co-organizers | `{ body }` (1–500 chars) | `201 { announcement, notified }`; rate limit `announcement` (10/day); `409` unless scheduled |
+| `GET /activities/:id/announcements` | Anyone who can see the activity | – | `{ items, restricted }`; `items` is empty and `restricted: true` unless the caller is going or organizes |
+| `PUT /activities/:id/attendance` | A participant, for themself | – | `{ attended: true }`, idempotent. `409 not_started` before the start, `409 attendance_closed` after 7 days, `403` for non-participants. |
+| `DELETE /activities/:id/attendance` | The participant | – | `{ attended: false }` |
+| `GET /activities/:id/roster` | Organizer, co-organizers | – | `{ going: (UserSummary & { role, attended, joinedAt })[], waitlist, attendedCount, capacity }`; blocked people omitted |
+| `GET /me/organizing` | Member | `when=upcoming\|past` | `{ items: ActivityView[] }` (≤ 50) |
+| `GET /me/organizer-stats` | Member | – | counts for the caller's own activities in the last 90 days (`held`, `upcoming`, `cancelled`, `reachedTwo`, `totalJoins`, `averageFillRate`, `attendanceConfirmations`, `uniqueParticipants`, `regulars`, `series`) |
+| `POST /circles/:id/invites` | Circle owner or moderator | `{ maxUses: 1–200, expiresInDays: 1–30 }` | `201 { invite: { code, maxUses, uses, expiresAt, state, url } }`; rate limit `circleInvite` (20/day); audited |
+| `GET /circles/:id/invites` | Owner or moderator | – | `{ items }` (newest 50) |
+| `DELETE /circles/:id/invites/:code` | Owner or moderator | – | `{ revoked: true }` |
+| `GET /circle-invites/:code` | Anyone (rate limit `invite` per IP) | – | `{ valid, reason, circle }`. Private circles return only name, size and visibility (no description or area). Blocked owners look like `not_found`. |
+| `POST /circle-invites/:code/accept` | Member | – | `{ membership, slug }`; joins without approval (also upgrades a pending request); idempotent for members. `409 invite_expired`, `invite_used_up`, `invite_revoked`. |
+| `GET /admin/overview` | Admin | `days=1..90` (default 30) | `{ overview }`: aggregate counters only (see [analytics](../architecture/analytics.md)) |
+| `POST /feedback` | Member | `{ kind: idea\|problem\|praise, body: 3–1000, page?, mayContact }` | `201 { received: true }`; rate limit `feedback` (10/day). The sender is stored only when `mayContact` is true. |
+| `GET /admin/feedback` | Admin | – | `{ items }` newest 100; `from` is null for anonymous feedback |
+
+Changes to existing routes:
+
+- `POST /activities` accepts `timeZone` (IANA). Recurring dates keep the same local time in that zone.
+- `PATCH /activities/:id` is allowed for co-organizers. Capacity changes are conditional on the
+  activity still being scheduled and the new capacity being at least the number going (`409`).
+- `POST /activities/:id/cancel` returns `409` when nothing was cancelled (already cancelled or
+  started), so two racing cancels notify once.
+- `ActivityView` adds `timeZone`, `isCohost` and `attended` (the caller's own confirmation).
+  `shareUrl` is `/s/a/:id` for public activities when link previews are on.
+
+**Link previews (outside `/v1`).** `GET /s/a/:id`, `/s/c/:slug` and `/s/i/:code` return a small
+HTML page with Open Graph tags and an immediate redirect to the app (`/a/:id`, `/c/:slug`,
+`/join/:code`), with a validated `?ref=`. Only public, scheduled activities and public circles
+are described; everything else (private, cancelled, removed, unknown) gets one generic page, so
+a preview never confirms that a private item exists. Cached 5 minutes, strict CSP, rate-limited
+per IP. Served only when `SHARE_PREVIEWS` is on (CloudFront routes `/s/*` to the API).
+
+**Scheduled task (not HTTP).** The Lambda also accepts
+`{ "source": "fewblocksaway.scheduler", "task": "reminders" }` from EventBridge Scheduler and
+returns `{ buckets, due, sent, skipped, failed, deadLettered }`.
+
 ### 3.9 Endpoint count
 
 | Module | Route handlers |
@@ -818,7 +865,9 @@ lists.
 | media | 1 (serves `avatar` and `post`) |
 | beta | 10 |
 | health | 2 (`/health`, `/v1/health`) |
-| **Total** | **77** handlers: 75 module handlers under `/v1`, plus `GET /v1/health` and `GET /health`. Expanding the comment variants (3 × 2) and media variants (1 × 2) gives 79 distinct method + path combinations for the 75 module handlers. The local-only media file server is not counted. |
+| organizer, discover/home, circle invites, overview, feedback, preferences | 21 added on this branch (section 3.8a) |
+| **Recount, 2026-12-15** | `grep` finds **104** `r.get/put/post/delete/patch` handlers in `apps/api/src/modules`; the per-module rows above predate the meetups change and this branch. |
+| **Total (earlier count)** | **77** handlers: 75 module handlers under `/v1`, plus `GET /v1/health` and `GET /health`. Expanding the comment variants (3 × 2) and media variants (1 × 2) gives 79 distinct method + path combinations for the 75 module handlers. The local-only media file server is not counted. |
 
 ---
 
@@ -827,10 +876,11 @@ lists.
 Things a client might expect that the API does not do (as of this code):
 
 - **No messaging**: no direct messages, chats or group threads.
-- **No real-time or push**: notifications are polled with `GET /notifications`, which returns only
-  the newest 50 with no pagination; there is no websocket/SSE or push-token registration.
-- **No editing** of posts, comments or activities (no `PATCH`); activities can only be cancelled,
-  and cancellation cannot be undone. Circles allow editing only `description` and `rules`.
+- **No real-time, push or email**: notifications are polled with `GET /notifications`, which
+  returns only the newest 50 with no pagination; there is no websocket/SSE or push-token
+  registration, and the email/push preference flags are stored but always false.
+- **No editing** of posts or comments. Activities can be edited (title, description, meeting
+  point, capacity) and cancelled; cancellation cannot be undone. Circles allow editing only `description` and `rules`.
 - **No username change**, and no ownership-transfer endpoint for circles (owners cannot leave;
   ownership moves only when the owner deletes their account).
 - **No server-side sign-out or token revocation**.

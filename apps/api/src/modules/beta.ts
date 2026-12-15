@@ -1,14 +1,16 @@
-import { PLACES, inviteCodeSchema, inviteCreateSchema, metricsQuerySchema, waitlistIdSchema, waitlistJoinSchema } from '@fewblocksaway/shared';
+import { PLACES, feedbackInputSchema, inviteCodeSchema, inviteCreateSchema, metricsQuerySchema, waitlistIdSchema, waitlistJoinSchema } from '@fewblocksaway/shared';
 import { Hono } from 'hono';
 import { type AppEnv, type Deps, parse } from '../context';
 import { inviteItem, inviteProblem, newInviteCode, waitlistId } from '../domain/beta';
 import { betaMetrics } from '../domain/metrics';
+import { adminOverview } from '../domain/overview';
 import type { InviteItem, WaitlistItem } from '../domain/model';
-import { inviteView, metricsView, waitlistView } from '../domain/views';
-import { clientIp, requireAdmin } from '../http/middleware';
+import { inviteView, loadUsers, metricsView, userSummary, waitlistView } from '../domain/views';
+import { clientIp, requireAdmin, viewerOf } from '../http/middleware';
 import { conflict, notFound } from '../lib/errors';
 import { audit, rateLimit } from '../lib/guards';
-import { ALL_INVITES_PK, WAITLIST_PK, keys } from '../store/keys';
+import { newId } from '../lib/ids';
+import { ALL_INVITES_PK, FEEDBACK_PK, WAITLIST_PK, keys } from '../store/keys';
 import { isConditionFailed } from '../store/table';
 
 const DAY_MS = 24 * 3600 * 1000;
@@ -85,6 +87,59 @@ export function betaRoutes(deps: Deps) {
     requireAdmin(c);
     const q = parse(metricsQuerySchema, { week: c.req.query('week') });
     return c.json({ metrics: metricsView(await betaMetrics(deps, deps.now(), q.week)) });
+  });
+
+  /**
+   * Running totals from the aggregate counters (domain/counters.ts): no scans, no member ids.
+   * `days` covers the last N UTC days (default 30, at most 90).
+   */
+  r.get('/admin/overview', async (c) => {
+    requireAdmin(c);
+    const days = Math.min(90, Math.max(1, Number(c.req.query('days') ?? 30) || 30));
+    return c.json({ overview: await adminOverview(deps, days) });
+  });
+
+  /** In-app beta feedback. Kept 400 days; the member's id is kept only if they agreed to be contacted. */
+  r.post('/feedback', async (c) => {
+    const v = viewerOf(c, { onboarded: false, write: true });
+    const input = parse(feedbackInputSchema, await c.req.json());
+    await rateLimit(deps, 'feedback', v.uid);
+    const now = deps.now();
+    const id = newId(now.getTime());
+    await deps.table.put({
+      pk: `FEEDBACK#${id}`,
+      sk: 'FEEDBACK',
+      type: 'feedback',
+      id,
+      kind: input.kind,
+      body: input.body,
+      page: input.page ?? null,
+      // Anonymous unless the member opts in to a reply.
+      uid: input.mayContact ? v.uid : null,
+      // Listed under the member only when it names them, so account deletion can anonymize it.
+      ...(input.mayContact ? { gsi3pk: `USER#${v.uid}#FEEDBACK`, gsi3sk: id } : {}),
+      createdAt: now.toISOString(),
+      gsi4pk: FEEDBACK_PK,
+      gsi4sk: `${now.toISOString()}#${id}`,
+      ttl: Math.floor(now.getTime() / 1000) + 400 * 86400,
+    });
+    return c.json({ received: true }, 201);
+  });
+
+  r.get('/admin/feedback', async (c) => {
+    requireAdmin(c);
+    const page = await deps.table.query({ index: 'gsi4', pk: FEEDBACK_PK, forward: false, limit: 100 });
+    const users = await loadUsers(deps, page.items.flatMap((i) => (i.uid ? [String(i.uid)] : [])));
+    return c.json({
+      items: page.items.map((i) => ({
+        id: String(i.id),
+        kind: i.kind,
+        body: i.body,
+        page: i.page,
+        createdAt: i.createdAt,
+        from: i.uid ? userSummary(deps, users.get(String(i.uid))) : null,
+      })),
+    });
   });
 
   r.get('/admin/invites', async (c) => {

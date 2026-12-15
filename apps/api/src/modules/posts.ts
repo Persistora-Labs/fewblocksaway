@@ -315,7 +315,21 @@ export function postsRoutes(deps: Deps) {
           condition: { exists: 'pk' },
         },
       ]);
-      await notify(deps, parent.ownerId, { kind: 'comment', actorId: v.uid, text: `commented on ${parent.title}`, link: parent.link });
+      // A reply tells the person replied to; the post or activity owner hears about it once either way.
+      let repliedTo: string | null = null;
+      if (input.parentId) {
+        const target = (await deps.table.get(keys.comment(parent.pk, input.parentId))) as CommentItem | undefined;
+        if (target && target.status === 'published' && !blocks.has(target.authorId)) repliedTo = target.authorId;
+      }
+      if (repliedTo && repliedTo !== parent.ownerId) {
+        await notify(deps, repliedTo, { kind: 'reply', actorId: v.uid, text: parent.type === 'activity' ? `replied to your comment on ${parent.title}` : 'replied to your comment', link: parent.link });
+      }
+      await notify(deps, parent.ownerId, {
+        kind: repliedTo === parent.ownerId ? 'reply' : 'comment',
+        actorId: v.uid,
+        text: repliedTo === parent.ownerId ? `replied to your comment on ${parent.title}` : `commented on ${parent.title}`,
+        link: parent.link,
+      });
       const [view] = await commentViews(deps, [comment]);
       return { comment: view };
     });

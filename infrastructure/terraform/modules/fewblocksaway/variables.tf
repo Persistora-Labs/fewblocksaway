@@ -175,6 +175,29 @@ variable "purge_max_receive_count" {
   }
 }
 
+variable "share_previews_enabled" {
+  description = "Route /s/* on the site's CloudFront distribution to the API so shared links get Open Graph previews, and make the API hand out /s/ links. Needs manage_dns. Off until the owner approves."
+  type        = bool
+  default     = false
+}
+
+variable "reminders_enabled" {
+  description = "Create the EventBridge Scheduler schedule (and its role, DLQ and alarms) that sends activity reminders. Off until the owner approves."
+  type        = bool
+  default     = false
+}
+
+variable "reminder_sweep_minutes" {
+  description = "How often the reminder sweep runs. Reminders arrive up to this many minutes after they fall due."
+  type        = number
+  default     = 15
+
+  validation {
+    condition     = var.reminder_sweep_minutes >= 5 && var.reminder_sweep_minutes <= 60
+    error_message = "reminder_sweep_minutes must be between 5 and 60."
+  }
+}
+
 variable "log_retention_days" {
   description = "CloudWatch Logs retention for the Lambda and API access log groups."
   type        = number

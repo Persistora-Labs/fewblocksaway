@@ -193,3 +193,15 @@ variable "s3_force_destroy" {
   type        = bool
   default     = false
 }
+
+variable "reminders_enabled" {
+  description = "Run the activity-reminder schedule (EventBridge Scheduler). Off until the owner approves."
+  type        = bool
+  default     = false
+}
+
+variable "share_previews_enabled" {
+  description = "Serve /s/* link previews through CloudFront (Open Graph tags for shared links). Off until the owner approves."
+  type        = bool
+  default     = false
+}

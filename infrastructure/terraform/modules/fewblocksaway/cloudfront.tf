@@ -3,6 +3,15 @@
 #   /media/*   -> media bucket (key validation, "/media" prefix stripped)
 # The API is NOT behind CloudFront; the browser calls API Gateway cross-origin (CORS).
 
+data "aws_cloudfront_cache_policy" "caching_disabled" {
+  name = "Managed-CachingDisabled"
+}
+
+# API Gateway needs its own Host header, and the preview pages need the query string (?ref=).
+data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+
 data "aws_cloudfront_cache_policy" "caching_optimized" {
   name = "Managed-CachingOptimized"
 }
@@ -170,6 +179,38 @@ resource "aws_cloudfront_distribution" "this" {
     function_association {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.web_viewer_request.arn
+    }
+  }
+
+  # Link previews for shared links (apps/api/src/modules/share.ts): /s/a/<id>, /s/c/<slug> and
+  # /s/i/<code> go to the API, so WhatsApp and other apps see Open Graph tags on the app's own
+  # domain. Only with a custom API hostname: referencing the execute-api endpoint here would make
+  # the distribution and the API's CORS settings depend on each other.
+  dynamic "origin" {
+    for_each = local.share_previews ? [1] : []
+    content {
+      origin_id   = "api"
+      domain_name = local.api_custom_host
+      custom_origin_config {
+        http_port              = 80
+        https_port             = 443
+        origin_protocol_policy = "https-only"
+        origin_ssl_protocols   = ["TLSv1.2"]
+      }
+    }
+  }
+
+  dynamic "ordered_cache_behavior" {
+    for_each = local.share_previews ? [1] : []
+    content {
+      path_pattern             = "/s/*"
+      target_origin_id         = "api"
+      viewer_protocol_policy   = "redirect-to-https"
+      allowed_methods          = ["GET", "HEAD"]
+      cached_methods           = ["GET", "HEAD"]
+      compress                 = true
+      cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
+      origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
     }
   }
 

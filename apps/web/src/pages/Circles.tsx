@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ActivityCard, ActivityCardSkeleton } from '../components/ActivityCard';
 import { CircleCard, CircleCardSkeleton, circleGradient, useMembership } from '../components/Circles';
+import { InviteLinks } from '../components/CircleInvites';
 import { PostFeed } from '../components/Feed';
 import { ReportSheet } from '../components/ReportSheet';
 import { Page, PageTitle } from '../layout/AppShell';
@@ -330,7 +331,10 @@ export function CircleDetail() {
       ) : tab === 'activities' ? (
         <CircleActivities circle={circle} isMember={isMember} />
       ) : tab === 'members' ? (
-        <Members circle={circle} canModerate={canModerate} isOwner={circle.membership === 'owner'} />
+        <>
+          {canModerate && <InviteLinks circle={circle} />}
+          <Members circle={circle} canModerate={canModerate} isOwner={circle.membership === 'owner'} />
+        </>
       ) : (
         <Card className="space-y-4 p-5">
           <div>

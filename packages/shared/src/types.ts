@@ -1,4 +1,4 @@
-import type { ActivityCategory, ReactionType } from './constants';
+import type { ActivityCategory, NotificationCategory, ReactionType } from './constants';
 import type { Settings } from './schemas';
 
 /** Public views returned by the API. None of these carry cells, coordinates, emails or birth dates. */
@@ -64,6 +64,14 @@ export interface ActivityView {
   series: { id: string; every: 'week' | '2weeks' } | null;
   createdAt: string;
   shareUrl: string;
+  /** IANA zone the organizer planned in; times are shown in the viewer's own zone. */
+  timeZone: string;
+  /** The viewer co-organizes this activity (may edit, announce and take attendance). */
+  isCohost: boolean;
+  /** The viewer confirmed they went (their own, opt-in confirmation). */
+  attended: boolean;
+  /** Why discovery suggested it (Home "Recommended for you" only). */
+  reasons?: string[];
 }
 
 export interface PostView {
@@ -116,9 +124,27 @@ export interface PersonSuggestion extends UserSummary {
   distance: string;
 }
 
+export type NotificationKind =
+  | 'follow'
+  | 'activity_join'
+  | 'activity_leave'
+  | 'activity_update'
+  | 'activity_cancelled'
+  | 'activity_reminder'
+  | 'waitlist_joined'
+  | 'waitlist_promoted'
+  | 'announcement'
+  | 'comment'
+  | 'reply'
+  | 'reaction'
+  | 'circle_join'
+  | 'nearby'
+  | 'moderation';
+
 export interface NotificationView {
   id: string;
-  kind: 'follow' | 'activity_join' | 'activity_update' | 'comment' | 'reaction' | 'circle_join' | 'moderation';
+  kind: NotificationKind;
+  category: NotificationCategory;
   actor: UserSummary | null;
   text: string;
   link: string;

@@ -10,7 +10,8 @@ import type { AreaChoice } from '../lib/location';
 import { uploadImage } from '../lib/media';
 import { useSession } from '../lib/session';
 import { useToast } from '../ui/overlays';
-import { Button, Card, Chip, Field, IconButton, Input, Segmented, Select, Switch, TextArea, cx } from '../ui/primitives';
+import { Button, Card, Chip, Field, IconButton, Input, Segmented, Select, Skeleton, Switch, TextArea, cx } from '../ui/primitives';
+import { browserTimeZone } from '../lib/i18n';
 
 type Kind = 'activity' | 'post' | 'circle';
 
@@ -92,29 +93,31 @@ function TemplatePicker({ value, onPick }: { value: string | null; onPick: (t: A
   );
 }
 
-function ActivityForm({ initialCircle, initialTemplate }: { initialCircle: string; initialTemplate: string | null }) {
+function ActivityForm({ initialCircle, initialTemplate, copyOf }: { initialCircle: string; initialTemplate: string | null; copyOf?: ActivityView }) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
   const { me } = useSession();
   const tomorrow = new Date(Date.now() + 86400000);
   const start = ACTIVITY_TEMPLATES.find((t) => t.interest === initialTemplate) ?? null;
-  const [template, setTemplate] = useState<string | null>(start?.interest ?? null);
-  const [title, setTitle] = useState(start?.title ?? '');
-  const [category, setCategory] = useState<string>(start?.category ?? 'social');
-  const [date, setDate] = useState(localDate(tomorrow));
-  const [time, setTime] = useState('18:00');
-  const [hours, setHours] = useState(String(start?.hours ?? 2));
-  const [venue, setVenue] = useState('');
+  // "Duplicate": same details, next matching weekday at the same local time.
+  const next = copyOf ? nextOccurrence(copyOf.startsAt) : null;
+  const [template, setTemplate] = useState<string | null>(copyOf ? null : (start?.interest ?? null));
+  const [title, setTitle] = useState(copyOf?.title ?? start?.title ?? '');
+  const [category, setCategory] = useState<string>(copyOf?.category ?? start?.category ?? 'social');
+  const [date, setDate] = useState(localDate(next ?? tomorrow));
+  const [time, setTime] = useState(next ? `${String(next.getHours()).padStart(2, '0')}:${String(next.getMinutes()).padStart(2, '0')}` : '18:00');
+  const [hours, setHours] = useState(String(copyOf ? copyHours(copyOf) : (start?.hours ?? 2)));
+  const [venue, setVenue] = useState(copyOf?.venueName ?? '');
   const [venueHint, setVenueHint] = useState(start?.venueHint ?? 'Bond Park boathouse');
   const [where, setWhere] = useState<'area' | 'pick'>('area');
   const [area, setArea] = useState<AreaChoice | null>(null);
-  const [max, setMax] = useState(start?.spots ?? 10);
-  const [description, setDescription] = useState('');
-  const [interests, setInterests] = useState<string[]>(start ? [start.interest] : []);
+  const [max, setMax] = useState(copyOf?.maxParticipants ?? start?.spots ?? 10);
+  const [description, setDescription] = useState(copyOf?.description ?? '');
+  const [interests, setInterests] = useState<string[]>(copyOf ? copyOf.interests : start ? [start.interest] : []);
   const [repeatEvery, setRepeatEvery] = useState<'' | RepeatEvery>('');
   const [repeatCount, setRepeatCount] = useState(4);
-  const [circleId, setCircleId] = useState(initialCircle);
+  const [circleId, setCircleId] = useState(copyOf?.circle?.id ?? initialCircle);
   const pick = (t: ActivityTemplate) => {
     const previous = ACTIVITY_TEMPLATES.find((x) => x.interest === template);
     setTemplate(t.interest);
@@ -152,6 +155,8 @@ function ActivityForm({ initialCircle, initialTemplate }: { initialCircle: strin
           interests,
           ...(circleId ? { circleId } : {}),
           ...(repeatEvery ? { repeat: { every: repeatEvery, count: repeatCount } } : {}),
+          // Repeats keep this local time across daylight-saving changes (server: shared/time.ts).
+          timeZone: browserTimeZone(),
         },
         true,
       );
@@ -484,6 +489,41 @@ function CircleForm() {
   );
 }
 
+/**
+ * Same weekday and local time as `iso`, a week or more after it and at least an hour from now
+ * (setDate keeps the wall-clock time across daylight-saving changes).
+ */
+function nextOccurrence(iso: string): Date {
+  const d = new Date(iso);
+  do d.setDate(d.getDate() + 7);
+  while (d.getTime() < Date.now() + 3600_000);
+  return d;
+}
+
+function copyHours(a: ActivityView): number {
+  if (!a.endsAt) return 0;
+  const h = Math.round((Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 3600_000);
+  // Snap to the form's own choices (1, 2, 3 hours, half day, all day).
+  return [1, 2, 3, 5, 10].reduce((best, o) => (Math.abs(o - h) < Math.abs(best - h) ? o : best), 2);
+}
+
+function ActivityFormOrCopy({ from, initialCircle, initialTemplate }: { from: string | null; initialCircle: string; initialTemplate: string | null }) {
+  const q = useQuery({
+    queryKey: ['activity', from],
+    queryFn: ({ signal }) => get<{ activity: ActivityView }>(`/activities/${encodeURIComponent(from!)}`, signal),
+    enabled: Boolean(from),
+  });
+  if (!from) return <ActivityForm initialCircle={initialCircle} initialTemplate={initialTemplate} />;
+  if (q.isLoading) return <Skeleton className="h-96 w-full rounded-2xl" />;
+  if (q.isError || !q.data) return <ActivityForm initialCircle={initialCircle} initialTemplate={initialTemplate} />;
+  return (
+    <>
+      <p className="mb-4 rounded-xl bg-brand-soft px-3 py-2 text-[14px] text-brand">Copied from “{q.data.activity.title}”. Check the date and where it happens, then publish.</p>
+      <ActivityForm key={from} initialCircle={initialCircle} initialTemplate={null} copyOf={q.data.activity} />
+    </>
+  );
+}
+
 export default function Create() {
   const [params, setParams] = useSearchParams();
   const circle = params.get('circle') ?? '';
@@ -508,7 +548,7 @@ export default function Create() {
         ]}
       />
       <Card className="p-5 sm:p-6">
-        {kind === 'activity' && <ActivityForm initialCircle={circle} initialTemplate={params.get('template')} />}
+        {kind === 'activity' && <ActivityFormOrCopy from={params.get('from')} initialCircle={circle} initialTemplate={params.get('template')} />}
         {kind === 'post' && <PostForm initialCircle={circle} />}
         {kind === 'circle' && <CircleForm />}
       </Card>

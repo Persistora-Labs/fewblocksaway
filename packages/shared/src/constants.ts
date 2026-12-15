@@ -230,3 +230,33 @@ export const BETA_METRICS_MIN_COHORT = 5;
 /** Invite codes: lowercase letters and digits without look-alikes (no i, l, o, 0, 1). */
 export const INVITE_CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const INVITE_CODE_LENGTH = 12;
+
+// ---- Notifications -------------------------------------------------------------------------------
+
+/**
+ * What a member can switch on or off. `essential` categories always reach the in-app list
+ * (they change plans someone already made); everything else follows the member's choice.
+ * Email and browser push are opt-in per category and stay off until those channels are live.
+ */
+export const NOTIFICATION_CATEGORIES = [
+  { id: 'plans', label: 'Changes to your plans', hint: 'Cancellations, new details, and spots opening up from a waitlist', essential: true },
+  { id: 'reminders', label: 'Reminders', hint: 'The day before and two hours before something you’re going to', essential: false },
+  { id: 'announcements', label: 'Organizer announcements', hint: 'Messages from the organizer of an activity you joined', essential: false },
+  { id: 'organizer', label: 'Your activities', hint: 'When people join, leave or wait for something you host', essential: false },
+  { id: 'comments', label: 'Comments and replies', hint: 'On your posts and activities, and replies to you', essential: false },
+  { id: 'circles', label: 'Circles', hint: 'Join requests and approvals', essential: false },
+  { id: 'social', label: 'Follows and reactions', hint: 'New followers and reactions to your posts', essential: false },
+  { id: 'nearby', label: 'New near you', hint: 'At most once a week: new activities nearby that match your interests', essential: false },
+] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number]['id'] | 'safety';
+export const NOTIFICATION_CATEGORY_IDS = NOTIFICATION_CATEGORIES.map((c) => c.id) as [
+  (typeof NOTIFICATION_CATEGORIES)[number]['id'],
+  ...(typeof NOTIFICATION_CATEGORIES)[number]['id'][],
+];
+
+/** Reminders go out this long before an activity starts. */
+export const REMINDER_OFFSETS = [
+  { id: 'day', hoursBefore: 24 },
+  { id: 'soon', hoursBefore: 2 },
+] as const;
+export type ReminderKind = (typeof REMINDER_OFFSETS)[number]['id'];

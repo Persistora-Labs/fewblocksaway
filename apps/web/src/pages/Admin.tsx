@@ -4,6 +4,7 @@ import { ShieldAlert } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { AdminBeta } from '../components/AdminBeta';
+import { AdminFeedback, AdminOverview } from '../components/AdminOverview';
 import { Page, PageTitle } from '../layout/AppShell';
 import { get, post } from '../lib/api';
 import { timeAgo } from '../lib/format';
@@ -92,7 +93,11 @@ export default function Admin() {
 
   return (
     <Page>
-      <PageTitle title="Moderation" subtitle="Open reports, oldest first" />
+      <PageTitle title="Admin" subtitle="Overview, feedback, then open reports (oldest first)" />
+      <div className="mb-6 space-y-3">
+        <AdminOverview />
+        <AdminFeedback />
+      </div>
       <div className="space-y-3">
         {q.isLoading ? (
           <Skeleton className="h-40 w-full rounded-3xl" />

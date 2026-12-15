@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { repeatLabel, useJoin } from '../components/ActivityCard';
 import { EditActivitySheet, ShareSheet } from '../components/ActivitySheets';
+import { Announcements, AttendanceToggle, OrganizerPanel } from '../components/OrganizerPanel';
+import { zoneNote } from '../lib/i18n';
 import { Comments, PostFeed } from '../components/Feed';
 import { PostCard, PostCardSkeleton } from '../components/PostCard';
 import { ReportSheet } from '../components/ReportSheet';
@@ -55,6 +57,7 @@ function Participants({ id }: { id: string }) {
             <Avatar user={u} size={26} />
             {u.displayName}
             {u.role === 'organizer' && <span className="text-brand">· host</span>}
+            {u.role === 'cohost' && <span className="text-brand">· co-organizer</span>}
           </Link>
         </li>
       ))}
@@ -125,6 +128,7 @@ function ActivityBody({ activity: a }: { activity: ActivityView }) {
             <CalendarClock className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
             <div>
               <p className="font-semibold">{fullWhen(a)}</p>
+              {zoneNote(a.timeZone, a.startsAt) && <p className="text-[13px] text-muted">{zoneNote(a.timeZone, a.startsAt)}</p>}
               {repeats && (
                 <p className="flex items-center gap-1 text-[14px] text-muted">
                   <Repeat className="size-3.5" aria-hidden /> {repeats} · each date is joined separately
@@ -151,13 +155,13 @@ function ActivityBody({ activity: a }: { activity: ActivityView }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            {a.isOrganizer ? (
+            {a.isOrganizer || a.isCohost ? (
               open && (
                 <>
                   <Button variant="secondary" onClick={() => setEditing(true)} icon={<Pencil className="size-4" />}>
                     Edit
                   </Button>
-                  {a.series ? (
+                  {!a.isOrganizer ? null : a.series ? (
                     <Menu label="Cancel" trigger={(p) => <Button variant="secondary" icon={<XCircle className="size-4" />} {...p}>Cancel…</Button>}>
                       {(close) => (
                         <>
@@ -232,6 +236,10 @@ function ActivityBody({ activity: a }: { activity: ActivityView }) {
         <p>Meet in public, tell a friend where you’re going, and trust your instincts. Report anything that feels off — our team reviews every report.</p>
       </div>
 
+      <AttendanceToggle activity={a} />
+      <Announcements activity={a} />
+      <OrganizerPanel activity={a} />
+
       {me && (joined || a.isOrganizer) && (
         <section className="mt-6">
           <h2 className="mb-3 px-1 font-extrabold">Who’s going</h2>
@@ -247,7 +255,7 @@ function ActivityBody({ activity: a }: { activity: ActivityView }) {
       </section>
       <ReportSheet open={reporting} onClose={() => setReporting(false)} target={{ targetType: 'activity', targetId: a.id }} />
       <ShareSheet activity={a} open={sharing} onClose={() => setSharing(false)} />
-      {a.isOrganizer && editing && <EditActivitySheet activity={a} open={editing} onClose={() => setEditing(false)} />}
+      {(a.isOrganizer || a.isCohost) && editing && <EditActivitySheet activity={a} open={editing} onClose={() => setEditing(false)} />}
     </>
   );
 }

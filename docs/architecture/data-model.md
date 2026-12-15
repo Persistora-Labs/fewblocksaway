@@ -146,6 +146,17 @@ have none).
 | 27 | Waitlist request | `waitlist` | `WAITLIST#<salted hash of email>` | `WAITLIST` | gsi4 `WAITLIST#ALL` → `<createdAt>#<id>` | created + 365 d | `POST /waitlist` (`attribute_not_exists`, so duplicates keep the original); `invitedAt`/`inviteCode` set when an admin issues its invite |
 | 28 | Activity waitlist entry | `activity_waitlist` | `ACT#<activityId>` | `WAIT#<uid>` | gsi3 `USER#<uid>#WAITLIST` → `<startsAt>#<activityId>` | – | `POST /activities/:id/waitlist`; removed on join, leave-waitlist, promotion or account deletion |
 | 29 | Saved activity | `activity_save` | `USER#<uid>` | `SAVEACT#<activityId>` | gsi3 `USER#<uid>#SAVEDACTS` → `<startsAt>#<activityId>` | – | `PUT /activities/:id/save` |
+| 30 | Notification dedupe marker | `notification_dedupe` | `USER#<recipient>` | `NDEDUP#<key>` | – | now + 90 d | `deliver()` (`domain/notifications.ts`), same transaction as the notification |
+| 31 | Reminder due | `reminder_due` | `REMIND#<UTC YYYY-MM-DDTHH>` (or `REMIND#DEAD` after 5 failures) | `<dueAt>#<activityId>#<day\|soon>` | – | activity start + 1 d | activity create transaction; deleted by the sweep once sent or skipped |
+| 32 | Stats counters | (none) | `STATS#<YYYY-MM-DD>`, `STATS#<YYYY-MM>`, `STATS#TOTAL` | `DAY`, `MONTH`, `CITY#<area label>`, `ALL` | – | day and month items: 800 d | `domain/counters.ts` |
+| 33 | Announcement | `announcement` | `ACT#<activityId>` | `ANN#<id>` | – | – | `POST /activities/:id/announcements` |
+| 34 | Attendance confirmation | `attendance` | `ACT#<activityId>` | `ATTEND#<uid>` | gsi3 `USER#<uid>#ATTENDED` → `<startsAt>#<activityId>` | – | `PUT /activities/:id/attendance`; removed on withdrawal and account deletion |
+| 35 | Circle invite link | `circle_invite` | `CINVITE#<code>` | `CINVITE` | gsi5 `CIRCLE#<circleId>#INVITES` → `<createdAt>#<code>` | expiry + 30 d | `POST /circles/:id/invites` |
+| 36 | Beta feedback | `feedback` | `FEEDBACK#<id>` | `FEEDBACK` | gsi4 `FEEDBACK#ALL` → `<createdAt>#<id>`; gsi3 `USER#<uid>#FEEDBACK` → `<id>` only when the sender allowed a reply | now + 400 d | `POST /feedback`; account deletion clears `uid` and the gsi3 entry |
+
+New attributes on existing items: user `notifyPrefs`, `nearbyDigestAt`, `lastActiveDay`,
+`lastActiveMonth`; activity `timeZone`, `cohostIds`, `attendedCount`, `reachedTwoAt`,
+`cancelledAt`. None holds a location.
 
 ### Attributes
 
@@ -402,7 +413,10 @@ the first bucket ≥ the value (`"Within 5 mi"`), or `"100+ mi"` / `"150+ km"` b
 | Onboarding | put username claim, update user, update private, put ≤ 12 USER tokens | username: not exists **or** `ttl < now`; user: `onboarded = false` | `users.ts:160-175` |
 | Follow | put follow, ADD `followingCount +1`, ADD `followerCount +1` | follow not exists | `users.ts:333-348` |
 | Unfollow; block (once per direction) | delete follow, ADD −1, ADD −1 | follow exists | `users.ts:365-369,413-417` |
-| Create activity | put activity, put organizer participant, put ≤ 12 ACT tokens | activity not exists | `modules/activities.ts:81-96` |
+| Create activity | put activity, put organizer participant, put ≤ 12 ACT tokens, put ≤ 2 reminder queue items (`REMIND#<UTC hour>`) | activity not exists | `modules/activities.ts` |
+| Cancel activity | update `status = cancelled`, `cancelledAt` | `status = scheduled` (a second cancel is a `409` and notifies nobody) | `modules/activities.ts` |
+| Notification with a dedupe key | put `NDEDUP#<key>` marker, put `NOTIF#<id>` | marker not exists | `domain/notifications.ts` |
+| Accept circle invite | ADD invite `uses +1`, put (or upgrade pending) membership, ADD `memberCount +1` | invite `status = active AND expiresAt > now AND uses < maxUses`; membership not exists (or `status = pending`); circle `status = active` | `modules/circles.ts` |
 | Join activity | put participant, ADD `participantCount +1` | participant not exists; activity `status = scheduled AND participantCount < maxParticipants AND startsAt > now` | `activities.ts:200-225` |
 | Leave activity | delete participant, ADD −1 | participant exists | `activities.ts:248-251` |
 | Join waitlist | put `WAIT#<uid>`, ADD `waitlistCount +1` | entry not exists; activity `status = scheduled`, `waitlistCount < 50` | `modules/activities.ts` |
@@ -427,6 +441,11 @@ the first bucket ≥ the value (`"Within 5 mi"`), or `"100+ mi"` / `"150+ km"` b
 | Write | Condition | Source |
 |---|---|---|
 | Idempotency claim (put `pending`) | `attribute_not_exists(pk) OR ttl < now` | `lib/guards.ts:64-67` |
+| Active-member marker (`lastActiveDay`) | `status = active AND lastActiveDay <> today` | `domain/counters.ts` |
+| Activity reached two (`reachedTwoAt`) | not exists | `domain/counters.ts` |
+| Weekly nearby digest claim (`nearbyDigestAt`) | not exists or older than 7 days | `domain/digest.ts` |
+| Co-organizer add | the person is going; `size(cohostIds) < 3` | `modules/organizer.ts` |
+| Reminder retry counter | item exists | `domain/reminders.ts` |
 
 All other single-item writes are unconditional, including the block put, saves, location and
 settings updates, moderation status changes and the rate-limit ADD. An unconditional `UpdateItem`
@@ -443,6 +462,10 @@ creates the item if it does not exist (DynamoDB upsert semantics, mirrored by
 | `reactionTotal`, `rc_<type>` | post | first reaction / change | remove, change, purge | |
 | `memberCount` | circle | create (initial 1), join (public), approve | leave, remove member, purge | leave/remove delete the membership conditionally, so concurrent requests decrement once |
 | `count` | rate-limit item | every limited request | never | window-scoped key |
+| `active`, `returning`, `signups`, `onboarded`, `activities`, `joins`, `reachedTwo`, `referredSignups`, `inviteSignups`, `apiErrors`, `cat_<category>` | `STATS#<day>/DAY` | the event | never | aggregate only; failures are logged, never fail the request ([analytics](analytics.md)) |
+| `members`, `suspended` | `STATS#TOTAL/ALL` | onboarding, suspension | account deletion, reinstatement | |
+| `attendedCount` | activity | a participant's "I went" | withdrawal, purge | conditional on the confirmation item |
+| `uses` | circle invite | accept | never | bounded by `maxUses` in the accept transaction |
 
 ### Multi-chunk writes (`writeAll`) and other non-atomic sequences
 

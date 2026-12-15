@@ -16,6 +16,7 @@ const Onboarding = lazy(() => import('./pages/Onboarding'));
 const Explore = lazy(() => import('./pages/Explore'));
 const Create = lazy(() => import('./pages/Create'));
 const CirclesPage = lazy(() => import('./pages/Circles').then((m) => ({ default: m.CirclesPage })));
+const JoinCirclePage = lazy(() => import('./components/CircleInvites').then((m) => ({ default: m.JoinCirclePage })));
 const CircleDetail = lazy(() => import('./pages/Circles').then((m) => ({ default: m.CircleDetail })));
 const ActivityPage = lazy(() => import('./pages/Detail').then((m) => ({ default: m.ActivityPage })));
 const PostPage = lazy(() => import('./pages/Detail').then((m) => ({ default: m.PostPage })));
@@ -66,6 +67,7 @@ const publicRoutes = [
   { path: '/a/:id', element: <ActivityPage /> },
   { path: '/p/:id', element: <PostPage /> },
   { path: '/c/:slug', element: <CircleDetail /> },
+  { path: '/join/:code', element: <JoinCirclePage /> },
   { path: '/u/:username', element: <ProfilePage /> },
   { path: '/tags/:tag', element: <TagPage /> },
   { path: '/city/:placeId', element: <CityPage /> },

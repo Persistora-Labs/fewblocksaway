@@ -5,6 +5,7 @@ import {
   type PublicProfile,
   inviteCodeSchema,
   locationInputSchema,
+  notificationPrefsSchema,
   onboardingSchema,
   profileUpdateSchema,
   settingsSchema,
@@ -14,6 +15,9 @@ import { z } from 'zod';
 import { type AppEnv, type Deps, parse } from '../context';
 import { queryAll, tombstoneAccount } from '../domain/accounts';
 import { consumeInviteOp, inviteError, inviteProblem } from '../domain/beta';
+import { categoryOf, effectivePrefs } from '../domain/notifications';
+import { count, countTotal } from '../domain/counters';
+import { maybeNearbyDigest } from '../domain/digest';
 import { notify, peopleIndexUpdate, tokenDiff, tokenPuts, userTokens, writeAll } from '../domain/indexing';
 import type { ActivityItem, InviteItem, PostItem, PrivateItem, UserItem } from '../domain/model';
 import {
@@ -146,6 +150,8 @@ export function usersRoutes(deps: Deps) {
       }
       throw conflict('Account is being created, try again', 'retry');
     }
+    await count(deps, { signups: 1, ...(referredBy ? { referredSignups: 1 } : {}), ...(invite ? { inviteSignups: 1 } : {}) }, { monthSignups: 1 });
+    await countTotal(deps, { members: 1 });
     await audit(deps, { actor: uid, action: 'account.create', ip: clientIp(c), meta: { provider: identity.provider, referred: Boolean(referredBy), invited: Boolean(invite) } });
     return c.json({ me: meView(deps, user), created: true }, 201);
   });
@@ -209,6 +215,7 @@ export function usersRoutes(deps: Deps) {
       if (isConditionFailed(e)) throw new ApiError(409, 'username_taken', 'That username is taken', { username: 'That username is taken' });
       throw e;
     }
+    await count(deps, { onboarded: 1 });
     const u = (await deps.table.get(keys.user(v.uid))) as UserItem;
     return c.json({ me: meView(deps, u) });
   });
@@ -496,7 +503,9 @@ export function usersRoutes(deps: Deps) {
 
   r.get('/notifications', async (c) => {
     const v = viewerOf(c);
-    const u = (await deps.table.get(keys.user(v.uid))) as UserItem;
+    let u = (await deps.table.get(keys.user(v.uid))) as UserItem;
+    // The weekly "new near you" summary is built here, on read, so no job has to visit every member.
+    if (c.req.query('digest') !== '0' && (await maybeNearbyDigest(deps, u))) u = (await deps.table.get(keys.user(v.uid))) as UserItem;
     const page = await deps.table.query({ pk: `USER#${v.uid}`, sk: { beginsWith: 'NOTIF#' }, forward: false, limit: 50 });
     const nowSec = Math.floor(deps.now().getTime() / 1000);
     const live = page.items.filter((n) => typeof n.ttl !== 'number' || n.ttl > nowSec);
@@ -508,6 +517,7 @@ export function usersRoutes(deps: Deps) {
       items: shown.map((n) => ({
         id: String(n.sk).slice('NOTIF#'.length),
         kind: n.kind,
+        category: n.category ?? categoryOf(n.kind as never),
         actor: n.actorId ? userSummary(deps, users.get(String(n.actorId))) : null,
         text: n.text,
         link: n.link,
@@ -516,6 +526,21 @@ export function usersRoutes(deps: Deps) {
       })),
       unread: shown.filter((n) => String(n.createdAt) > readAt).length,
     });
+  });
+
+  r.get('/me/notification-preferences', async (c) => {
+    const v = viewerOf(c, { onboarded: false });
+    const u = (await deps.table.get(keys.user(v.uid))) as UserItem;
+    return c.json({ preferences: effectivePrefs(u.notifyPrefs), channels: { inApp: true, email: false, push: false } });
+  });
+
+  r.put('/me/notification-preferences', async (c) => {
+    const v = viewerOf(c, { onboarded: false });
+    const input = parse(notificationPrefsSchema, await c.req.json());
+    const u = (await deps.table.get(keys.user(v.uid))) as UserItem;
+    const merged = effectivePrefs({ ...u.notifyPrefs, ...input, categories: { ...(u.notifyPrefs?.categories ?? {}), ...input.categories } });
+    await deps.table.update(keys.user(v.uid), { set: { notifyPrefs: merged } });
+    return c.json({ preferences: merged, channels: { inApp: true, email: false, push: false } });
   });
 
   r.post('/notifications/read', async (c) => {
@@ -590,6 +615,7 @@ export function usersRoutes(deps: Deps) {
       await tombstone.undo();
       throw new ApiError(503, 'unavailable', 'We could not delete your account just now. Nothing was removed. Please try again.');
     }
+    await countTotal(deps, { members: -1 });
     return c.json({ deleted: true });
   });
 

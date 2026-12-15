@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ActivityCard, ActivityCardSkeleton } from '../components/ActivityCard';
 import { PostFeed } from '../components/Feed';
+import { OrganizerStats } from '../components/OrganizerStats';
 import { ReportSheet } from '../components/ReportSheet';
 import { Page, PageTitle } from '../layout/AppShell';
 import { ApiError, del, get, post } from '../lib/api';
@@ -218,6 +219,7 @@ export function MePage() {
           </>
         }
       />
+      <OrganizerStats />
       <Segmented
         label="Your content"
         className="mb-4"
@@ -259,6 +261,18 @@ export function MePage() {
   );
 }
 
+const CATEGORY_EMOJI: Record<string, string> = {
+  plans: '📅',
+  reminders: '⏰',
+  announcements: '📣',
+  organizer: '🙋',
+  comments: '💬',
+  circles: '👥',
+  social: '👋',
+  nearby: '📍',
+  safety: '🛡️',
+};
+
 export function NotificationsPage() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['notifications'], queryFn: ({ signal }) => get<{ items: NotificationView[]; unread: number }>('/notifications', signal) });
@@ -273,7 +287,14 @@ export function NotificationsPage() {
   }, [unread, qc]);
   return (
     <Page narrow>
-      <PageTitle title="Notifications" />
+      <PageTitle
+        title="Notifications"
+        action={
+          <Link to="/settings#notifications" className="inline-flex items-center gap-1 text-[14px] font-semibold text-brand hover:underline">
+            <Settings className="size-4" aria-hidden /> Choose what you get
+          </Link>
+        }
+      />
       {q.isLoading ? (
         <div className="space-y-2">
           {[0, 1, 2, 3].map((i) => (
@@ -283,12 +304,18 @@ export function NotificationsPage() {
       ) : q.isError ? (
         <ErrorState error={q.error} retry={() => q.refetch()} />
       ) : !q.data?.items.length ? (
-        <EmptyState icon={<Bell className="size-7" />} title="You’re all caught up" body="Follows, joins, comments and reactions will show up here." />
+        <EmptyState icon={<Bell className="size-7" />} title="You’re all caught up" body="Reminders, changes to your plans, replies and new people joining your activities show up here." />
       ) : (
         <Card className="divide-y divide-line overflow-hidden">
           {q.data.items.map((n) => (
             <Link key={n.id} to={n.link} className={cx('flex items-start gap-3 px-4 py-3.5 hover:bg-sunken', !n.read && 'bg-brand-soft/60')}>
-              {n.actor ? <Avatar user={n.actor} size={40} /> : <span className="flex size-10 items-center justify-center rounded-full bg-sunken text-lg">🛡️</span>}
+              {n.actor ? (
+                <Avatar user={n.actor} size={40} />
+              ) : (
+                <span className="flex size-10 items-center justify-center rounded-full bg-sunken text-lg" aria-hidden>
+                  {CATEGORY_EMOJI[n.category] ?? '🔔'}
+                </span>
+              )}
               <div className="min-w-0 flex-1 text-[14px]">
                 <p>
                   {n.actor && <strong>{n.actor.displayName} </strong>}

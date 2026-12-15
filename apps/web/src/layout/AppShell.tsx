@@ -77,7 +77,7 @@ export function AppShell() {
           </NavLink>
           {me?.role === 'admin' && (
             <NavLink to="/admin" className={({ isActive }) => cx('flex items-center gap-3.5 rounded-2xl px-3.5 py-3 text-[15px] font-semibold', isActive ? 'bg-sunken' : 'text-muted hover:bg-sunken hover:text-fg')}>
-              <Shield className="size-[22px]" aria-hidden /> Moderation
+              <Shield className="size-[22px]" aria-hidden /> Admin
             </NavLink>
           )}
         </nav>

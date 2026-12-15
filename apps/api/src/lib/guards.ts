@@ -10,13 +10,19 @@ import { newId } from './ids';
  * API Gateway throttling caps total traffic; these stop one account or IP from abusing a feature.
  */
 export const LIMITS = {
-  devLogin: { limit: 20, windowSec: 3600 },
+  // Dev sign-in exists only with AUTH_MODE=dev (never deployed); the e2e suite signs in ~25 accounts a run.
+  devLogin: { limit: 60, windowSec: 3600 },
   post: { limit: 10, windowSec: 3600 },
   comment: { limit: 60, windowSec: 3600 },
   activity: { limit: 10, windowSec: 86400 },
   /** Organizer edits notify everyone going, so they are capped like other notifying actions. */
   activityEdit: { limit: 20, windowSec: 86400 },
   circle: { limit: 5, windowSec: 86400 },
+  /** Circle invite links a moderator can create per day. */
+  circleInvite: { limit: 20, windowSec: 86400 },
+  /** Organizer announcements: each one notifies everyone going. */
+  announcement: { limit: 10, windowSec: 86400 },
+  feedback: { limit: 10, windowSec: 86400 },
   follow: { limit: 100, windowSec: 86400 },
   report: { limit: 20, windowSec: 86400 },
   location: { limit: 10, windowSec: 86400 },

@@ -4,6 +4,7 @@ import { keys, listPk } from '../store/keys';
 import { isConditionFailed, type Item, type QuerySpec } from '../store/table';
 import { GEO_ATTRS, peopleIndexUpdate, tokenDeletes, writeAll } from './indexing';
 import { leaveWaitlist, promoteFromWaitlist } from './waitlist';
+import { deliverMany } from './notifications';
 import type { ActivityItem, CircleItem, MemberItem, PostItem, PrivateItem, UserItem } from './model';
 
 export async function queryAll(deps: Deps, spec: QuerySpec, max = 10_000): Promise<Item[]> {
@@ -112,6 +113,34 @@ export async function purgeAccount(deps: Deps, uid: string): Promise<PurgeResult
       spec: { set: { status: 'cancelled' }, remove: STRIP_INDEXES },
     })),
   );
+  // People going to an upcoming one are told, once (the dedupe key survives purge retries).
+  const nowIso = deps.now().toISOString();
+  for (const a of organized.filter((x) => x.status === 'scheduled' && x.startsAt > nowIso)) {
+    const people = await queryAll(deps, { pk: `ACT#${a.id}`, sk: { beginsWith: 'MEMBER#' } });
+    const waitingHere = await queryAll(deps, { pk: `ACT#${a.id}`, sk: { beginsWith: 'WAIT#' } });
+    await deliverMany(
+      deps,
+      [...people, ...waitingHere].map((p) => String(p.uid)).filter((x) => x !== uid),
+      { kind: 'activity_cancelled', actorId: null, text: `“${a.title}” was cancelled: its organizer left FewBlocksAway`, link: `/a/${a.id}`, dedupeKey: `cancel:${a.id}` },
+    );
+  }
+
+  // Feedback they asked to be contacted about stays, without their id.
+  const feedback = await queryAll(deps, { index: 'gsi3', pk: listPk(uid, 'FEEDBACK') });
+  await writeAll(deps, feedback.map((f) => ({ update: { pk: f.pk, sk: f.sk }, spec: { set: { uid: null }, remove: ['gsi3pk', 'gsi3sk'] } })));
+
+  // Attendance confirmations (the member's own) go, with the counts.
+  const attended = await queryAll(deps, { index: 'gsi3', pk: listPk(uid, 'ATTENDED') });
+  for (const at of attended) {
+    await deps.table
+      .transact([
+        { delete: keys.attendance(String(at.activityId), uid), condition: { exists: 'pk' } },
+        { update: keys.activity(String(at.activityId)), spec: { add: { attendedCount: -1 } }, condition: { exists: 'pk' } },
+      ])
+      .catch((e) => {
+        if (!isConditionFailed(e)) throw e;
+      });
+  }
 
   // Activity waitlists → leave first, so a spot freed below never goes to this account.
   const waiting = await queryAll(deps, { index: 'gsi3', pk: listPk(uid, 'WAITLIST') });

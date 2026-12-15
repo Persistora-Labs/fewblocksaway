@@ -28,6 +28,12 @@ export interface Config {
    * configuration change.
    */
   signupMode: SignupMode;
+  /**
+   * Share links point at /s/... link-preview pages (modules/share.ts) instead of the app page.
+   * Needs CloudFront's /s/* behavior in AWS (Terraform share_previews_enabled); on by default
+   * only locally, where the Vite proxy serves /s.
+   */
+  sharePreviews: boolean;
 }
 
 const required = (env: NodeJS.ProcessEnv, name: string): string => {
@@ -72,5 +78,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     mediaBucket: env.MEDIA_BUCKET ?? null,
     purgeQueueUrl: env.PURGE_QUEUE_URL || null,
     signupMode,
+    sharePreviews: (env.SHARE_PREVIEWS ?? (deployed ? 'off' : 'on')) === 'on',
   };
 }

@@ -7,6 +7,7 @@ import { createApp } from './app';
 import { loadConfig } from './config';
 import { localDeps } from './deps';
 import { localMediaServer } from './modules/media';
+import { runReminderSweep } from './domain/reminders';
 
 /** Local development server: http://localhost:8787 (data in .data/, never committed). */
 const dataDir = resolve(process.env.DATA_DIR ?? '../../.data');
@@ -43,6 +44,16 @@ const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: root.fetch, port }, () => {
   console.log(`FewBlocksAway API (local, ${deps.table.size} items) on http://localhost:${port}`);
 });
+
+// Locally, a timer stands in for EventBridge Scheduler (every 15 minutes in AWS).
+const sweepEvery = Number(process.env.REMINDER_SWEEP_MS ?? 60_000);
+if (sweepEvery > 0) {
+  setInterval(() => {
+    runReminderSweep(deps)
+      .then((r) => r.sent + r.failed > 0 && console.log(JSON.stringify({ msg: 'reminder sweep', ...r })))
+      .catch((e) => console.error('reminder sweep failed', e));
+  }, sweepEvery).unref();
+}
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, () => {

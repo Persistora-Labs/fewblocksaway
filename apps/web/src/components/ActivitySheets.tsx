@@ -1,11 +1,12 @@
 import { type ActivityView, LIMITS } from '@fewblocksaway/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Copy, Mail, MessageCircle, MessageSquareText, Share2 } from 'lucide-react';
+import { Copy, Mail, MessageCircle, MessageSquareText, QrCode as QrIcon, Share2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { ApiError, patch } from '../lib/api';
 import { shareMessage, shareTargets, withRef } from '../lib/share';
 import { useSession } from '../lib/session';
 import { Sheet, useToast } from '../ui/overlays';
+import { QrCode } from './QrCode';
 import { Button, Field, Input, TextArea } from '../ui/primitives';
 
 const ICONS = { whatsapp: MessageCircle, sms: MessageSquareText, email: Mail } as const;
@@ -18,6 +19,7 @@ export function ShareSheet({ activity: a, open, onClose }: { activity: ActivityV
   const { me } = useSession();
   const toast = useToast();
   const link = withRef(a.shareUrl, me?.username);
+  const [showQr, setShowQr] = useState(false);
   // An absolute date: a group chat is read hours or days later, when "Tomorrow" would be wrong.
   const when = new Date(a.startsAt).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const details = { title: a.title, venueName: a.venueName, when };
@@ -67,6 +69,14 @@ export function ShareSheet({ activity: a, open, onClose }: { activity: ActivityV
         <Button variant="secondary" block className="mt-3" icon={<Share2 className="size-4" />} onClick={native}>
           More apps…
         </Button>
+      )}
+      <Button variant="ghost" block className="mt-2" icon={<QrIcon className="size-4" />} aria-expanded={showQr} onClick={() => setShowQr((v) => !v)}>
+        {showQr ? 'Hide QR code' : 'Show QR code'}
+      </Button>
+      {showQr && (
+        <div className="mt-2">
+          <QrCode value={link} label={`QR code for ${a.title}`} fileName={`fewblocksaway-${a.id}`} />
+        </div>
       )}
       <p className="mt-4 break-all rounded-xl bg-sunken px-3 py-2 text-[12px] text-muted">{link}</p>
     </Sheet>

@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => ({
     proxy: {
       '/v1': process.env.API_PROXY_TARGET ?? 'http://localhost:8787',
       '/media': process.env.API_PROXY_TARGET ?? 'http://localhost:8787',
+      // Link-preview pages for shared links (served by the API; CloudFront /s/* in AWS).
+      '/s/': process.env.API_PROXY_TARGET ?? 'http://localhost:8787',
     },
   },
   build: {

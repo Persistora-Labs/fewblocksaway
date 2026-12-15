@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { type AppEnv, type Deps, parse } from '../context';
 import { queryAll } from '../domain/accounts';
+import { countTotal } from '../domain/counters';
 import { GEO_ATTRS, deleteKeys, notify, peopleIndexUpdate } from '../domain/indexing';
 import type { ActivityItem, CircleItem, CommentItem, PostItem, ReportItem, UserItem } from '../domain/model';
 import { loadUsers, userSummary } from '../domain/views';
@@ -252,4 +253,5 @@ async function setUserStatus(deps: Deps, uid: string, status: 'active' | 'suspen
     if (isConditionFailed(e)) throw notFound('User not found');
     throw e;
   }
+  if (u.status !== status) await countTotal(deps, { suspended: status === 'suspended' ? 1 : -1 });
 }

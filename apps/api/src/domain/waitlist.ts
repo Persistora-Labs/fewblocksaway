@@ -1,7 +1,8 @@
 import type { Deps } from '../context';
 import { keys, listPk } from '../store/keys';
 import { isConditionFailed } from '../store/table';
-import { notify } from './indexing';
+import { deliver } from './notifications';
+import { countJoin } from './counters';
 import type { ActivityItem, UserItem, WaitlistEntryItem } from './model';
 import { loadBlockSet } from './views';
 
@@ -75,11 +76,13 @@ export async function promoteFromWaitlist(deps: Deps, activityId: string): Promi
       break;
     }
     promoted.push(next.uid);
-    await notify(deps, next.uid, {
-      kind: 'activity_update',
+    await countJoin(deps, a.id);
+    await deliver(deps, next.uid, {
+      kind: 'waitlist_promoted',
       actorId: null,
       text: `A spot opened up: you’re now going to “${a.title}”`,
       link: `/a/${a.id}`,
+      dedupeKey: `promo:${a.id}`,
     });
   }
   return promoted;
@@ -90,11 +93,14 @@ export async function leaveWaitlist(deps: Deps, activityId: string, uid: string)
   try {
     await deps.table.transact([
       { delete: keys.activityWaitlist(activityId, uid), condition: { exists: 'pk' } },
-      { update: keys.activity(activityId), spec: { add: { waitlistCount: -1 } } },
+      // Conditional so a purge racing this never re-creates a deleted activity as a bare counter item.
+      { update: keys.activity(activityId), spec: { add: { waitlistCount: -1 } }, condition: { exists: 'pk' } },
     ]);
     return true;
   } catch (e) {
-    if (isConditionFailed(e)) return false;
-    throw e;
+    if (!isConditionFailed(e)) throw e;
+    // The activity is gone but the entry may remain: remove it on its own.
+    const gone = await deps.table.delete(keys.activityWaitlist(activityId, uid)).catch(() => undefined);
+    return Boolean(gone) && !(await deps.table.get(keys.activity(activityId)));
   }
 }

@@ -1,4 +1,4 @@
-import type { ActivityCategory, Settings } from '@fewblocksaway/shared';
+import type { ActivityCategory, NotificationPrefs, Settings } from '@fewblocksaway/shared';
 import type { Item } from '../store/table';
 
 /** Stored item shapes. These never leave the API as-is: views.ts converts them. */
@@ -22,6 +22,13 @@ export interface UserItem extends Item {
   followingCount: number;
   createdAt: string;
   notificationsReadAt?: string;
+  /** Per-category notification choices; defaults apply where missing (domain/notifications.ts). */
+  notifyPrefs?: NotificationPrefs;
+  /** When the weekly "new near you" summary was last considered (at most one a week). */
+  nearbyDigestAt?: string;
+  /** Last UTC day and month with an authenticated request: feeds the active-member counters. */
+  lastActiveDay?: string;
+  lastActiveMonth?: string;
   tokens?: string[];
   /**
    * Set by the deletion tombstone (status 'deleted') and cleared by the final purge write.
@@ -91,7 +98,15 @@ export interface ActivityItem extends Item {
   /** True when the location defaulted to the organizer's area rather than a chosen venue. */
   approxLocation?: boolean;
   maxParticipants: number;
+  /** The organizer's IANA zone at creation. Missing on older items: America/New_York. */
+  timeZone?: string;
   participantCount: number;
+  /** Co-organizers: may edit, announce and take attendance, but not cancel or add co-organizers. */
+  cohostIds?: string[];
+  /** Participants who confirmed they went (their own choice; see modules/organizer.ts). */
+  attendedCount?: number;
+  reachedTwoAt?: string;
+  cancelledAt?: string;
   /** People waiting for a spot (ACT#<id> / WAIT#<uid> items). Missing on older items: 0. */
   waitlistCount?: number;
   /** Shared by every occurrence of a recurring activity. */
