@@ -125,6 +125,10 @@ export async function purgeAccount(deps: Deps, uid: string): Promise<PurgeResult
     );
   }
 
+  // Feedback they asked to be contacted about stays, without their id.
+  const feedback = await queryAll(deps, { index: 'gsi3', pk: listPk(uid, 'FEEDBACK') });
+  await writeAll(deps, feedback.map((f) => ({ update: { pk: f.pk, sk: f.sk }, spec: { set: { uid: null }, remove: ['gsi3pk', 'gsi3sk'] } })));
+
   // Attendance confirmations (the member's own) go, with the counts.
   const attended = await queryAll(deps, { index: 'gsi3', pk: listPk(uid, 'ATTENDED') });
   for (const at of attended) {

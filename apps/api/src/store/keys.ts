@@ -89,3 +89,5 @@ export const ALL_INVITES_PK = 'INVITES#ALL';
 export const WAITLIST_PK = 'WAITLIST#ALL';
 /** gsi4 on each account's PRIVATE item, by sign-up time: lets the admin metrics find members without a scan. */
 export const MEMBERS_PK = 'MEMBERS#ALL';
+/** gsi4: in-app beta feedback, newest first, for admins. */
+export const FEEDBACK_PK = 'FEEDBACK#ALL';

@@ -67,3 +67,35 @@ describe('account deletion and notifications', () => {
     expect(left.filter((sk) => sk.startsWith('NOTIF#') || sk.startsWith('NDEDUP#'))).toEqual([]);
   });
 });
+
+describe('in-app beta feedback', () => {
+  it('stores feedback anonymously unless the member asks for a reply; admins read it', async () => {
+    const t = setup();
+    const admin = await t.user('teamlead');
+    await t.makeAdmin(admin.id);
+    const m = await t.user('member');
+    expect((await t.call('POST', '/v1/feedback', { token: m.token, body: { kind: 'problem', body: 'The map pin is confusing', page: '/a/123' } })).status).toBe(201);
+    expect((await t.call('POST', '/v1/feedback', { token: m.token, body: { kind: 'idea', body: 'Add pickleball ladders', mayContact: true } })).status).toBe(201);
+    expect((await t.call('POST', '/v1/feedback', { token: m.token, body: { kind: 'idea', body: 'x', page: 'https://evil.example' } })).status).toBe(400);
+    expect((await t.call('GET', '/v1/admin/feedback', { token: m.token })).status).toBe(403);
+    const items = (await t.call('GET', '/v1/admin/feedback', { token: admin.token })).body.items;
+    expect(items).toHaveLength(2);
+    expect(items.find((i: { kind: string }) => i.kind === 'problem').from).toBeNull();
+    expect(items.find((i: { kind: string }) => i.kind === 'idea').from.username).toBe('member');
+  });
+});
+
+describe('feedback and account deletion', () => {
+  it('anonymizes feedback when its author deletes the account', async () => {
+    const t = setup();
+    const admin = await t.user('teamlead');
+    await t.makeAdmin(admin.id);
+    const m = await t.user('leaver');
+    await t.call('POST', '/v1/feedback', { token: m.token, body: { kind: 'idea', body: 'More hikes please', mayContact: true } });
+    await t.call('DELETE', '/v1/me', { token: m.token, body: { confirm: 'leaver' } });
+    const items = (await t.call('GET', '/v1/admin/feedback', { token: admin.token })).body.items;
+    expect(items[0].body).toBe('More hikes please');
+    expect(items[0].from).toBeNull();
+    expect(JSON.stringify(await t.table.query({ index: 'gsi4', pk: 'FEEDBACK#ALL' }))).not.toContain(m.id);
+  });
+});

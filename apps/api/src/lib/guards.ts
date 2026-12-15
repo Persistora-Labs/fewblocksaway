@@ -21,6 +21,7 @@ export const LIMITS = {
   circleInvite: { limit: 20, windowSec: 86400 },
   /** Organizer announcements: each one notifies everyone going. */
   announcement: { limit: 10, windowSec: 86400 },
+  feedback: { limit: 10, windowSec: 86400 },
   follow: { limit: 100, windowSec: 86400 },
   report: { limit: 20, windowSec: 86400 },
   location: { limit: 10, windowSec: 86400 },

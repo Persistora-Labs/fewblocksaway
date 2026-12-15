@@ -169,6 +169,19 @@ export const activityUpdateSchema = z
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 export type ActivityUpdate = z.infer<typeof activityUpdateSchema>;
 
+/**
+ * In-app beta feedback. `page` is the app path the member was on (no query string), so reports
+ * can be reproduced without collecting device details.
+ */
+export const feedbackInputSchema = z.object({
+  kind: z.enum(['idea', 'problem', 'praise']),
+  body: multiLine(1000, 3),
+  page: z.string().max(120).regex(/^\/[A-Za-z0-9/_-]*$/).optional(),
+  /** Allow the team to reply through the app (never by email unless the member writes in). */
+  mayContact: z.boolean().default(false),
+});
+export type FeedbackInput = z.infer<typeof feedbackInputSchema>;
+
 /** An organizer's message to everyone going (also sent as a notification). */
 export const announcementInputSchema = z.object({ body: multiLine(500, 1) });
 
