@@ -5,10 +5,11 @@ import { createApp } from './app';
 import { loadConfig } from './config';
 import { awsDeps } from './deps';
 import { handlePurgeMessages, isSqsEvent, type SqsEvent } from './domain/purge-queue';
+import { isScheduledTask, runScheduledTask, type ScheduledTaskEvent } from './domain/reminders';
 
 /**
- * AWS Lambda entry point: API Gateway HTTP API (payload v2) requests, and account-purge
- * messages from SQS (event source mapping on the same "live" alias, so deploys and rollbacks
+ * AWS Lambda entry point: API Gateway HTTP API (payload v2) requests, scheduled tasks from
+ * EventBridge Scheduler (activity reminders), and account-purge messages from SQS (event source mapping on the same "live" alias, so deploys and rollbacks
  * move both together). Secrets live in SSM Parameter Store (SecureString), read once per cold start.
  */
 async function init() {
@@ -36,8 +37,10 @@ async function init() {
 
 const ready = init();
 
-export const handler = async (event: LambdaEvent | SqsEvent, context: unknown) => {
+export const handler = async (event: LambdaEvent | SqsEvent | ScheduledTaskEvent, context: unknown) => {
   const { deps, http } = await ready;
   if (isSqsEvent(event)) return handlePurgeMessages(deps, event.Records);
+  // EventBridge Scheduler invokes the function directly (never through API Gateway).
+  if (isScheduledTask(event)) return runScheduledTask(deps, event);
   return http(event as LambdaEvent, context as never);
 };

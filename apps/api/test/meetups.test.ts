@@ -206,7 +206,7 @@ describe('organizer edits', () => {
     expect(sneaky.body.activity.venueName).toBe('Pickleball courts at Bond Park');
 
     const notes = await t.call('GET', '/v1/notifications', { token: guest.token });
-    expect(notes.body.items[0].text).toMatch(/updated the details/);
+    expect(notes.body.items[0].text).toMatch(/changed the meeting point of .* to Pickleball courts at Bond Park/);
     // Search follows the new wording.
     const found = await t.call('GET', '/v1/search?type=activities&q=pickleball', { token: stranger.token });
     expect(found.body.items.map((a: { id: string }) => a.id)).toContain(id);

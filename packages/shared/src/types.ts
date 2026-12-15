@@ -1,4 +1,4 @@
-import type { ActivityCategory, ReactionType } from './constants';
+import type { ActivityCategory, NotificationCategory, ReactionType } from './constants';
 import type { Settings } from './schemas';
 
 /** Public views returned by the API. None of these carry cells, coordinates, emails or birth dates. */
@@ -116,9 +116,27 @@ export interface PersonSuggestion extends UserSummary {
   distance: string;
 }
 
+export type NotificationKind =
+  | 'follow'
+  | 'activity_join'
+  | 'activity_leave'
+  | 'activity_update'
+  | 'activity_cancelled'
+  | 'activity_reminder'
+  | 'waitlist_joined'
+  | 'waitlist_promoted'
+  | 'announcement'
+  | 'comment'
+  | 'reply'
+  | 'reaction'
+  | 'circle_join'
+  | 'nearby'
+  | 'moderation';
+
 export interface NotificationView {
   id: string;
-  kind: 'follow' | 'activity_join' | 'activity_update' | 'comment' | 'reaction' | 'circle_join' | 'moderation';
+  kind: NotificationKind;
+  category: NotificationCategory;
   actor: UserSummary | null;
   text: string;
   link: string;

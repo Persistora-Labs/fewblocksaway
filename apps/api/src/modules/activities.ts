@@ -2,11 +2,13 @@ import {
   ACTIVITY_CATEGORY_IDS,
   ACTIVITY_WAITLIST_MAX,
   CONTENT_CELL_PRECISION,
+  DEFAULT_TIME_ZONE,
   INTEREST_IDS,
   PEOPLE_CELL_PRECISION,
   REPEAT_OPTIONS,
   activityInputSchema,
   activityUpdateSchema,
+  addLocalDays,
   cellCenter,
   searchTokens,
   snapToCell,
@@ -15,10 +17,12 @@ import { Hono } from 'hono';
 import { type AppEnv, type Deps, type Viewer, parse } from '../context';
 import { activeMembership, loadCircle, queryOrigin, viewableActivity } from '../domain/access';
 import { geoQuery } from '../domain/geoquery';
-import { GEO_ATTRS, geoAttrs, notify, tokenDeletes, tokenDiff, tokenPuts, writeAll } from '../domain/indexing';
+import { GEO_ATTRS, geoAttrs, tokenDeletes, tokenDiff, tokenPuts, writeAll } from '../domain/indexing';
 import type { ActivityItem, UserItem } from '../domain/model';
 import { activityViews, loadBlockSet, loadUsers, userSummary, withVisibleOwners } from '../domain/views';
 import { leaveWaitlist, participantPut, promoteFromWaitlist, waitlistQueue } from '../domain/waitlist';
+import { deliver, deliverMany } from '../domain/notifications';
+import { reminderQueueOps } from '../domain/reminders';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { idempotent, newAccountFactor, rateLimit } from '../lib/guards';
 import { newId } from '../lib/ids';
@@ -43,7 +47,10 @@ export function activitiesRoutes(deps: Deps) {
     const repeat = input.repeat;
     const stepDays = repeat ? REPEAT_OPTIONS.find((o) => o.id === repeat.every)!.days : 0;
     const occurrences = repeat?.count ?? 1;
-    if (startsAt.getTime() + (occurrences - 1) * stepDays * DAY > now.getTime() + MAX_AHEAD_DAYS * DAY) {
+    const timeZone = input.timeZone ?? DEFAULT_TIME_ZONE;
+    // Each date keeps the organizer's local start time, also across a daylight-saving change.
+    const starts = Array.from({ length: occurrences }, (_, n) => (n === 0 ? startsAt.toISOString() : addLocalDays(startsAt.toISOString(), n * stepDays, timeZone)));
+    if (Date.parse(starts[starts.length - 1]!) > now.getTime() + MAX_AHEAD_DAYS * DAY) {
       throw badRequest('A series can run up to 6 months ahead. Choose fewer repeats.', { repeat: 'Too far ahead' });
     }
     const length = input.endsAt ? Date.parse(input.endsAt) - startsAt.getTime() : null;
@@ -73,7 +80,7 @@ export function activitiesRoutes(deps: Deps) {
       const created: ActivityItem[] = [];
       for (let n = 0; n < occurrences; n++) {
         const id = newId(now.getTime() + n);
-        const start = new Date(startsAt.getTime() + n * stepDays * DAY).toISOString();
+        const start = starts[n]!;
         const sortKey = `${start}#${id}`;
         const tokens = searchTokens(input.title, input.venueName, input.category);
         const activity: ActivityItem = {
@@ -91,6 +98,7 @@ export function activitiesRoutes(deps: Deps) {
           cell: place.cell,
           ...(approxLocation ? { approxLocation: true } : {}),
           maxParticipants: input.maxParticipants,
+          timeZone,
           participantCount: 1,
           waitlistCount: 0,
           ...(seriesId && repeat ? { seriesId, seriesEvery: repeat.every } : {}),
@@ -111,6 +119,7 @@ export function activitiesRoutes(deps: Deps) {
           { put: activity, condition: { notExists: 'pk' } },
           { put: { ...participantPut(activity, v.uid, now.toISOString()), role: 'organizer' } },
           ...tokenPuts('ACT', id, activity.tokens),
+          ...reminderQueueOps(activity, now.getTime()),
         ]);
         created.push(activity);
       }
@@ -231,13 +240,32 @@ export function activitiesRoutes(deps: Deps) {
     const changes = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)) as Partial<ActivityItem>;
     const next = { ...a, ...changes };
     const tokens = a.visibility === 'public' ? searchTokens(next.title, next.venueName, next.category) : [];
-    await writeAll(deps, [{ update: keys.activity(a.id), spec: { set: { ...changes, tokens } } }]);
+    try {
+      // Conditional on the live state, not the copy read above: a join that lands between the read
+      // and this write must not leave more people going than the new capacity allows.
+      await deps.table.update(
+        keys.activity(a.id),
+        { set: { ...changes, tokens } },
+        {
+          and: [
+            { attr: 'status', op: '=', value: 'scheduled' },
+            ...(input.maxParticipants !== undefined ? [{ attr: 'participantCount', op: '<=' as const, value: input.maxParticipants }] : []),
+          ],
+        },
+      );
+    } catch (e) {
+      if (!isConditionFailed(e)) throw e;
+      const live = (await deps.table.get(keys.activity(a.id))) as ActivityItem | undefined;
+      if (live && live.status === 'scheduled' && input.maxParticipants !== undefined && live.participantCount > input.maxParticipants) {
+        throw badRequest(`${live.participantCount} people are already going`, { maxParticipants: `At least ${live.participantCount}` });
+      }
+      throw conflict('This activity can no longer be edited', 'not_editable');
+    }
     await writeAll(deps, tokenDiff('ACT', a.id, a.tokens, tokens));
     if (input.title !== undefined || input.venueName !== undefined || input.description !== undefined) {
       const people = await deps.table.query({ pk: `ACT#${a.id}`, sk: { beginsWith: 'MEMBER#' }, limit: 500 });
-      for (const p of people.items) {
-        await notify(deps, String(p.uid), { kind: 'activity_update', actorId: v.uid, text: `updated the details of “${next.title}”`, link: `/a/${a.id}` });
-      }
+      const what = input.venueName !== undefined && input.venueName !== a.venueName ? `changed the meeting point of “${next.title}” to ${next.venueName}` : `updated the details of “${next.title}”`;
+      await deliverMany(deps, people.items.map((p) => String(p.uid)), { kind: 'activity_update', actorId: v.uid, text: what, link: `/a/${a.id}` });
     }
     if (input.maxParticipants !== undefined && input.maxParticipants > a.maxParticipants) await promoteFromWaitlist(deps, a.id);
     const fresh = (await deps.table.get(keys.activity(a.id))) as ActivityItem;
@@ -275,12 +303,7 @@ export function activitiesRoutes(deps: Deps) {
       if (already) return c.json({ joined: true });
       throw conflict('This activity is full or has already started', 'activity_full');
     }
-    await notify(deps, a.organizerId, {
-      kind: 'activity_join',
-      actorId: v.uid,
-      text: `joined “${a.title}”`,
-      link: `/a/${a.id}`,
-    });
+    await deliver(deps, a.organizerId, { kind: 'activity_join', actorId: v.uid, text: `joined “${a.title}”`, link: `/a/${a.id}` });
     return c.json({ joined: true });
   });
 
@@ -300,7 +323,13 @@ export function activitiesRoutes(deps: Deps) {
     } catch (e) {
       if (!isConditionFailed(e)) throw e;
     }
-    if (left) await promoteFromWaitlist(deps, id);
+    if (left) {
+      const promoted = await promoteFromWaitlist(deps, id);
+      // Tell the organizer someone dropped out, unless the waitlist already refilled the spot.
+      if (promoted.length === 0 && a.status === 'scheduled' && a.startsAt > deps.now().toISOString()) {
+        await deliver(deps, a.organizerId, { kind: 'activity_leave', actorId: v.uid, text: `can no longer make “${a.title}”`, link: `/a/${a.id}` });
+      }
+    }
     return c.json({ joined: false });
   });
 
@@ -345,6 +374,9 @@ export function activitiesRoutes(deps: Deps) {
     }
     // A spot may have opened between the read above and the write: hand it out now.
     const promoted = await promoteFromWaitlist(deps, a.id);
+    if (!promoted.includes(v.uid)) {
+      await deliver(deps, a.organizerId, { kind: 'waitlist_joined', actorId: v.uid, text: `is on the waitlist for “${a.title}”`, link: `/a/${a.id}` });
+    }
     return c.json({ joined: promoted.includes(v.uid), waitlisted: !promoted.includes(v.uid) }, 201);
   });
 
@@ -372,28 +404,35 @@ export function activitiesRoutes(deps: Deps) {
       targets = (organized.items as ActivityItem[]).filter((x) => x.seriesId === a.seriesId && x.status === 'scheduled');
       if (!targets.some((x) => x.id === a.id)) targets.unshift(a);
     }
-    for (const t of targets) await cancelOne(t, v);
-    return c.json({ cancelled: true, count: targets.length });
+    let count = 0;
+    for (const t of targets) if (await cancelOne(t, v)) count++;
+    if (count === 0) throw conflict('This activity can no longer be cancelled', 'not_cancellable');
+    return c.json({ cancelled: true, count });
   });
 
-  async function cancelOne(a: ActivityItem, actor: Viewer) {
-    await writeAll(deps, [
-      {
-        update: keys.activity(a.id),
-        spec: { set: { status: 'cancelled' }, remove: [...GEO_ATTRS, 'gsi4pk', 'gsi4sk'] },
-      },
-      ...tokenDeletes('ACT', a.id, a.tokens),
-    ]);
+  /** False when the activity was no longer scheduled (a concurrent cancel won): nobody is notified twice. */
+  async function cancelOne(a: ActivityItem, actor: Viewer): Promise<boolean> {
+    try {
+      await deps.table.update(
+        keys.activity(a.id),
+        { set: { status: 'cancelled', cancelledAt: deps.now().toISOString() }, remove: [...GEO_ATTRS, 'gsi4pk', 'gsi4sk'] },
+        { attr: 'status', op: '=', value: 'scheduled' },
+      );
+    } catch (e) {
+      if (isConditionFailed(e)) return false;
+      throw e;
+    }
+    await writeAll(deps, tokenDeletes('ACT', a.id, a.tokens));
     const participants = await deps.table.query({ pk: `ACT#${a.id}`, sk: { beginsWith: 'MEMBER#' }, limit: 500 });
     const waiting = await waitlistQueue(deps, a.id);
-    for (const uid of [...participants.items.map((p) => String(p.uid)), ...waiting.map((w) => w.uid)]) {
-      await notify(deps, uid, {
-        kind: 'activity_update',
-        actorId: actor.uid,
-        text: `cancelled “${a.title}”`,
-        link: `/a/${a.id}`,
-      });
-    }
+    await deliverMany(deps, [...participants.items.map((p) => String(p.uid)), ...waiting.map((w) => w.uid)], {
+      kind: 'activity_cancelled',
+      actorId: actor.uid,
+      text: `cancelled “${a.title}”`,
+      link: `/a/${a.id}`,
+      dedupeKey: `cancel:${a.id}`,
+    });
+    return true;
   }
 
   // ---- Saved ("Interested") activities: private bookmarks to decide on later ------------------

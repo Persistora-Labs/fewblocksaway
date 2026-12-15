@@ -1,9 +1,8 @@
 import { PEOPLE_CELL_PRECISION, searchTokens } from '@fewblocksaway/shared';
 import type { Deps } from '../context';
-import { newId } from '../lib/ids';
 import { geoPk, keys } from '../store/keys';
 import type { Key, TransactOp } from '../store/table';
-import type { NotificationView } from '@fewblocksaway/shared';
+import { type NotificationInput, deliver } from './notifications';
 import type { UserItem } from './model';
 
 /** Geo index attributes for content. `cell` may be precision 5 or 6. */
@@ -67,21 +66,10 @@ export async function deleteKeys(deps: Deps, ks: Key[]): Promise<void> {
   await writeAll(deps, ks.map((k) => ({ delete: k })));
 }
 
-export async function notify(
-  deps: Deps,
-  to: string,
-  n: { kind: NotificationView['kind']; actorId: string | null; text: string; link: string },
-): Promise<void> {
-  if (n.actorId && n.actorId === to) return;
-  const now = deps.now();
-  await deps.table.put({
-    ...keys.notification(to, newId(now.getTime())),
-    type: 'notification',
-    kind: n.kind,
-    actorId: n.actorId,
-    text: n.text,
-    link: n.link,
-    createdAt: now.toISOString(),
-    ttl: Math.floor(now.getTime() / 1000) + 90 * 86400,
-  });
+/**
+ * Kept for existing call sites: one in-app notification, honoring the recipient's preferences.
+ * New code uses domain/notifications.ts directly (dedupe keys, batched fan-out).
+ */
+export async function notify(deps: Deps, to: string, n: NotificationInput): Promise<void> {
+  await deliver(deps, to, n);
 }

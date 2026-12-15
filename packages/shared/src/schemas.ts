@@ -5,6 +5,7 @@ import {
   INVITE_CODE_ALPHABET,
   INVITE_CODE_LENGTH,
   LIMITS,
+  NOTIFICATION_CATEGORY_IDS,
   REACTION_IDS,
   REPEAT_MAX_OCCURRENCES,
   REPEAT_OPTIONS,
@@ -14,6 +15,7 @@ import {
 } from './constants';
 import { CONTENT_CELL_PRECISION, isGeohash } from './geo';
 import { cleanText, usernameProblem } from './text';
+import { isValidTimeZone } from './time';
 
 const singleLine = (max: number, min = 1) =>
   z
@@ -31,6 +33,8 @@ const multiLine = (max: number, min = 0) =>
 export const cellSchema = z
   .string()
   .refine((v) => isGeohash(v, CONTENT_CELL_PRECISION), 'Expected a geohash cell of precision 6');
+
+export const timeZoneSchema = z.string().refine((v) => isValidTimeZone(v), 'Unknown time zone');
 
 export const usernameSchema = z
   .string()
@@ -127,6 +131,11 @@ export const activityInputSchema = z
     location: locationInputSchema.optional(),
     maxParticipants: z.number().int().min(2).max(LIMITS.participantsMax),
     circleId: z.string().max(40).optional(),
+    /**
+     * The organizer's IANA time zone (from the browser). Repeats keep this zone's local time across
+     * daylight-saving changes, and reminders and previews show times in it.
+     */
+    timeZone: timeZoneSchema.optional(),
     /** Creates `count` occurrences (the first included), each joinable on its own. */
     repeat: z
       .object({
@@ -240,3 +249,24 @@ export type InviteCreateInput = z.infer<typeof inviteCreateSchema>;
 
 /** GET /v1/admin/metrics: any date inside the week to report (America/New_York); default this week. */
 export const metricsQuerySchema = z.object({ week: z.iso.date().optional() });
+
+// ---- Notifications -------------------------------------------------------------------------------
+
+const channelPrefs = z.object({ inApp: z.boolean(), email: z.boolean(), push: z.boolean() });
+
+/** Per-category channel choices. Missing categories fall back to DEFAULT_NOTIFICATION_PREFS. */
+export const notificationPrefsSchema = z.object({
+  categories: z.partialRecord(z.enum(NOTIFICATION_CATEGORY_IDS), channelPrefs),
+  /** Quiet hours in the member's time zone: nothing is pushed or emailed then (in-app still lists it). */
+  quietHours: z
+    .object({ start: z.number().int().min(0).max(23), end: z.number().int().min(0).max(23), timeZone: z.string().max(64) })
+    .nullable()
+    .optional(),
+});
+export type NotificationPrefs = z.infer<typeof notificationPrefsSchema>;
+
+export const DEFAULT_NOTIFICATION_PREFS: { categories: Record<(typeof NOTIFICATION_CATEGORY_IDS)[number], z.infer<typeof channelPrefs>> } = {
+  categories: Object.fromEntries(
+    NOTIFICATION_CATEGORY_IDS.map((id) => [id, { inApp: true, email: false, push: false }]),
+  ) as Record<(typeof NOTIFICATION_CATEGORY_IDS)[number], z.infer<typeof channelPrefs>>,
+};
