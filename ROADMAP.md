@@ -26,6 +26,7 @@ The beta launch itself (local readiness → private alpha → invite-only beta �
    - alarms: 🟡 six alarms exist and the alarm action works (tested 2026-12-14); the email subscription is unconfirmed, so none is delivered;
    - the load test (p95 < 300 ms at 100 req/s): ❌ throttled at 10 req/s by the staging API limit and the account's Lambda concurrency quota of 10; 8 req/s passed (p95 221 ms). Needs a quota increase and throttle decision (owner);
    - ✅ PITR restore drill (about 4 minutes) and API rollback drill (about 5 s), 2026-12-14.
+   - Write paths (idempotent create, concurrent joins, waitlist promotion, unauthorized organizer actions, recurring create and cancel, media upload with GPS stripped, account deletion): an opt-in script is ready (`tests/staging/verify.mjs`, passed 9/9 against a local API on 2026-12-15) and needs the owner's approval and three synthetic test accounts to run on staging.
 
 Exit: everything above verified, with the evidence recorded in the repo.
 
@@ -34,7 +35,7 @@ Exit: everything above verified, with the evidence recorded in the repo.
 - Legal review of the terms, privacy policy and guidelines; set up support/privacy/safety mailboxes on a domain we control (the drafts name `fewblocksaway.com` addresses, which cannot receive mail while that domain is unregistered).
 - Production apply and deploy, with approval.
 - Invite 20–40 real organizers of existing groups in Cary, Morrisville, Raleigh, Durham, Apex and RTP. Their real recurring activities are the launch content.
-- Ship the "should have" items: email reminders (SES), Open Graph share images, and the remaining admin metrics (activities with ≥ 2 participants, D7/D30, referral conversion, weekly reports). ✅ Built 2026-12-14: recurring activities, waitlists, organizer edits, saved activities, calendar files, messaging-app share links, quick-start templates.
+- Ship the "should have" items: email reminders (SES, needs approval), Open Graph share images (the preview pages exist; a generated image per activity does not), and the remaining admin metrics (D7/D30, referral conversion, weekly reports). ✅ Built 2026-12-14: recurring activities, waitlists, organizer edits, saved activities, calendar files, messaging-app share links, quick-start templates. ✅ Built 2026-12-15 (local, not deployed): in-app notifications with preferences and reminders (schedule off by default), explainable Home discovery, link previews, circle invite links, co-organizers, announcements, self-confirmed attendance, organizer stats, duplicate, admin overview from counters (including activities reaching 2 people), in-app feedback, time-zone-safe recurrence.
 - Follow the [North Carolina private-beta plan](docs/growth/nc-private-beta.md): 100 genuine members through real local groups.
 
 Exit: ≥ 20 activities/week reaching ≥ 2 participants, and week-4 retention ≥ 20 %.
@@ -42,7 +43,7 @@ Exit: ≥ 20 activities/week reaching ≥ 2 participants, and week-4 retention �
 ## Phase 3 — Public launch (Triangle)
 
 - City pages and referral links in organizer outreach; local partnerships (rec centers, libraries, universities).
-- Circle-moderator tools, co-hosts.
+- Circle-moderator tools (✅ invite links and co-hosts built 2026-12-15), QR codes for invite links, web push.
 - Decide on Cognito tier vs. first-party auth before 10k MAU.
 
 ## Phase 4 — Expand

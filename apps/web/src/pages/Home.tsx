@@ -149,6 +149,8 @@ function DiscoverySections({ radius, unit }: { radius: Radius; unit: 'mi' | 'km'
   const q = useQuery({
     queryKey: ['discover', 'home', radius, unit, tz],
     queryFn: ({ signal }) => get<DiscoverHome>(`/discover/home${qs({ ...radiusParams(radius, unit), tz })}`, signal),
+    // The costliest read on Home (~100 read units); sections change slowly, so reuse for 5 minutes.
+    staleTime: 5 * 60_000,
   });
   if (q.isLoading)
     return (

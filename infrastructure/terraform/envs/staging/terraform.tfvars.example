@@ -37,3 +37,11 @@ cognito_user_pool_tier = "LITE"
 # apple_key_id         = "KEY1234567"
 # apple_private_key: don't paste the .p8 key here. Pass it at plan/apply time instead:
 #   TF_VAR_apple_private_key="$(cat AuthKey_KEY1234567.p8)" terraform plan
+
+# Activity reminders: an EventBridge Scheduler schedule that runs the reminder sweep, with a
+# dead-letter queue and alarms (docs/runbooks/notifications.md). Off until the owner approves.
+# reminders_enabled      = false
+# reminder_sweep_minutes = 15
+
+# Link previews for shared links (/s/* on CloudFront routed to the API). Needs manage_dns.
+# share_previews_enabled = false

@@ -113,6 +113,23 @@ flowchart LR
 | A09 Logging & monitoring failures | ✅ Structured error logs with request ids; audit log. 🟡 Alarms to email. |
 | A10 SSRF | ✅ The server never fetches user-supplied URLs. |
 
+## Notifications, discovery, sharing and organizer tools (2026-12-15)
+
+| Threat | Control | Test |
+| --- | --- | --- |
+| A link preview (`/s/a`, `/s/c`, `/s/i`) leaks a private activity or circle, or confirms that one exists | Only public, scheduled activities and public circles are described; private, cancelled, removed and unknown ids all get the same generic page. Private circle invites show no name. HTML-escaped output, strict CSP, no scripts, `noindex` on every preview page, rate limit per IP. | `sharing.test.ts` |
+| Preview pages used to probe ids at scale | Same `invite` rate limit per IP as invite lookups; ids are 26-char ULIDs and invite codes 16 random characters from a 31-letter alphabet (≈ 79 bits). | `sharing.test.ts` |
+| Open redirect through `?ref=` on preview pages | `ref` must match the username pattern; the redirect target is always a same-origin app path. | `sharing.test.ts` |
+| Circle invite links shared too widely | Per-link use limit (≤ 200) and expiry (≤ 30 days), revocable, creation limited to moderators (20/day) and audited. Accept is one transaction with all three conditions, so a link cannot be used more than `maxUses` times under concurrency. Blocked owners make the link look invalid. | `sharing.test.ts` |
+| Recommendations or the nearby digest used to locate a person | They rank activities only, from the member's own area cell; distances are the usual buckets; no other member's location or identity is an input. People discovery is unchanged (mutual opt-in, 25 mi cap, 8 km floor, two-way blocks). | `discovery.test.ts` |
+| Organizer tools abused (non-organizers editing, announcing or reading the roster) | `canManage` (organizer or co-organizer) on edit, announcements and roster; only the organizer cancels or changes co-organizers; co-organizers must be going. | `organizer.test.ts`, `correctness.test.ts` |
+| Announcement spam | Participants only receive them; 10 per organizer per day; 500 characters. | `organizer.test.ts` |
+| Attendance used to shame or track people | Self-reported only, visible to organizers only, withdrawable, closes after 7 days, removed on account deletion. | `organizer.test.ts` |
+| Notification flooding or duplicates | Per-category opt-out; dedupe markers on every repeatable notification; nearby digest at most weekly. | `notifications.test.ts` |
+| Admin analytics expose individuals | Aggregate counters only, no per-member rows; admin-only route checked server-side; city labels are the public area labels. | `analytics.test.ts` |
+| Feedback reveals the sender | Anonymous unless the member allows a reply; anonymized on account deletion; the page field accepts only a route path. | `analytics.test.ts` |
+| Scheduled task invoked by someone else | The Lambda accepts the reminder task only as a direct invocation event (not via HTTP); the Scheduler role may invoke only the live alias. | `reminders` tests, Terraform review |
+
 ## Top open items before launch
 
 1. Deploy to staging and verify the 🟡 controls: Cognito token verification, CSP, OAC, IAM scope.

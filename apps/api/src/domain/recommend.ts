@@ -2,7 +2,7 @@ import { ACTIVITY_CATEGORIES, interestById, localDate, localWeekday } from '@few
 import type { ActivityItem } from './model';
 
 /**
- * Explainable ranking for "Recommended for you" (docs/architecture/discovery.md).
+ * Explainable ranking for "Recommended for you" (docs/architecture/analytics.md#home-discovery).
  *
  * A sum of small, named signals. Every signal that contributes becomes a plain-language reason
  * shown on the card, so members can see why something is suggested, and nothing is learned
@@ -71,7 +71,7 @@ export function rankActivity(a: ActivityItem, ctx: RankContext): Ranked {
     score += Math.min(2, Math.floor(a.participantCount / 4) + 1);
     reasons.push(`${a.participantCount} going`);
   }
-  if (ctx.nowMs - Date.parse(a.createdAt) < 3 * DAY) {
+  if (ctx.nowMs - Date.parse(a.createdAt) < 7 * DAY) {
     score += 1;
     reasons.push('New this week');
   }

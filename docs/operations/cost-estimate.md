@@ -115,6 +115,53 @@ These are models, not measurements. The only measured staging throughput is 8 re
 
 At 100 to 10,000 MAU this stays inside the free tiers or adds cents per month.
 
+## Cost impact of notifications, discovery, counters and previews (2026-12-15)
+
+Estimates from the traffic model above plus these assumptions per monthly active member:
+30 notifications, 2 activities joined, 10 active days, 15 Home loads. Nothing here has been
+billed: the reminder schedule is off and none of this is deployed.
+
+| Item | How it costs | Per MAU per month |
+| --- | --- | --- |
+| Notifications | A notification with a dedupe key is a 2-item transaction (4 write units); others 1. Average ~3 write units. | ~90 WRU ≈ $0.00006 |
+| Reminder queue | 2 items written in the activity-create transaction, 2 deletes by the sweep | ~2 WRU, negligible |
+| Reminder sweep (fixed) | Every 15 min: 2,880 Scheduler invocations (inside the 14M free tier), ~7 small queries and ~200 ms of Lambda per run; 2 extra alarms ($0.10 each beyond the 10 free) | ≈ $0.20 per environment per month, flat |
+| Counters | One conditional user write per active day, one day-item update, one month-item update per month, plus event counters | ~25 WRU ≈ $0.000016 |
+| Home discovery | One call reads ~100 read units (geo query of ≤ 60 activities, joins, circles, view lookups), plus a request and ~150 ms of Lambda. The client reuses the result for 5 minutes. | ~15 calls ≈ $0.00022 |
+| Link previews (`/s/*`) | Cached by CloudFront for 5 minutes; one small Lambda call per miss | negligible |
+| Feedback, announcements, attendance, invites | Writes only when used | negligible |
+
+**Added monthly cost by scale (production):**
+
+| MAU | Notifications | Reminder sweep | Counters | Home discovery | **Added** | **New total** (with the table above) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100 | ~$0 | $0.20 | ~$0 | ~$0.02 | **≈ $0.25** | **≈ $2** |
+| 1,000 | $0.06 | $0.20 | $0.02 | $0.22 | **≈ $0.50** | **≈ $3.50** |
+| 10,000 | $0.56 | $0.20 | $0.16 | $2.20 | **≈ $3** | **≈ $18** |
+| 100,000 | $5.60 | $0.30 | $1.60 | $22 | **≈ $30** | **≈ $760** |
+| 1,000,000 | $56 | $0.50 | $16 | $220 | **≈ $290** | **≈ $8,200** |
+
+**Private beta (≤ 1,000 MAU, staging plus production): about $4–6/month**, well under the
+$50 target; the $16/year domain renewal is already counted in actual spend.
+
+Optional, not built and not approved:
+
+| Item | Price | 1k MAU | 10k MAU | 100k MAU | 1M MAU |
+| --- | --- | --- | --- | --- | --- |
+| Email via SES (4 emails per member per month) | $0.10 per 1,000 emails | $0.40 | $4 | $40 | $400 |
+| Web push | No AWS charge for delivery; one Lambda call per batch | ~$0 | ~$0 | ~$1 | ~$10 |
+
+Home discovery is the largest new line at scale. Before 100k MAU, cache the per-area sections
+(they are the same for everyone in an area cell and radius, before personal reasons) for a few
+minutes, which would cut most of its read units.
+
+**Measured locally (2026-12-15, not AWS).** 100 sequential signed-in calls each through the
+Vite proxy to the local API with the in-memory store: `/discover/home` p50 9.3 ms, p95 10.3 ms;
+`/notifications` p50 6.7 ms, p95 10.0 ms; `/activities/:id/roster` p50 6.4 ms, p95 7.8 ms;
+`/me/organizer-stats` p50 6.3 ms, p95 8.5 ms; `/admin/overview?days=90` p50 6.7 ms, p95
+7.8 ms; for comparison `/activities/nearby` p50 7.1 ms, p95 8.2 ms. These show CPU cost only;
+DynamoDB round-trips on staging will dominate and have not been measured for these routes.
+
 ## Guardrails (in Terraform, not yet applied)
 
 - An AWS Budgets monthly cost budget with email alerts at 50 %, 80 % and 100 % of actual spend, and 100 % forecasted.

@@ -138,6 +138,9 @@ These were not verified in this audit. Do not describe them as working.
 | The new **e2e CI job** | Added in this change; GitHub Actions has not run it yet | Watch the first run on the pull request |
 | Waitlists, recurring series, saves and edits **on staging** (DynamoDB transactions with the real adapter) | Integration tests use the in-memory table, which implements the same conditions; not run against DynamoDB | After deploy, with approved test accounts: fill an activity, waitlist, leave, check promotion |
 | Dark mode and keyboard/screen-reader pass in this audit | Not repeated here | A short manual pass before inviting people |
+| Write paths on staging: idempotent create, **concurrent joins**, waitlist promotion, unauthorized organizer actions, recurring create and cancel, media upload with GPS stripped and served through CloudFront, account deletion | Needs three synthetic test accounts and owner approval (writes to staging) | `node tests/staging/verify.mjs --base https://staging… --confirm-writes` with `TOKENS` and `MEDIA_HOST`; add `--delete-third-account` to cover deletion. Passed 9/9 against a local API on 2026-12-15 (concurrent joins: one `200`, one `409`; GPS text chunk stripped; deleted account then `401`). |
+| Notifications, reminders, discovery, previews, invites, organizer tools **on staging** (branch `feat/notifications-discovery-growth`) | Not deployed. The reminder schedule and `/s/*` CloudFront route are off by default and need a Terraform apply. | After merge and deploy: run the verify script, then enable `reminders_enabled` and `share_previews_enabled` with approval and check one reminder and one WhatsApp preview. |
+| Cognito **token refresh** on staging | Needs a signed-in session older than the access-token lifetime (1 h) | Sign in with a test account, wait over an hour with the tab open, confirm requests still succeed |
 
 ## 4. Owner gates
 
@@ -157,6 +160,9 @@ Only the owner can close these. None of them may be marked done by changing text
 | **Account-wide resource rename** and Terraform state move (`envs/account`) | Still pre-rename names | Clean infrastructure, not launch |
 | Review of the [launch plan](launch-plan-v1.md) and [draft messages](messages-draft.md) | Not approved | Outreach |
 | Approvals for the untested checks in section 3 that write to AWS or create accounts | Not given | Closing section 3 |
+| **Turn on reminders** (`reminders_enabled = true`: Scheduler schedule, IAM role, SQS DLQ, 2 alarms) | Off; Terraform validated, never planned against AWS | Reminders anywhere but local |
+| **Turn on link previews** (`share_previews_enabled = true`: CloudFront `/s/*` behavior to the API) | Off; needs `manage_dns` | WhatsApp/Messages previews |
+| **Email or push notifications** (SES identity and production access, or VAPID keys) | Not built; would send real messages | Email reminders |
 
 ## 5. Plans ready for approval
 

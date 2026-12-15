@@ -10,7 +10,8 @@ import { newId } from './ids';
  * API Gateway throttling caps total traffic; these stop one account or IP from abusing a feature.
  */
 export const LIMITS = {
-  devLogin: { limit: 20, windowSec: 3600 },
+  // Dev sign-in exists only with AUTH_MODE=dev (never deployed); the e2e suite signs in ~25 accounts a run.
+  devLogin: { limit: 60, windowSec: 3600 },
   post: { limit: 10, windowSec: 3600 },
   comment: { limit: 60, windowSec: 3600 },
   activity: { limit: 10, windowSec: 86400 },

@@ -23,12 +23,17 @@ Built by [Persistora Labs](https://github.com/Persistora-Labs).
   - Waitlist when full, with automatic promotion and a notification.
   - Organizer edits (participants notified), saved activities, "Your plans" on Home.
   - Calendar file (.ics) with a reminder, and share links for WhatsApp, Text and Email.
+  - Organizer tools: up to 3 co-organizers, announcements, self-confirmed "I went", roster, Duplicate, 90-day hosting stats ([details](docs/product/organizer-tools.md)).
+  - Recurring dates keep their local time across daylight saving changes.
+- **Notifications:** in-app, eight categories with per-category opt-out (changes to your plans always on), reminders 24 h and 2 h before (scheduled sweep, off by default in AWS), weekly "new near you". No email or push yet ([design](docs/architecture/notifications.md)).
 - **Feeds:** Nearby, Following, For you (shared interests), Trending, Global. Posts support images, hashtags, reactions, comments and saves.
 - **Circles:** public, or private with approval; owners/moderators; rules; circle posts and activities.
 - **Discovery:**
   - Radius 1–100 mi (or km) or Global.
   - Search across activities, circles, people and #tags.
   - People near you (mutual opt-in, ≤ 25 mi).
+  - Home sections: today, this weekend, recommended (each card says why), new and popular nearby ([ranking](docs/architecture/analytics.md#home-discovery)).
+  - Link previews for public activities and circles; circle invite links with use limits and expiry.
   - City landing pages.
 - **Signup modes:** `invite` (the default for every deployed environment) needs an invite link with use limits and expiry, offers a privacy-minimal waitlist, and gives admins tools to issue and revoke invites. `open` lets anyone sign up; staging runs in `open` mode for testers. The landing page follows the mode the API reports.
 - **Safety:** 18+, block, report, auto-hide after 3 reports from accounts at least a day old (not again after a moderator cleared it), moderation queue, emergency takedown, audit log, rate limits.
@@ -113,7 +118,7 @@ tests/load        Load test script
 | Web app | ✅ Type-check and production build; flows checked by hand in a browser (desktop and mobile, light and dark) |
 | Landing page and signup modes | ✅ Integration tests (`apps/api/test/beta.test.ts`, `event-signup.test.ts`); checked in a browser against the local API in invite and open mode (desktop and 375 px). Staging shows the open-mode page. |
 | Local end-to-end flows | ✅ 2026-12-14: onboarding and age gate, return to a shared activity after sign-up, activities, posts with images (metadata stripped), private circles, blocks, reports, export and deletion, against the local API (dev sign-in). See the [checklist](docs/launch/readiness-checklist.md#1-passed). |
-| Browser journeys (Playwright) | ✅ 2026-12-14: 12 passed (6 journeys × desktop and phone): landing, sign-up → onboarding → first activity in under a minute, waitlist promotion, save + calendar file + share links, expired session, export and deletion. Local API only; the CI job is new and has not run yet. |
+| Browser journeys (Playwright) | ✅ 2026-12-15: 16 passed (8 journeys × desktop and phone) locally in Microsoft Edge (`PW_CHANNEL=msedge`): the earlier six plus organizer announcement, co-organizer and duplicate, and a private-circle invite link. The CI job passed on the `main` merge of PR #30. |
 | Lighthouse (mobile, local production build) | ✅ 2026-12-14: landing 92 performance, 100 accessibility, 100 best practices, 100 SEO (LCP 2.6 s); `/privacy` 91/100/100/100. Staging landing before this change: 97/96/96/66 (SEO low because staging is `noindex`). |
 | Local load | ✅ ~1.6–1.8k req/s on one process, p95 8 ms at concurrency 10 (application layer only). Re-run 2026-12-14 on a busy machine: 825 req/s, p95 19 ms, 0 errors. |
 | DynamoDB adapter, Cognito sign-in, Lambda in AWS | 🟡 On staging (2026-12-14), Google sign-in with an existing account, the signed-in Home, Explore and activity details worked, so the DynamoDB adapter serves reads. **Not verified yet:** a brand-new account, email/password sign-up and password reset, writes (activities, posts, circles, media through CloudFront), signed-in load, and alarm email delivery. |

@@ -81,6 +81,21 @@ Read-only checks with the AWS CLI on 2026-12-14. Nothing was changed.
 **Rollback.** Throttle and reserved-concurrency changes are Terraform variables: revert the
 tfvars and apply. A quota increase does not need rolling back.
 
+**Re-checked 2026-12-15 (read-only AWS CLI, us-east-1):** nothing has changed. Account
+`ConcurrentExecutions` is still **10** (unreserved 10; quota `L-B99A9384` = 10, adjustable, no
+increase requested); `fewblocksaway-staging-api` is 512 MB, 10 s timeout, arm64, no reserved
+concurrency; the staging `$default` stage throttle is still **rate 10, burst 20**; there are no
+EventBridge Scheduler schedules. The approval-ready sequence above still applies unchanged.
+
+**New on `feat/notifications-discovery-growth`, and what it means for scale:**
+
+| Change | Scale concern | Mitigation |
+| --- | --- | --- |
+| Reminder sweep (off by default) | Uses one concurrent execution every 15 minutes; with an account quota of 10 that is the same budget as user traffic. Hour buckets `REMIND#<hour>` hold every reminder due that hour: at 1M MAU about 20k items per bucket, read in pages. | Fine to 100k MAU. Beyond that, split buckets by `REMIND#<hour>#<0..9>` and sweep shards in parallel. Request the quota increase before enabling it in production. |
+| Day counters `STATS#<day>` | One update per active member per day plus one per join or create on a single item. | Fine below ~300k daily actives (≈ 3.5 writes/s average). Shard into 10 items before then. |
+| Home discovery | ~100 read units per call; the largest new read. | Client cache 5 min (done). Before 100k MAU, cache the per-area-cell sections server-side for a few minutes. |
+| Link previews `/s/*` | A viral link sends bursts to Lambda. | CloudFront caches each preview for 5 minutes, so a burst on one link costs one Lambda call per edge location per 5 minutes. |
+
 ## Stages
 
 ### Stage 0 — 100 to 1k members (launch, the Triangle)
