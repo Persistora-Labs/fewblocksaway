@@ -64,6 +64,12 @@ export interface ActivityView {
   series: { id: string; every: 'week' | '2weeks' } | null;
   createdAt: string;
   shareUrl: string;
+  /** IANA zone the organizer planned in; times are shown in the viewer's own zone. */
+  timeZone: string;
+  /** The viewer co-organizes this activity (may edit, announce and take attendance). */
+  isCohost: boolean;
+  /** Why discovery suggested it (Home "Recommended for you" only). */
+  reasons?: string[];
 }
 
 export interface PostView {

@@ -1,4 +1,6 @@
 import {
+  DEFAULT_TIME_ZONE,
+  isValidTimeZone,
   PEOPLE_CELL_PRECISION,
   type PersonSuggestion,
   coverCircle,
@@ -14,7 +16,11 @@ import { ApiError, badRequest } from '../lib/errors';
 import { rateLimit } from '../lib/guards';
 import { viewerOf } from '../http/middleware';
 import { radiusKm } from '../http/params';
-import { geoPk, keys } from '../store/keys';
+import { geoPk, keys, listPk } from '../store/keys';
+import { queryOrigin } from '../domain/access';
+import { geoQuery } from '../domain/geoquery';
+import { dayWindows, rankActivity, type Ranked } from '../domain/recommend';
+import type { MemberItem } from '../domain/model';
 
 const PEOPLE_MAX_RADIUS_KM = 41; // 25 miles
 const PEOPLE_MIN_DISTANCE_KM = 8; // labels start at "Within 5 mi"
@@ -74,6 +80,92 @@ export function discoverRoutes(deps: Deps) {
       distance: distanceBucket(Math.max(d, PEOPLE_MIN_DISTANCE_KM), v.settings.distanceUnit),
     }));
     return c.json({ items });
+  });
+
+  /**
+   * Home discovery in one request: sections built from one bounded geo query (the soonest 60
+   * public activities in range) plus the viewer's own joined history and circles. Ranking is
+   * explained per card (domain/recommend.ts). Distances are buckets; nothing about other
+   * members' locations is read.
+   */
+  r.get('/discover/home', async (c) => {
+    const v = viewerOf(c);
+    const origin = queryOrigin(v, c.req.query('place'));
+    const radius = radiusKm(c, 10);
+    const km = radius === 'global' ? 160 : radius;
+    const tzParam = c.req.query('tz');
+    const tz = tzParam && isValidTimeZone(tzParam) ? tzParam : DEFAULT_TIME_ZONE;
+    const now = deps.now();
+    const nowIso = now.toISOString();
+    const horizon = new Date(now.getTime() + 21 * 86400_000).toISOString();
+    const blocks = await loadBlockSet(deps, v.uid);
+
+    const [found, joinedPage, circlePage] = await Promise.all([
+      geoQuery(deps, {
+        type: 'ACT',
+        originCell: origin,
+        radiusKm: km,
+        forward: true,
+        floor: nowIso,
+        pageSize: 60,
+        accept: (i) => {
+          const a = i as ActivityItem;
+          return a.status === 'scheduled' && a.startsAt > nowIso && a.startsAt < horizon && !blocks.has(a.organizerId);
+        },
+      }),
+      deps.table.query({ index: 'gsi3', pk: listPk(v.uid, 'JOINED'), forward: false, limit: 40 }),
+      deps.table.query({ index: 'gsi3', pk: listPk(v.uid, 'CIRCLES'), forward: false, limit: 50 }),
+    ]);
+    const visible = await withVisibleOwners(deps, v.uid, found.items as ActivityItem[], (a) => a.organizerId, blocks);
+    const joinedIds = new Set(joinedPage.items.map((j) => String(j.activityId)));
+    const pastActs = (await deps.table.batchGet(
+      joinedPage.items.filter((j) => String(j.gsi3sk) < nowIso).slice(0, 25).map((j) => keys.activity(String(j.activityId))),
+    )) as ActivityItem[];
+    const pastCategories = new Map<string, number>();
+    for (const a of pastActs) pastCategories.set(a.category, (pastCategories.get(a.category) ?? 0) + 1);
+    const memberships = circlePage.items as MemberItem[];
+    const myCircles = (await deps.table.batchGet(memberships.map((m) => keys.circle(m.circleId)))) as CircleItem[];
+    const ctx = {
+      interests: new Set(v.interests),
+      pastCategories,
+      circleIds: new Set(myCircles.map((ci) => ci.id)),
+      circleNames: new Map(myCircles.map((ci) => [ci.id, ci.name])),
+      km: (a: ActivityItem) => kmBetween(origin, a.cell),
+      nowMs: now.getTime(),
+    };
+    const fresh = (a: ActivityItem) => a.organizerId !== v.uid && !joinedIds.has(a.id);
+    const ranked = visible.map((a) => rankActivity(a, ctx));
+    const windows = dayWindows(now.getTime(), tz);
+    const localDay = (a: ActivityItem) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(a.startsAt));
+
+    const pick = (list: Ranked[], n: number) => list.slice(0, n);
+    const recommended = pick(ranked.filter((x) => fresh(x.item) && x.score > 0).sort((x, y) => y.score - x.score || x.item.startsAt.localeCompare(y.item.startsAt)), 8);
+    const today = pick(ranked.filter((x) => localDay(x.item) === windows.today), 8);
+    const weekend = pick(ranked.filter((x) => windows.weekend.has(localDay(x.item)) && localDay(x.item) !== windows.today), 8);
+    const newest = pick(ranked.filter((x) => fresh(x.item) && now.getTime() - Date.parse(x.item.createdAt) < 7 * 86400_000).sort((x, y) => y.item.createdAt.localeCompare(x.item.createdAt)), 8);
+    const popular = pick(ranked.filter((x) => x.item.participantCount >= 2).sort((x, y) => y.item.participantCount / y.item.maxParticipants - x.item.participantCount / x.item.maxParticipants || y.item.participantCount - x.item.participantCount), 8);
+
+    const all = [...new Map([...recommended, ...today, ...weekend, ...newest, ...popular].map((x) => [x.item.id, x.item])).values()];
+    const views = new Map((await activityViews(deps, v, all)).map((a) => [a.id, a]));
+    const section = (id: string, title: string, subtitle: string, list: Ranked[], withReasons = false) => ({
+      id,
+      title,
+      subtitle,
+      items: list.map((x) => ({ ...views.get(x.item.id)!, ...(withReasons ? { reasons: x.reasons } : {}) })),
+    });
+    const recentCircles = myCircles.filter((ci) => ci.status === 'active').slice(0, 4);
+    return c.json({
+      timeZone: tz,
+      empty: visible.length === 0,
+      sections: [
+        section('recommended', 'Recommended for you', 'Picked from your interests, circles and what you’ve joined. Tap a card to see why.', recommended, true),
+        section('today', 'Happening today', 'Still to come today', today),
+        section('weekend', 'This weekend', 'Saturday and Sunday', weekend),
+        section('new', 'New near you', 'Posted in the last 7 days', newest),
+        section('popular', 'Popular nearby', 'Filling up fast', popular),
+      ].filter((s) => s.items.length > 0),
+      circles: await circleViews(deps, v, recentCircles),
+    });
   });
 
   /** Search over the low-cost token index. Signed-in only (scraping friction). */

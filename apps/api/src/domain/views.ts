@@ -8,6 +8,7 @@ import {
   type PostView,
   type UserSummary,
   type WaitlistEntryView,
+  DEFAULT_TIME_ZONE,
   REACTION_IDS,
   cellCenter,
   distanceBucket,
@@ -142,6 +143,8 @@ export async function activityViews(deps: Deps, viewer: Viewer | null, items: Ac
     series: a.seriesId && a.seriesEvery ? { id: a.seriesId, every: a.seriesEvery } : null,
     createdAt: a.createdAt,
     shareUrl: `${deps.config.publicBaseUrl}/a/${a.id}`,
+    timeZone: a.timeZone ?? DEFAULT_TIME_ZONE,
+    isCohost: Boolean(viewer && a.cohostIds?.includes(viewer.uid)),
   }));
 }
 
