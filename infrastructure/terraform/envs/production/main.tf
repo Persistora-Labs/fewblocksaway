@@ -39,6 +39,7 @@ module "fewblocksaway" {
   log_retention_days          = 30
   api_throttling_burst_limit  = var.api_throttling_burst_limit
   api_throttling_rate_limit   = var.api_throttling_rate_limit
+  reminders_enabled           = var.reminders_enabled
 
   cognito_user_pool_tier        = var.cognito_user_pool_tier
   cognito_managed_login_version = var.cognito_managed_login_version

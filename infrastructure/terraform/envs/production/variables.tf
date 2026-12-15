@@ -175,3 +175,9 @@ variable "s3_force_destroy" {
   type        = bool
   default     = false
 }
+
+variable "reminders_enabled" {
+  description = "Run the activity-reminder schedule (EventBridge Scheduler). Off until the owner approves."
+  type        = bool
+  default     = false
+}
